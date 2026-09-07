@@ -1,0 +1,202 @@
+using Aegis;
+using Aegis.Interfaces;
+using Aegis.Models.License;
+using Aegis.Models.Utils;
+using Aegis.Utilities;
+using Microsoft.Win32;
+using System;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Nexus.Services
+{
+    public enum LicenseStatus
+    {
+        Unlicensed,
+        Trial,
+        Wholesale,
+        Retail,
+        Expired,
+        Tampered
+    }
+
+    public class GearDLMHardwareIdentifier : IHardwareIdentifier
+    {
+        public string GetHardwareIdentifier() => LicenseService.HWID;
+        public bool ValidateHardwareIdentifier(string hardwareId) => LicenseService.HWID == hardwareId;
+    }
+
+    public class LicenseService
+    {
+        private const int TRIAL_DAYS = 7;
+        public const int TRIAL_MAX_PRODUCTS = 120;
+        public const int TRIAL_MAX_INVOICES = 120;
+
+        private const string LICENSE_DIR = "Nexus";
+        private const string LICENSE_FILE = "license.bin";
+
+        // Public key only — private key is NEVER in the client app
+        private const string PUBLIC_KEY = "MIIBCgKCAQEAs01CZrKksPCHsurEkUBJM/5l4nSHycst+XGVFx+kAixWy7QepvUGq2zrk+3Qaw1LoGc85HYkibUxkhMqsrIonHwjDM5OubiQ5n7lJNzbCFpYf/yOJgbFtIpqtppKY63XLmUmfqAj4DoSNLI4I/6vmE/NW6ZtoyntoKS3yCEw57BbLmewC3FleKSlZqdNAaZBGH3MgfM93QeN9KBvKVrtsP/FW7vtIWAzc9Ma6KCQJDJyuhgVyEKTOb24qaJNEeaC9evdmnMOkBeCxG5a6QJbBVYuw2lFcJHsrk99JqucaGQIA41WfWHH3HfIpWx5XezrQwlSiybHz0UzSMjjI30EHQIDAQAB";
+
+        private static readonly string AppDataDir;
+        private static readonly string LicensePath;
+
+        public static LicenseStatus Status { get; private set; } = LicenseStatus.Unlicensed;
+        public static string HWID { get; private set; } = "";
+        public static int DaysRemaining { get; private set; } = 0;
+        public static string LicenseType => "Pro";
+        public static bool IsActivated => Status == LicenseStatus.Wholesale || Status == LicenseStatus.Retail;
+
+        static LicenseService()
+        {
+            AppDataDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                LICENSE_DIR);
+            LicensePath = Path.Combine(AppDataDir, LICENSE_FILE);
+            HWID = GenerateHWID();
+
+            LicenseUtils.LoadLicensingSecrets(new LicensingSecrets
+            {
+                PublicKey = PUBLIC_KEY,
+                PrivateKey = ""
+            });
+
+            LicenseManager.SetHardwareIdentifier(new GearDLMHardwareIdentifier());
+        }
+
+        public static void Initialize()
+        {
+            try
+            {
+                Directory.CreateDirectory(AppDataDir);
+
+                if (!File.Exists(LicensePath))
+                {
+                    Status = LicenseStatus.Unlicensed;
+                    return;
+                }
+
+                var result = Task.Run(() => LicenseManager.LoadLicenseAsync(LicensePath)).GetAwaiter().GetResult();
+                var lics = result.License;
+
+                if (lics != null && (result.Status == Aegis.Enums.LicenseStatus.Valid || result.Status == Aegis.Enums.LicenseStatus.Expired))
+                {
+                    string type = GetFeature(lics, "LicenseType");
+
+                    if (type == "Trial" && (result.Status == Aegis.Enums.LicenseStatus.Expired ||
+                        (lics.ExpirationDate.HasValue && lics.ExpirationDate.Value < DateTime.UtcNow)))
+                    {
+                        Status = LicenseStatus.Expired;
+                        DaysRemaining = 0;
+                    }
+                    else if (type == "Trial")
+                    {
+                        Status = LicenseStatus.Trial;
+                        DaysRemaining = lics.ExpirationDate.HasValue
+                            ? Math.Max(0, (int)(lics.ExpirationDate.Value - DateTime.UtcNow).TotalDays)
+                            : TRIAL_DAYS;
+                    }
+                    else if (type == "Wholesale" || type == "Retail" || type == "Pro")
+                    {
+                        Status = LicenseStatus.Wholesale;
+                    }
+                    else
+                    {
+                        Status = LicenseStatus.Tampered;
+                    }
+                }
+                else
+                {
+                    Status = LicenseStatus.Tampered;
+                }
+            }
+            catch
+            {
+                Status = LicenseStatus.Tampered;
+            }
+        }
+
+        public static bool Activate(string base64License)
+        {
+            try
+            {
+                byte[] data = Convert.FromBase64String(base64License);
+                File.WriteAllBytes(LicensePath, data);
+                File.SetAttributes(LicensePath, FileAttributes.Hidden);
+
+                Initialize();
+
+                if (Status == LicenseStatus.Tampered || Status == LicenseStatus.Unlicensed)
+                {
+                    try { File.Delete(LicensePath); } catch { }
+                    Status = LicenseStatus.Unlicensed;
+                    return false;
+                }
+                return true;
+            }
+            catch
+            {
+                try { File.Delete(LicensePath); } catch { }
+                Status = LicenseStatus.Unlicensed;
+                return false;
+            }
+        }
+
+        public static bool CheckProductLimit()
+        {
+            if (Status == LicenseStatus.Trial)
+            {
+                var dt = DatabaseService.Query("SELECT COUNT(*) as cnt FROM Stock");
+                if (dt.Rows.Count > 0 && Convert.ToInt32(dt.Rows[0]["cnt"]) > TRIAL_MAX_PRODUCTS)
+                    return false;
+            }
+            return true;
+        }
+
+        public static bool CheckInvoiceLimit()
+        {
+            if (Status == LicenseStatus.Trial)
+            {
+                var dt = DatabaseService.Query(@"
+                    SELECT (SELECT COUNT(*) FROM VenteDetails WHERE Date_Vente >= CURRENT_DATE) +
+                           (SELECT COUNT(*) FROM Dvente WHERE Date_Vente >= CURRENT_DATE) +
+                           (SELECT COUNT(*) FROM AchatDetails WHERE Date_Achat >= CURRENT_DATE) as total FROM RDB$DATABASE");
+                if (dt.Rows.Count > 0)
+                {
+                    int total = Convert.ToInt32(dt.Rows[0]["total"]);
+                    if (total > TRIAL_MAX_INVOICES)
+                        return false;
+                }
+            }
+            return true;
+        }
+
+        private static string GetFeature(BaseLicense lic, string name)
+        {
+            if (lic?.Features?.ContainsKey(name) == true && lic.Features[name] != null)
+                return lic.Features[name].AsString() ?? "";
+            return "";
+        }
+
+        private static string GenerateHWID()
+        {
+            try
+            {
+                using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Cryptography"))
+                {
+                    string guid = key?.GetValue("MachineGuid")?.ToString() ?? "";
+                    if (!string.IsNullOrEmpty(guid))
+                    {
+                        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(guid));
+                        return "NEXUS-" + BitConverter.ToString(hash).Replace("-", "").Substring(0, 16);
+                    }
+                }
+            }
+            catch { }
+
+            byte[] fb = SHA256.HashData(Encoding.UTF8.GetBytes(Environment.MachineName));
+            return "NEXUS-" + BitConverter.ToString(fb).Replace("-", "").Substring(0, 16);
+        }
+    }
+}

@@ -1,0 +1,1316 @@
+using Nexus.Services;
+using FirebirdSql.Data.FirebirdClient;
+using System;
+using System.Data;
+using System.Data.Common;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace Nexus
+{
+    public static class DatabaseService
+    {
+        private const string ConnStringTemplate = "Database={0};DataSource={1};User={2};Password={3};Charset=UTF8;ServerType=0;Pooling=true;Connection Lifetime=300;";
+        private static readonly string AppDataDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Programs", "Nexus", "NexusData");
+        public static string DataDir => AppDataDir;
+        private static readonly string ConfigFile = Path.Combine(AppDataDir, "dbconfig.json");
+        private static string _connServer = "";
+        private static string _connDatabase = "";
+        private static string _connUser = "";
+        private static string _connPassword = "";
+        private static string _rawConnStr = "";
+
+        static DatabaseService()
+        {
+            try
+            {
+                if (File.Exists(ConfigFile))
+                {
+                    string content = File.ReadAllText(ConfigFile);
+
+                    // محاولة فك التشفير أولاً
+                    string? decrypted = TryDecrypt(content);
+                    if (decrypted != null)
+                    {
+                        // إذا كان محتوى JSON (تنسيق جديد) → نقرأ الحقول
+                        var fields = TryParseJson(decrypted);
+                        if (fields != null)
+                        {
+                            _connServer = fields.Server ?? "";
+                            _connDatabase = fields.Database ?? "";
+                            _connUser = fields.User ?? "";
+                            _connPassword = fields.Password ?? "";
+                            _rawConnStr = fields.RawConnectionString ?? "";
+                        }
+                        else
+                        {
+                            // JSON فشل → نعتبر المحتوى نص سلسلة اتصال كاملة (تنسيق قديم)
+                            ParseConnString(decrypted);
+                        }
+                    }
+                    else
+                    {
+                        // فك التشفير فشل → نقرأ كنص سلسلة اتصال عادي (تنسيق قديم جداً)
+                        ParseConnString(content);
+                    }
+
+                    // إبقاء القيم المحفوظة كما هي — LoginWindow تتعامل مع فشل الاتصال
+                }
+                else
+                {
+                    // First run: copy dbconfig.json from AppDir to AppData
+                    TryMigrateConfigFromAppDir();
+                }
+
+                // Migrate any remaining legacy files from old locations
+                MigrateLegacyFiles();
+
+                // التحقق من وجود قاعدة فايربيرد — إذا وجدت والـ config يشير لـ SQL Server، نرحل تلقائياً
+                string? fdbPath = GetFirebirdDbPath();
+                if (fdbPath != null && NeedsMigration())
+                {
+                    _connServer = "";
+                    _connDatabase = fdbPath;
+                    _connUser = "SYSDBA";
+                    _connPassword = "";
+                    _rawConnStr = $"Database={fdbPath};User=SYSDBA;Password=;Charset=UTF8;ServerType=0;Pooling=true;Connection Lifetime=300;";
+                    SaveConfig();
+                }
+            }
+            catch
+            {
+                // ابقاء الحقول فارغة
+            }
+        }
+
+        private static ConnConfig? TryParseJson(string json)
+        {
+            try { return JsonSerializer.Deserialize<ConnConfig>(json); }
+            catch { return null; }
+        }
+
+        private static void ParseConnString(string connStr)
+        {
+            if (string.IsNullOrWhiteSpace(connStr)) return;
+            try
+            {
+                var builder = new FbConnectionStringBuilder(connStr);
+                _connServer = builder.DataSource ?? "";
+                _connDatabase = builder.Database ?? "";
+                _connUser = builder.UserID ?? "";
+                _connPassword = builder.Password ?? "";
+            }
+            catch { }
+        }
+
+        private class ConnConfig
+        {
+            public string Server { get; set; } = "";
+            public string Database { get; set; } = "";
+            public string User { get; set; } = "";
+            public string Password { get; set; } = "";
+            public string RawConnectionString { get; set; } = "";
+        }
+
+        private static string? GetFirebirdDbPath()
+        {
+            string appDataDb = Path.Combine(AppDataDir, "FBird DB", "NexusDB.fdb");
+
+            // Already in AppData (post-first-run, updates)
+            if (File.Exists(appDataDb))
+                return appDataDb;
+
+            // First run: copy from AppDir to AppData
+            string[] appDirPaths =
+            {
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "FBird DB", "NexusDB.fdb"),
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "FBirdDB", "NexusDB.fdb"),
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "NexusDB.fdb"),
+                Path.Combine(Directory.GetCurrentDirectory(), "FBird DB", "NexusDB.fdb"),
+            };
+
+            string? source = appDirPaths.FirstOrDefault(File.Exists);
+
+            // Fallback: development source directory
+            if (source == null)
+            {
+                string? srcDir = TryGetSourceDirectory();
+                if (srcDir != null)
+                {
+                    string srcPath = Path.Combine(srcDir, "FBird DB", "NexusDB.fdb");
+                    if (File.Exists(srcPath))
+                        source = srcPath;
+                }
+            }
+
+            if (source != null)
+            {
+                string? targetDir = Path.GetDirectoryName(appDataDb);
+                if (targetDir != null)
+                {
+                    Directory.CreateDirectory(targetDir);
+                    if (File.Exists(appDataDb)) File.Delete(appDataDb);
+                    File.Move(source, appDataDb);
+                    return appDataDb;
+                }
+            }
+
+            return null;
+        }
+
+        private static string? TryGetSourceDirectory()
+        {
+            try
+            {
+                var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+                while (dir != null)
+                {
+                    if (Directory.Exists(Path.Combine(dir.FullName, "FBird DB")))
+                        return dir.FullName;
+                    if (dir.Parent == null) break;
+                    dir = dir.Parent;
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        private static bool NeedsMigration()
+        {
+            if (!string.IsNullOrEmpty(_rawConnStr))
+            {
+                try
+                {
+                    var b = new FbConnectionStringBuilder(_rawConnStr);
+                    string db = b.Database ?? "";
+                    return !db.EndsWith(".fdb", StringComparison.OrdinalIgnoreCase);
+                }
+                catch { return true; }
+            }
+            if (!string.IsNullOrEmpty(_connDatabase))
+                return !_connDatabase.EndsWith(".fdb", StringComparison.OrdinalIgnoreCase);
+            return false;
+        }
+
+        private static string? TryDecrypt(string text)
+        {
+            try { return Decrypt(text); }
+            catch { return null; }
+        }
+
+        private static string? _localDbConnStr;
+
+        public static string? LocalMdfPath
+        {
+            get
+            {
+                return GetFirebirdDbPath();
+            }
+        }
+
+        public static string? GetLocalDbConnStr()
+        {
+            string? fdb = GetFirebirdDbPath();
+            if (fdb == null) return null;
+
+            return null;
+        }
+
+        [Obsolete("No longer needed for Firebird")]
+        public static void GrantSqlAccess(string dir) { }
+
+        public static string ConnStr
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(_rawConnStr))
+                    return _rawConnStr;
+
+                if (!string.IsNullOrEmpty(_connServer))
+                {
+                    string user = string.IsNullOrEmpty(_connUser) ? "SYSDBA" : _connUser;
+                    string pass = _connPassword;
+                    return string.Format(ConnStringTemplate, _connDatabase, _connServer, user, pass);
+                }
+
+                if (_localDbConnStr == null)
+                    _localDbConnStr = GetLocalDbConnStr();
+
+                return _localDbConnStr ?? "";
+            }
+            set
+            {
+                try
+                {
+                    _localDbConnStr = null;
+                    _rawConnStr = value ?? "";
+                    var builder = new FbConnectionStringBuilder(value ?? "");
+                    _connServer = builder.DataSource ?? "";
+                    _connDatabase = builder.Database ?? "";
+                    _connUser = builder.UserID ?? "";
+                    _connPassword = builder.Password ?? "";
+                    SaveConfig();
+                }
+                catch { }
+            }
+        }
+
+        public static void SetConnectionFields(string server, string database, string user, string password)
+        {
+            _localDbConnStr = null;
+            _connServer = server ?? "";
+            _connDatabase = database ?? "";
+            _connUser = user ?? "";
+            _connPassword = password ?? "";
+            string u = string.IsNullOrEmpty(user) ? "SYSDBA" : user;
+            string p = password ?? "";
+            _rawConnStr = string.Format(ConnStringTemplate, _connDatabase, _connServer, u, p);
+            SaveConfig();
+        }
+
+        private static void SaveConfig()
+        {
+            try
+            {
+                string json = JsonSerializer.Serialize(new ConnConfig
+                {
+                    Server = _connServer,
+                    Database = _connDatabase,
+                    User = _connUser,
+                    Password = _connPassword,
+                    RawConnectionString = _rawConnStr
+                });
+                string encrypted = Encrypt(json);
+                File.WriteAllText(ConfigFile, encrypted);
+            }
+            catch { }
+        }
+
+        private static void TryMigrateConfigFromAppDir()
+        {
+            try
+            {
+                string appDirConfig = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "dbconfig.json");
+                if (!File.Exists(appDirConfig)) return;
+                Directory.CreateDirectory(AppDataDir);
+                if (File.Exists(ConfigFile)) File.Delete(ConfigFile);
+                File.Move(appDirConfig, ConfigFile);
+                string content = File.ReadAllText(ConfigFile);
+                string? decrypted = TryDecrypt(content);
+                if (decrypted != null)
+                {
+                    var fields = TryParseJson(decrypted);
+                    if (fields != null)
+                    {
+                        _connServer = fields.Server ?? "";
+                        _connDatabase = fields.Database ?? "";
+                        _connUser = fields.User ?? "";
+                        _connPassword = fields.Password ?? "";
+                        _rawConnStr = fields.RawConnectionString ?? "";
+                    }
+                    else { ParseConnString(decrypted); }
+                }
+                else { ParseConnString(content); }
+
+                // Migrate other user data files from install dir to AppData
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                MigrateFile(Path.Combine(baseDir, "server_prefs.json"),
+                            Path.Combine(AppDataDir, "server_prefs.json"));
+                MigrateFile(Path.Combine(baseDir, "printsettings.json"),
+                            Path.Combine(AppDataDir, "printsettings.json"));
+            }
+            catch { }
+        }
+
+        private static void MigrateFile(string source, string dest)
+        {
+            if (!File.Exists(source)) return;
+            if (File.Exists(dest)) File.Delete(dest);
+            string? dir = Path.GetDirectoryName(dest);
+            if (dir != null) Directory.CreateDirectory(dir);
+            File.Move(source, dest);
+        }
+
+        private static void MigrateLegacyFiles()
+        {
+            try
+            {
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+
+                // server_prefs.json from install dir → AppData
+                MigrateFile(Path.Combine(baseDir, "server_prefs.json"),
+                            Path.Combine(AppDataDir, "server_prefs.json"));
+
+                // printsettings.json from old PrintSettingsManager path → AppData
+                string oldPrintDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Nexus");
+                MigrateFile(Path.Combine(oldPrintDir, "printsettings.json"),
+                            Path.Combine(AppDataDir, "printsettings.json"));
+            }
+            catch { }
+        }
+
+        private static string Encrypt(string plainText)
+        {
+            if (string.IsNullOrEmpty(plainText)) return "";
+            byte[] data = Encoding.UTF8.GetBytes(plainText);
+            byte[] encrypted = ProtectedData.Protect(data, null, DataProtectionScope.CurrentUser);
+            return Convert.ToBase64String(encrypted);
+        }
+
+        private static string Decrypt(string encryptedBase64)
+        {
+            if (string.IsNullOrEmpty(encryptedBase64)) return "";
+            byte[] encrypted = Convert.FromBase64String(encryptedBase64);
+            byte[] data = ProtectedData.Unprotect(encrypted, null, DataProtectionScope.CurrentUser);
+            return Encoding.UTF8.GetString(data);
+        }
+
+        public static bool TestConnection() => TestConnection(ConnStr);
+        public static bool TestConnection(string server, string db, string user, string pass)
+        {
+            string u = string.IsNullOrEmpty(user) ? "SYSDBA" : user;
+            string p = pass ?? "";
+            string cs = string.Format(ConnStringTemplate, db, server, u, p);
+            return TestConnection(cs);
+        }
+
+        /// <summary>
+        /// Ensures the Users table has the IsMainAdmin column that flags the
+        /// main admin account (the account that opened the free trial).
+        /// Idempotent — safe to call on every successful connection.
+        /// </summary>
+        public static void EnsureUserSchema()
+        {
+            if (string.IsNullOrEmpty(ConnStr)) return;
+            try
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "ALTER TABLE Users ADD IsMainAdmin SMALLINT DEFAULT 0";
+                cmd.ExecuteNonQuery();
+            }
+            catch
+            {
+                // Column already exists (or schema locked) — ignore.
+            }
+        }
+        public static void EnsureAchatCategoryColumn()
+        {
+            if (string.IsNullOrEmpty(ConnStr)) return;
+            try
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "ALTER TABLE Achats ADD Category VARCHAR(100) DEFAULT ''";
+                cmd.ExecuteNonQuery();
+            }
+            catch
+            {
+                // Column already exists (or schema locked) — ignore.
+            }
+        }
+        /// <summary>
+        /// Ensures the purchase (Achats) table has the Stock_Min, TVA and expiry
+        /// date columns. Idempotent — safe to call on every open.
+        /// </summary>
+        public static void EnsureAchatPurchaseColumns()
+        {
+            if (string.IsNullOrEmpty(ConnStr)) return;
+            try
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                ExecIgnore(conn, "ALTER TABLE Achats ADD STOCK_MIN NUMERIC(18,2)");
+                ExecIgnore(conn, "ALTER TABLE Achats ADD TVA NUMERIC(18,2)");
+                ExecIgnore(conn, "ALTER TABLE Achats ADD DATE_PEREMPTION DATE");
+            }
+            catch
+            {
+                // Schema locked or API failure — ignore.
+            }
+        }
+        private static void ExecIgnore(FbConnection conn, string sql)
+        {
+            try
+            {
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = sql;
+                cmd.ExecuteNonQuery();
+            }
+            catch
+            {
+                // Column already exists — ignore.
+            }
+        }
+        /// <summary>
+        /// Ensures the ColumnVisibility table exists (stores per-column show/hide
+        /// preferences configured by the system admin in Settings → General).
+        /// Idempotent — safe to call on every successful connection.
+        /// </summary>
+        public static void EnsureColumnVisibilityTable()
+        {
+            if (string.IsNullOrEmpty(ConnStr)) return;
+            try
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = @"CREATE TABLE ColumnVisibility (
+                    ColumnKey VARCHAR(100) NOT NULL PRIMARY KEY,
+                    IsVisible SMALLINT DEFAULT 1,
+                    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP)";
+                cmd.ExecuteNonQuery();
+            }
+            catch
+            {
+                // Table already exists (or schema locked) — ignore.
+            }
+        }
+
+        /// <summary>Loads persisted column visibility preferences into a dictionary.</summary>
+        public static Dictionary<string, bool> LoadColumnVisibility()
+        {
+            var prefs = new Dictionary<string, bool>();
+            if (string.IsNullOrEmpty(ConnStr)) return prefs;
+            try
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT ColumnKey, IsVisible FROM ColumnVisibility WHERE IsVisible = 0";
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                    prefs[Convert.ToString(reader["ColumnKey"]) ?? ""] = false;
+            }
+            catch { /* Silent — defaults to all columns visible */ }
+            return prefs;
+        }
+
+        /// <summary>Persists column visibility preferences. Only hidden columns are stored.</summary>
+        public static void SaveColumnVisibility(Dictionary<string, bool> preferences)
+        {
+            if (string.IsNullOrEmpty(ConnStr)) return;
+            try
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                using var tx = conn.BeginTransaction();
+                using var clear = conn.CreateCommand();
+                clear.Transaction = tx;
+                clear.CommandText = "DELETE FROM ColumnVisibility";
+                clear.ExecuteNonQuery();
+
+                foreach (var kv in preferences)
+                {
+                    if (kv.Value) continue; // visible is the default — don't store it
+                    using var cmd = conn.CreateCommand();
+                    cmd.Transaction = tx;
+                    cmd.CommandText = "INSERT INTO ColumnVisibility (ColumnKey, IsVisible) VALUES (@k, 0)";
+                    cmd.Parameters.AddWithValue("@k", kv.Key ?? "");
+                    cmd.ExecuteNonQuery();
+                }
+                tx.Commit();
+            }
+            catch { /* Silent — best effort persists */ }
+        }
+
+        public static bool TestConnection(string connectionString)
+        {
+            try
+            {
+                using var conn = new FbConnection(connectionString);
+                conn.Open();
+                return true;
+            }
+            catch { return false; }
+        }
+
+        public static async Task<bool> TestConnectionAsync()
+        {
+            if (string.IsNullOrEmpty(ConnStr)) return false;
+            return await TestConnectionAsync(ConnStr);
+        }
+
+        public static async Task<bool> TestConnectionAsync(string connectionString)
+        {
+            try
+            {
+                using var conn = new FbConnection(connectionString);
+                await conn.OpenAsync();
+                return true;
+            }
+            catch { return false; }
+        }
+
+        public static string? TestConnectionWithError(string connectionString)
+        {
+            try
+            {
+                using var conn = new FbConnection(connectionString);
+                conn.Open();
+                return null; // success
+            }
+            catch (Exception ex) { return ex.Message; }
+        }
+
+        public static bool EnsureDbPermissions()
+        {
+            try
+            {
+                var match = System.Text.RegularExpressions.Regex.Match(ConnStr, @"AttachDbFilename=([^;]+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (!match.Success) return false;
+
+                string mdfPath = match.Groups[1].Value;
+                if (mdfPath.Contains("|DataDirectory|"))
+                    mdfPath = mdfPath.Replace("|DataDirectory|", AppDomain.CurrentDomain.BaseDirectory);
+                mdfPath = Path.GetFullPath(mdfPath);
+
+                if (!File.Exists(mdfPath)) return false;
+
+                string dir = Path.GetDirectoryName(mdfPath)!;
+                string[] accounts = {
+                    "NT Service\\MSSQL$SQLEXPRESS",
+                    "NT Service\\MSSQLSERVER",
+                    "NT AUTHORITY\\NETWORK SERVICE",
+                    "NT AUTHORITY\\SYSTEM"
+                };
+
+                foreach (var account in accounts)
+                {
+                    try
+                    {
+                        var psi = new ProcessStartInfo("icacls", $@"""{dir}"" /grant ""{account}"":(OI)(CI)F /T /Q")
+                        {
+                            CreateNoWindow = true,
+                            UseShellExecute = false
+                        };
+                        using var proc = Process.Start(psi);
+                        proc?.WaitForExit(5000);
+                        // Also grant on the MDF file specifically
+                        var psi2 = new ProcessStartInfo("icacls", $@"""{mdfPath}"" /grant ""{account}"":F /Q")
+                        {
+                            CreateNoWindow = true,
+                            UseShellExecute = false
+                        };
+                        using var proc2 = Process.Start(psi2);
+                        proc2?.WaitForExit(5000);
+                        return true;
+                    }
+                    catch { continue; }
+                }
+                return false;
+            }
+            catch { return false; }
+        }
+
+        // License integrity token: set by LicenseService after successful validation
+        private static string? _integrityToken;
+
+        internal static void SetLicenseIntegrityToken(string encryptedToken)
+        {
+            _integrityToken = encryptedToken;
+        }
+
+        private static void VerifyLicenseIntegrity()
+        {
+            if (_integrityToken == null) return; // Allow initial validation query
+            string? decrypted = EncryptionService.Decrypt(_integrityToken);
+            if (string.IsNullOrEmpty(decrypted))
+                throw new InvalidOperationException("License integrity check failed — possible bypass detected");
+        }
+
+        public static DataTable Query(string sql, DbParameter[]? parameters = null)
+        {
+            VerifyLicenseIntegrity();
+            var dt = new DataTable();
+            try
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                using var cmd = new FbCommand(sql, conn);
+                if (parameters != null) cmd.Parameters.AddRange(parameters);
+                using var da = new FbDataAdapter(cmd);
+                da.Fill(dt);
+            }
+            catch (Exception ex)
+            {
+                if (!string.IsNullOrEmpty(ConnStr))
+                {
+                    try
+                    {
+                        if (System.Windows.Application.Current?.Dispatcher != null)
+                        {
+                            System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                            {
+                                System.Windows.MessageBox.Show(string.Format(Nexus.Resources.Strings.db_error_msg, ex.Message),
+                                    Nexus.Resources.Strings.db_error_title, System.Windows.MessageBoxButton.OK,
+                                    System.Windows.MessageBoxImage.Error);
+                            });
+                        }
+                        else
+                        {
+                            System.Diagnostics.Debug.WriteLine($"Database query error: {ex.Message}");
+                        }
+                    }
+                    catch { }
+                }
+            }
+            return dt;
+        }
+
+        public static Task<DataTable> QueryAsync(string sql, DbParameter[]? parameters = null)
+        {
+            return Task.Run(() =>
+            {
+                VerifyLicenseIntegrity();
+                var dt = new DataTable();
+                try
+                {
+                    using var conn = new FbConnection(ConnStr);
+                    conn.Open();
+                    using var cmd = new FbCommand(sql, conn);
+                    if (parameters != null) cmd.Parameters.AddRange(parameters);
+                    using var da = new FbDataAdapter(cmd);
+                    da.Fill(dt);
+                }
+                catch (Exception ex)
+                {
+                    // Log error - showing empty DataTable to avoid crash
+                    // but in production you'd want proper logging
+                    System.Diagnostics.Debug.WriteLine($"Database Query Error: {ex.Message}");
+                }
+                return dt;
+            });
+        }
+
+        /// <summary>
+        /// Returns whether the given table currently has the given column,
+        /// via a catalog lookup on RDB$RELATION_FIELDS. Used to transparently
+        /// support schema stores where an optional column may or may not exist.
+        /// </summary>
+        public static async Task<bool> TableHasColumnAsync(string table, string column)
+        {
+            try
+            {
+                var dt = await QueryAsync(
+                    "SELECT COUNT(*) FROM RDB$RELATION_FIELDS WHERE UPPER(RDB$RELATION_NAME) = @t AND UPPER(RDB$FIELD_NAME) = @c",
+                    new DbParameter[]
+                    {
+                        new FbParameter("@t", table.ToUpperInvariant()),
+                        new FbParameter("@c", column.ToUpperInvariant())
+                    });
+                return dt.Rows.Count > 0 && dt.Rows[0][0] != DBNull.Value && Convert.ToInt32(dt.Rows[0][0]) > 0;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>
+        /// Reads the precomputed debt summary (previous / current credit, paid, remaining)
+        /// for a given invoice number from VenteDetails or AchatDetails.
+        /// Returns null when the invoice has no stored row.
+        /// </summary>
+        public static async Task<(decimal AncienCredit, decimal MontantPaye, decimal CreditApres, decimal MontantRestant)?> GetInvoiceDebtAsync(string table, string invoiceNumber)
+        {
+            if (table != "VenteDetails" && table != "AchatDetails") return null;
+            try
+            {
+                string sql = $"SELECT FIRST 1 COALESCE(ANCIEN_CREDIT,0) AS AncienCredit, COALESCE(MONTANT_PAYE,0) AS MontantPaye, COALESCE(CREDIT_APRES,0) AS CreditApres, COALESCE(MONTANT_RESTANT,0) AS MontantRestant FROM {table} WHERE N_Facture = @inv";
+                var dt = await QueryAsync(sql, new[] { new FbParameter("@inv", invoiceNumber) });
+                if (dt.Rows.Count == 0) return null;
+                var d = dt.Rows[0];
+                return (
+                    Convert.ToDecimal(d["AncienCredit"]),
+                    Convert.ToDecimal(d["MontantPaye"]),
+                    Convert.ToDecimal(d["CreditApres"]),
+                    Convert.ToDecimal(d["MontantRestant"]));
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Reads rows directly from a DataReader, avoiding DataTable overhead.
+        /// Each row is passed to the converter callback for processing.
+        /// </summary>
+        public static Task ReadAsync(string sql, DbParameter[]? parameters, Action<FbDataReader> processRow, string? connectionString = null)
+        {
+            return Task.Run(() =>
+            {
+                VerifyLicenseIntegrity();
+                try
+                {
+                    using var conn = new FbConnection(connectionString ?? ConnStr);
+                    conn.Open();
+                    using var cmd = new FbCommand(sql, conn);
+                    if (parameters != null)
+                    {
+                        foreach (var p in parameters)
+                        {
+                            if (p is ICloneable cloneable)
+                                cmd.Parameters.Add(cloneable.Clone());
+                            else
+                                cmd.Parameters.Add(p);
+                        }
+                    }
+                    using var reader = cmd.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        processRow(reader);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Database Read Error: {ex.Message}");
+                }
+            });
+        }
+
+        /// <summary>
+        /// Gets product purchase history from Achats table for display in the history window.
+        /// </summary>
+        public static DataTable GetProductHistory(string? filter = null)
+        {
+            try
+            {
+                string where = "1=1";
+                var parameters = new List<FbParameter>();
+                if (!string.IsNullOrWhiteSpace(filter))
+                {
+                    where += " AND (LOWER(a.Designation) LIKE @search OR LOWER(a.Reference) LIKE @search OR LOWER(a.Code_barres) LIKE @search)";
+                    parameters.Add(new FbParameter("@search", $"%{filter.Trim().ToLowerInvariant()}%"));
+                }
+
+                string sql = $@"
+                    SELECT FIRST 1000
+                        a.Designation AS Design,
+                        a.Reference,
+                        a.Quant AS QuantInitiale,
+                        a.Prix_Achat AS PrixAchat,
+                        a.Date_Achat AS DateAchat,
+                        COALESCE(f.Nom, '') AS Fournisseur
+                    FROM Achats a
+                    LEFT JOIN Fournisseurs f ON a.ID_Fournisseurs = f.ID_Fournisseurs
+                    WHERE {where}
+                    ORDER BY a.Date_Achat DESC, a.ID_Achats DESC";
+
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                using var cmd = new FbCommand(sql, conn);
+                if (parameters.Count > 0)
+                    cmd.Parameters.AddRange(parameters.ToArray());
+                using var reader = cmd.ExecuteReader();
+                var table = new DataTable();
+                table.Load(reader);
+                return table;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[GetProductHistory] Error: {ex.Message}");
+                return new DataTable();
+            }
+        }
+
+        public static Task<int> ExecuteAsync(string sql, DbParameter[]? parameters = null)
+        {
+            return Task.Run(() =>
+            {
+                try
+                {
+                    using var conn = new FbConnection(ConnStr);
+                    conn.Open();
+                    using var cmd = new FbCommand(sql, conn);
+                    if (parameters != null) cmd.Parameters.AddRange(parameters);
+                    return cmd.ExecuteNonQuery();
+                }
+                catch
+                {
+                    return -1;
+                }
+            });
+        }
+
+        /// <summary>Executes a command and throws the underlying exception on failure
+        /// (unlike ExecuteAsync which swallows errors and returns -1).</summary>
+        public static Task<int> ExecuteOrThrowAsync(string sql, DbParameter[]? parameters = null)
+        {
+            return Task.Run(() =>
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                using var cmd = new FbCommand(sql, conn);
+                if (parameters != null) cmd.Parameters.AddRange(parameters);
+                return cmd.ExecuteNonQuery();
+            });
+        }
+        public static T ExecuteScalar<T>(string query, DbParameter[]? parameters = null)
+        {
+            using (var connection = new FbConnection(ConnStr)) // تأكد من اسم متغير ConnectionString لديك
+            {
+                using (var command = new FbCommand(query, connection))
+                {
+                    if (parameters != null)
+                        command.Parameters.AddRange(parameters);
+
+                    connection.Open();
+                    object result = command.ExecuteScalar();
+
+                    if (result == null || result == DBNull.Value)
+                        return default!;
+
+                    return (T)Convert.ChangeType(result, typeof(T));
+        }
+    }
+        }
+        public static Task<T> ExecuteScalarAsync<T>(string sql, DbParameter[]? parameters = null)
+        {
+            return Task.Run(() => ExecuteScalar<T>(sql, parameters));
+        }
+        public static object? Scalar(string sql, DbParameter[]? parameters = null)
+        {
+            VerifyLicenseIntegrity();
+            try
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                using var cmd = new FbCommand(sql, conn);
+                if (parameters != null) cmd.Parameters.AddRange(parameters);
+                return cmd.ExecuteScalar();
+            }
+            catch { return null; }
+        }
+
+        public static int Execute(string sql, DbParameter[]? parameters = null)
+        {
+            VerifyLicenseIntegrity();
+            try
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                using var cmd = new FbCommand(sql, conn);
+                if (parameters != null) cmd.Parameters.AddRange(parameters);
+                return cmd.ExecuteNonQuery();
+            }
+            catch (Exception ex)
+            {
+                if (!string.IsNullOrEmpty(ConnStr))
+                {
+                    try
+                    {
+                        if (System.Windows.Application.Current?.Dispatcher != null)
+                        {
+                            System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                            {
+                                System.Windows.MessageBox.Show(string.Format(Nexus.Resources.Strings.db_error_msg, ex.Message),
+                                    Nexus.Resources.Strings.db_error_title, System.Windows.MessageBoxButton.OK,
+                                    System.Windows.MessageBoxImage.Error);
+                            });
+                        }
+                        else
+                        {
+                            System.Diagnostics.Debug.WriteLine($"Database execute error: {ex.Message}");
+                        }
+                    }
+                    catch { }
+                }
+                return -1;
+            }
+        }
+
+        private static string SqlLiteral(object? val)
+        {
+            if (val == null || val == DBNull.Value) return "NULL";
+            if (val is string s) return "'" + s.Replace("'", "''") + "'";
+            if (val is bool b) return b ? "1" : "0";
+            if (val is decimal d) return d.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (val is double db) return db.ToString("G", System.Globalization.CultureInfo.InvariantCulture);
+            if (val is float f) return f.ToString("G", System.Globalization.CultureInfo.InvariantCulture);
+            if (val is int || val is short || val is long || val is byte)
+                return Convert.ToInt64(val).ToString();
+            if (val is DateTime dt) return "'" + dt.ToString("yyyy-MM-dd") + "'";
+            return "'" + val.ToString()!.Replace("'", "''") + "'";
+        }
+
+        public static void ExecuteTransaction(string[] sqlCommands, DbParameter[][]? parametersArray = null)
+        {
+            VerifyLicenseIntegrity();
+            using var conn = new FbConnection(ConnStr);
+            conn.Open();
+            using var tx = conn.BeginTransaction();
+            try
+            {
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine("EXECUTE BLOCK AS BEGIN");
+                for (int i = 0; i < sqlCommands.Length; i++)
+                {
+                    string sql = sqlCommands[i];
+                    if (parametersArray != null && i < parametersArray.Length && parametersArray[i] != null)
+                    {
+                        var pars = parametersArray[i];
+                        // Build a lookup from @name -> value
+                        var lookup = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+                        foreach (DbParameter p in pars)
+                            lookup[p.ParameterName] = p.Value;
+                        string result = System.Text.RegularExpressions.Regex.Replace(sql, @"@(\w+)", m =>
+                        {
+                            string name = "@" + m.Groups[1].Value;
+                            return lookup.TryGetValue(name, out var val) ? SqlLiteral(val) : m.Value;
+                        });
+                        sb.AppendLine(result + ";");
+                    }
+                    else
+                    {
+                        sb.AppendLine(sql + ";");
+                    }
+                }
+                sb.AppendLine("END");
+                var finalSql = sb.ToString();
+                using var cmd = new FbCommand(finalSql, conn, tx);
+                cmd.ExecuteNonQuery();
+                tx.Commit();
+            }
+            catch
+            {
+                tx.Rollback();
+                throw;
+            }
+        }
+
+        public static async Task ExecuteTransactionAsync(string[] sqlCommands, DbParameter[][]? parametersArray = null)
+        {
+            await Task.Run(() => ExecuteTransaction(sqlCommands, parametersArray));
+        }
+
+        public static DataTable GetTables()
+        {
+            return Query("SELECT RDB$RELATION_NAME FROM RDB$RELATIONS WHERE RDB$SYSTEM_FLAG = 0 AND RDB$VIEW_BLR IS NULL ORDER BY 1");
+        }
+
+        public static DataTable GetColumns(string tableName)
+        {
+            return Query($"SELECT rf.RDB$FIELD_NAME, f.RDB$FIELD_TYPE, f.RDB$CHARACTER_LENGTH FROM RDB$RELATION_FIELDS rf JOIN RDB$FIELDS f ON rf.RDB$FIELD_SOURCE = f.RDB$FIELD_NAME WHERE rf.RDB$RELATION_NAME = '{tableName}' ORDER BY rf.RDB$FIELD_POSITION");
+        }
+
+        private static string? _cachedSecret = null;
+        public static string GetMobileSecret() => _cachedSecret ?? EnsureMobileSecret();
+
+        private static string EnsureMobileSecret()
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(_cachedSecret)) return _cachedSecret;
+
+                var dt = Query("SELECT FIRST 1 MobileSecret FROM AppSettings");
+                if (dt.Rows.Count > 0 && dt.Rows[0][0] != DBNull.Value)
+                {
+                    _cachedSecret = dt.Rows[0][0].ToString();
+                    return _cachedSecret!;
+                }
+
+                string newSecret = Guid.NewGuid().ToString("N").ToUpper();
+                Execute("UPDATE AppSettings SET MobileSecret = @s WHERE ID = 1", new[] { new FbParameter("@s", newSecret) });
+                _cachedSecret = newSecret;
+                return _cachedSecret;
+            }
+            catch { return "GEAR-DEFAULT-SECRET-2026"; }
+        }
+
+        public static Reports.ShopInfo GetShopInfo()
+        {
+            var shop = new Reports.ShopInfo();
+            try
+            {
+                var dt = Query("SELECT FIRST 1 ShopName, ShopAddress, ShopPhone, ShopEmail, ShopWebsite, FooterText, LogoPath, LogoImage, ShopTaxId, ShopICE, ShopRC, ShopNIS FROM AppSettings");
+                if (dt.Rows.Count > 0)
+                {
+                    var r = dt.Rows[0];
+                    shop.Name = r["ShopName"]?.ToString() ?? "Nexus Shop";
+                    shop.Address = r["ShopAddress"]?.ToString() ?? "";
+                    shop.Phone = r["ShopPhone"]?.ToString() ?? "";
+                    shop.Email = r["ShopEmail"]?.ToString() ?? "";
+                    shop.Website = r["ShopWebsite"]?.ToString() ?? "";
+                    shop.FooterText = r["FooterText"]?.ToString() ?? "";
+                    shop.LogoPath = r["LogoPath"]?.ToString() ?? "";
+                    shop.TaxId = r["ShopTaxId"]?.ToString() ?? "";
+                    shop.ICE = r["ShopICE"]?.ToString() ?? "";
+                    shop.RC = r["ShopRC"]?.ToString() ?? "";
+                    shop.NIS = r["ShopNIS"]?.ToString() ?? "";
+
+                    if (r["LogoImage"] != DBNull.Value)
+                    {
+                        var rawBytes = (byte[])r["LogoImage"];
+                        shop.LogoBytes = ResizeImageForReport(rawBytes, 50);
+                    }
+                }
+            }
+            catch { }
+
+            var printSettings = PrintSettingsManager.GetSettings();
+            if (printSettings.DisableLogo)
+            {
+                shop.LogoPath = "";
+                shop.LogoBytes = null;
+            }
+            shop.ShowLogo = !printSettings.DisableLogo;
+
+            return shop;
+        }
+
+        public static async Task<Reports.ShopInfo> GetShopInfoAsync()
+        {
+            var shop = new Reports.ShopInfo();
+            try
+            {
+                var dt = await QueryAsync("SELECT FIRST 1 ShopName, ShopAddress, ShopPhone, ShopEmail, ShopWebsite, FooterText, LogoPath, LogoImage, ShopTaxId, ShopICE, ShopRC, ShopNIS FROM AppSettings");
+                if (dt.Rows.Count > 0)
+                {
+                    var r = dt.Rows[0];
+                    shop.Name = r["ShopName"]?.ToString() ?? "Nexus Shop";
+                    shop.Address = r["ShopAddress"]?.ToString() ?? "";
+                    shop.Phone = r["ShopPhone"]?.ToString() ?? "";
+                    shop.Email = r["ShopEmail"]?.ToString() ?? "";
+                    shop.Website = r["ShopWebsite"]?.ToString() ?? "";
+                    shop.FooterText = r["FooterText"]?.ToString() ?? "";
+                    shop.LogoPath = r["LogoPath"]?.ToString() ?? "";
+                    shop.TaxId = r["ShopTaxId"]?.ToString() ?? "";
+                    shop.ICE = r["ShopICE"]?.ToString() ?? "";
+                    shop.RC = r["ShopRC"]?.ToString() ?? "";
+                    shop.NIS = r["ShopNIS"]?.ToString() ?? "";
+
+                    if (r["LogoImage"] != DBNull.Value)
+                    {
+                        var rawBytes = (byte[])r["LogoImage"];
+                        shop.LogoBytes = ResizeImageForReport(rawBytes, 50);
+                    }
+                }
+            }
+            catch { }
+
+            var printSettings = PrintSettingsManager.GetSettings();
+            if (printSettings.DisableLogo)
+            {
+                shop.LogoPath = "";
+                shop.LogoBytes = null;
+            }
+            shop.ShowLogo = !printSettings.DisableLogo;
+
+            return shop;
+        }
+
+        public static (string apiKey, string modelName) GetGeminiSettings()
+        {
+            try
+            {
+                var dt = Query("SELECT FIRST 1 GeminiApiKey, GeminiModelName FROM AppSettings");
+                if (dt.Rows.Count > 0)
+                {
+                    return (dt.Rows[0]["GeminiApiKey"]?.ToString() ?? "", 
+                            dt.Rows[0]["GeminiModelName"]?.ToString() ?? "gemini-1.5-flash");
+                }
+            }
+            catch { }
+            return ("", "gemini-1.5-flash");
+        }
+
+        public static PrintSettings GetPrintSettings()
+        {
+            var settings = new PrintSettings();
+            try
+            {
+                var dt = Query("SELECT FIRST 1 DefaultPrinter, DefaultCopies, DefaultLayout, DefaultColor, SkipPrintDialog FROM AppSettings");
+                if (dt.Rows.Count > 0)
+                {
+                    var r = dt.Rows[0];
+                    settings.DefaultPrinter = r["DefaultPrinter"]?.ToString() ?? "";
+                    settings.DefaultCopies = r["DefaultCopies"] != DBNull.Value ? Convert.ToInt32(r["DefaultCopies"]) : 1;
+                    settings.DefaultLayout = r["DefaultLayout"]?.ToString() ?? "Portrait";
+                    settings.DefaultColor = r["DefaultColor"]?.ToString() ?? "Color";
+                    settings.SkipPrintDialog = r["SkipPrintDialog"] != DBNull.Value && Convert.ToBoolean(r["SkipPrintDialog"]);
+                }
+            }
+            catch { }
+            return settings;
+        }
+
+        public class PrintSettings
+        {
+            public string DefaultPrinter { get; set; } = "";
+            public int DefaultCopies { get; set; } = 1;
+            public string DefaultLayout { get; set; } = "Portrait";
+            public string DefaultColor { get; set; } = "Color";
+            public string InvoiceLanguage { get; set; } = "";
+            public bool SkipPrintDialog { get; set; } = false;
+            public bool DisableLogo { get; set; } = false;
+            public bool ShowShopNIF { get; set; } = true;
+            public bool ShowShopICE { get; set; } = true;
+            public bool ShowShopRC { get; set; } = true;
+            public bool ShowShopNIS { get; set; } = true;
+            public bool ShowClientNIF { get; set; } = true;
+            public bool ShowClientICE { get; set; } = true;
+            public bool ShowClientRC { get; set; } = true;
+            public bool ShowClientNIS { get; set; } = true;
+            public bool ShowSuppNIF { get; set; } = true;
+            public bool ShowSuppICE { get; set; } = true;
+            public bool ShowSuppRC { get; set; } = true;
+            public bool ShowSuppNIS { get; set; } = true;
+            public float TicketWidth { get; set; } = 0f;
+            public float QrSize { get; set; } = 0f;
+            public string BarcodeLabelSize { get; set; } = "";
+
+            // Stock print columns (admin-only). Reference ↔ Barcode: exactly one
+            // is printed (default Reference). Designation is always printed.
+            public string StockIdentifierColumn { get; set; } = "Reference";
+            public bool PrintMarque { get; set; } = true;
+            public bool PrintCategory { get; set; } = false;
+            public bool PrintUnit { get; set; } = false;
+
+            // Default document type shown in the sale-report print window:
+            // "Invoice" (A4 invoice) or "Ticket" (thermal receipt).
+            public string PrintType { get; set; } = "Invoice";
+
+            // TVA display on printed sale documents. The settings are kept
+            // separately for operations (thermal tickets) and invoices (A4).
+            // ShowPriceHtColumn / ShowTvaRateColumn control the two TVA columns
+            // independently; SaleTotalTtc prints the tax-inclusive (TTC) total and
+            // shows the HT / TVA footer amounts that support it.
+            public bool OperationShowPriceHtColumn { get; set; }
+            public bool OperationShowTvaRateColumn { get; set; }
+            public bool OperationSaleTotalTtc { get; set; }
+            public bool InvoiceShowPriceHtColumn { get; set; }
+            public bool InvoiceShowTvaRateColumn { get; set; }
+            public bool InvoiceSaleTotalTtc { get; set; }
+        }
+
+private static byte[]? ResizeImageForReport(byte[]? imageBytes, int maxPixels)
+{
+    if (imageBytes == null || imageBytes.Length == 0) return null;
+    try
+    {
+        using var ms = new MemoryStream(imageBytes);
+        var frame = BitmapFrame.Create(ms, BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.OnLoad);
+        if (frame.PixelWidth <= maxPixels && frame.PixelHeight <= maxPixels)
+            return imageBytes;
+
+        double scale = Math.Min((double)maxPixels / frame.PixelWidth, (double)maxPixels / frame.PixelHeight);
+        int newW = (int)(frame.PixelWidth * scale);
+        int newH = (int)(frame.PixelHeight * scale);
+
+        var target = new RenderTargetBitmap(newW, newH, 96, 96, PixelFormats.Pbgra32);
+        var dv = new DrawingVisual();
+        using (var ctx = dv.RenderOpen())
+        {
+            ctx.DrawImage(frame, new System.Windows.Rect(0, 0, newW, newH));
+        }
+        target.Render(dv);
+
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(target));
+        using var outMs = new MemoryStream();
+        encoder.Save(outMs);
+        return outMs.ToArray();
+    }
+    catch { return imageBytes; }
+}
+
+        /// <summary>
+        /// Migration one-shot : convertit en JPG unifié toutes les images produits
+        /// déjà présentes en base, afin de réduire l'empreinte disque.
+        /// La migration est protégée par un drapeau dans AppSettings.
+        /// </summary>
+        public static async Task MigrateExistingProductImagesAsync()
+        {
+            try
+            {
+                try { await ExecuteAsync("ALTER TABLE AppSettings ADD ProductImagesOptimized SMALLINT DEFAULT 0"); } catch { }
+
+                bool done = false;
+                try
+                {
+                    var flag = await ExecuteScalarAsync<object?>(
+                        "SELECT FIRST 1 ProductImagesOptimized FROM AppSettings WHERE ID = 1");
+                    done = flag != null && Convert.ToInt32(flag) == 1;
+                }
+                catch { }
+
+                if (done) return;
+
+                var rows = new List<(int id, byte[] raw)>();
+                await ReadAsync(
+                    "SELECT ID_Article, Imag FROM Stock WHERE Imag IS NOT NULL",
+                    null,
+                    reader =>
+                    {
+                        int id = Convert.ToInt32(reader.GetValue(0));
+                        byte[] raw = ReadImagBytes(reader, 1);
+                        if (raw.Length > 0)
+                            rows.Add((id, raw));
+                    });
+
+                int converted = 0;
+                int skipped = 0;
+                foreach (var (id, raw) in rows)
+                {
+                    if (Nexus.Services.ImageOptimizer.IsJpeg(raw))
+                    {
+                        skipped++;
+                        continue;
+                    }
+                    byte[] optimized = Nexus.Services.ImageOptimizer.ConvertToJpg(raw);
+                    if (optimized.Length > 0 && optimized.Length != raw.Length)
+                    {
+                        string b64 = Convert.ToBase64String(optimized);
+                        await ExecuteAsync("UPDATE Stock SET Imag = @img WHERE ID_Article = @id",
+                            new[] { new FbParameter("@id", id), new FbParameter("@img", b64) });
+                        converted++;
+                    }
+                    else
+                    {
+                        skipped++;
+                    }
+                }
+
+                await ExecuteAsync("UPDATE AppSettings SET ProductImagesOptimized = 1 WHERE ID = 1");
+
+                System.Diagnostics.Debug.WriteLine($"[ImageMigration] converted={converted}, skipped={skipped}");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[ImageMigration] error: {ex.Message}");
+            }
+        }
+
+        private static byte[] ReadImagBytes(FbDataReader reader, int ordinal)
+        {
+            try
+            {
+                object val = reader.GetValue(ordinal);
+                if (val == null || val == DBNull.Value) return Array.Empty<byte>();
+
+                if (val is byte[] bytes && bytes.Length > 0) return bytes;
+
+                if (val is string text && !string.IsNullOrEmpty(text))
+                {
+                    try { return Convert.FromBase64String(text); } catch { }
+                    try { return System.Text.Encoding.UTF8.GetBytes(text); } catch { }
+                }
+
+                return Array.Empty<byte>();
+            }
+            catch { return Array.Empty<byte>(); }
+        }
+    }
+}

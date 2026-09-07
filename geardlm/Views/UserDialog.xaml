@@ -1,0 +1,210 @@
+<Window x:Class="Nexus.Views.UserDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fa="http://metro.mahapps.com/winfx/xaml/iconpacks"
+        xmlns:res="clr-namespace:Nexus.Resources"
+        Title="{x:Static res:Strings.user_dialog_title}"
+        Width="480" SizeToContent="Height"
+        MinHeight="500"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="Transparent"
+        AllowsTransparency="True"
+        WindowStyle="None"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <Window.Resources>
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#4F46E5"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="20,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="16">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#4338CA"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CloseOutlineButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#475569"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="18,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="16">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#F1F5F9"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Margin" Value="0,0,0,3"/>
+        </Style>
+
+        <Style x:Key="FieldBorder" TargetType="Border">
+            <Setter Property="Background" Value="#F8FAFC"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="32"/>
+        </Style>
+
+        <Style x:Key="DialogTextBox" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="DialogPasswordBox" TargetType="PasswordBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+
+    <Border CornerRadius="16" Background="#F1F5F9" BorderBrush="#E2E8F0" BorderThickness="1" ClipToBounds="True">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Border Grid.Row="0" Background="White" Padding="20,12" MouseLeftButtonDown="Header_MouseLeftButtonDown" CornerRadius="16,16,0,0">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" BlurRadius="4" ShadowDepth="1" Opacity="0.02"/>
+                </Border.Effect>
+                <Grid>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Background="#EEF2FF" CornerRadius="6" Padding="6" Margin="0,0,12,0">
+                            <fa:PackIconFontAwesome Kind="UserSolid" Width="12" Height="12" Foreground="#4F46E5"/>
+                        </Border>
+                        <TextBlock x:Name="lblTitle" Text="{x:Static res:Strings.user_dialog_new_title}" FontSize="14" FontWeight="ExtraBold" Foreground="#1E293B" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <Button HorizontalAlignment="Right" Click="BtnCancel_Click" Background="Transparent" BorderThickness="0" Cursor="Hand">
+                        <fa:PackIconFontAwesome Kind="XmarkSolid" Width="12" Height="12" Foreground="#94A3B8"/>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Content -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="20,20,20,16">
+                    <TextBlock Text="{x:Static res:Strings.user_dialog_full_name}" Style="{StaticResource FieldLabel}"/>
+                    <Border Style="{StaticResource FieldBorder}" Margin="0,0,0,16">
+                        <TextBox x:Name="txtFullName" Style="{StaticResource DialogTextBox}"/>
+                    </Border>
+
+                    <TextBlock Text="{x:Static res:Strings.user_dialog_username}" Style="{StaticResource FieldLabel}"/>
+                    <Border Style="{StaticResource FieldBorder}" Margin="0,0,0,16">
+                        <TextBox x:Name="txtUserName" Style="{StaticResource DialogTextBox}"/>
+                    </Border>
+
+                    <StackPanel x:Name="pnlPassword" Margin="0,0,0,16">
+                        <TextBlock Text="{x:Static res:Strings.user_dialog_password}" Style="{StaticResource FieldLabel}"/>
+                        <Border Style="{StaticResource FieldBorder}">
+                            <PasswordBox x:Name="txtPassword" Style="{StaticResource DialogPasswordBox}"/>
+                        </Border>
+                    </StackPanel>
+
+                    <TextBlock Text="{x:Static res:Strings.user_dialog_role}" Style="{StaticResource FieldLabel}"/>
+                    <Border Style="{StaticResource FieldBorder}" Margin="0,0,0,16" Height="Auto" MinHeight="32">
+                        <ComboBox x:Name="cmbRole" Background="Transparent" BorderThickness="0"
+                                  Padding="8,0" FontSize="11" FontWeight="SemiBold"
+                                  VerticalContentAlignment="Center">
+                            <ComboBoxItem Content="{x:Static res:Strings.user_dialog_role_admin}" Tag="Admin"/>
+                            <ComboBoxItem Content="{x:Static res:Strings.user_dialog_role_seller}" Tag="Seller" IsSelected="True"/>
+                            <ComboBoxItem Content="{x:Static res:Strings.user_dialog_role_stock}" Tag="StockManager"/>
+                            <ComboBoxItem Content="{x:Static res:Strings.user_dialog_role_accountant}" Tag="Accountant"/>
+                        </ComboBox>
+                    </Border>
+
+                    <TextBlock Text="{x:Static res:Strings.user_dialog_permissions}" FontSize="12" FontWeight="ExtraBold" Foreground="#1E293B" Margin="0,0,0,12"/>
+
+                    <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="16">
+                        <StackPanel>
+                            <CheckBox x:Name="chkCanSell" Content="{x:Static res:Strings.user_dialog_perm_sell}" Margin="0,0,0,12" FontSize="11" FontWeight="SemiBold" Foreground="#1E293B"/>
+                            <CheckBox x:Name="chkCanBuy" Content="{x:Static res:Strings.user_dialog_perm_buy}" Margin="0,0,0,12" FontSize="11" FontWeight="SemiBold" Foreground="#1E293B"/>
+                            <CheckBox x:Name="chkCanAccessStock" Content="{x:Static res:Strings.user_dialog_perm_stock}" Margin="0,0,0,12" FontSize="11" FontWeight="SemiBold" Foreground="#1E293B"/>
+                            <CheckBox x:Name="chkCanManageClients" Content="{x:Static res:Strings.user_dialog_perm_clients}" Margin="0,0,0,12" FontSize="11" FontWeight="SemiBold" Foreground="#1E293B"/>
+                            <CheckBox x:Name="chkCanManageSuppliers" Content="{x:Static res:Strings.user_dialog_perm_suppliers}" FontSize="11" FontWeight="SemiBold" Foreground="#1E293B"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Buttons -->
+            <Border Grid.Row="2" Background="White" Padding="20,12" CornerRadius="0,0,16,16">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" BlurRadius="4" ShadowDepth="1" Opacity="0.02"/>
+                </Border.Effect>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
+                            <TextBlock Text="{x:Static res:Strings.supplier_dialog_shortcut_alt}" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                            <fa:PackIconFontAwesome Kind="ArrowDownSolid" Width="8" Height="8" Foreground="#4F46E5" VerticalAlignment="Center" Margin="0,1,1,0"/>
+                            <fa:PackIconFontAwesome Kind="ArrowUpSolid" Width="8" Height="8" Foreground="#4F46E5" VerticalAlignment="Center" Margin="1,1,3,0"/>
+                            <TextBlock Text="{x:Static res:Strings.user_dialog_shortcut_nav}" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Background="#EEF2FF" CornerRadius="3" Padding="4,1" Margin="0,0,4,0">
+                                <TextBlock Text="Esc" FontSize="9" FontWeight="ExtraBold" Foreground="#4F46E5"/>
+                            </Border>
+                            <TextBlock Text="{x:Static res:Strings.user_dialog_close}" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <Button Content="{x:Static res:Strings.dialog_cancel}" Style="{StaticResource CloseOutlineButton}" Click="BtnCancel_Click" IsCancel="True" Margin="0,0,10,0"/>
+                        <Button Content="{x:Static res:Strings.dialog_save}" Style="{StaticResource PrimaryButton}" Click="BtnSave_Click" IsDefault="True"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,1599 @@
+﻿using FirebirdSql.Data.FirebirdClient;
+using MahApps.Metro.IconPacks;
+using Nexus.Helpers;
+using Nexus.Reports;
+using Nexus.Resources;
+using Nexus.Services;
+using System.ComponentModel;
+using System.Collections.ObjectModel;
+using System.Data;
+using System.Drawing.Printing;
+using System.IO;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+
+namespace Nexus.Views
+{
+    public partial class WholesalePage : Page
+    {
+        private ObservableCollection<ProductItem> _allProducts = new();
+        private List<SelectedProductItem> _selectedProducts = new();
+        private bool _isPageLoaded = false;
+
+        private const int PageSize = 50;
+        private int _currentPage = 0;
+        private int _totalCount = 0;
+        private bool _isLoadingMore = false;
+        private int _loadGeneration = 0;
+
+        private string _searchTerm = "";
+        private string _brandFilter = "";
+        private string _categoryFilter = "";
+        private bool _lowStockOnly = false;
+
+        private bool _isLoading;
+        private readonly SemaphoreSlim _loadLock = new(1, 1);
+
+        private string _currentInvoiceNumber = "001";
+        private List<CustomerItem>? _customers;
+        private CustomerItem? _selectedClient;
+        private bool _isSaving;
+
+        public WholesalePage()
+        {
+            this.Language = System.Windows.Markup.XmlLanguage.GetLanguage("en-US");
+
+            InitializeComponent();
+            Enum.TryParse<FlowDirection>(Strings.app_flow_direction, out var dir);
+            FlowDirection = dir;
+
+            lblCurrentTime.Text = DateTime.Now.ToString("HH:mm");
+            lblCurrentDate.Text = DateTime.Now.ToString("dd/MM/yyyy");
+
+            this.Loaded += WholesalePage_Loaded;
+            this.Unloaded += WholesalePage_Unloaded;
+            this.PreviewKeyDown += Page_PreviewKeyDown;
+        }
+
+        private async void WholesalePage_Loaded(object sender, RoutedEventArgs e)
+        {
+            await InitializeAsync();
+            txtShortcutsMarquee.Text = Models.DeveloperInfo.DevMarquee;
+            txtSearchProduct.Focus();
+            InitPriceTypeCombo();
+            ApplyFilterVisibility();
+        }
+
+        private void ApplyFilterVisibility()
+        {
+            try
+            {
+                var hidden = DatabaseService.LoadColumnVisibility();
+                if (btnFilter != null)
+                    btnFilter.Visibility = hidden.ContainsKey("Stock_Marque") ? Visibility.Collapsed : Visibility.Visible;
+                if (btnFilterCategory != null)
+                    btnFilterCategory.Visibility = hidden.ContainsKey("Stock_Category") ? Visibility.Collapsed : Visibility.Visible;
+            }
+            catch { /* Keep all filter buttons visible on any error */ }
+        }
+
+        private void WholesalePage_Unloaded(object sender, RoutedEventArgs e)
+        {
+            this.Loaded -= WholesalePage_Loaded;
+            _loadLock?.Dispose();
+        }
+
+        private async Task InitializeAsync()
+        {
+            SetNewInvoiceNumber();
+            await LoadCustomersAsync();
+            await LoadProductsAsync();
+            LoadPrinters();
+            _isPageLoaded = true;
+            UpdateUIState();
+        }
+
+        #region Data Classes
+        public class ProductItem : INotifyPropertyChanged
+        {
+            public int ID_Article { get; set; }
+            public string CodeBarres { get; set; } = "";
+            public string Reference { get; set; } = "";
+            public string Designation { get; set; } = "";
+            public string Marque { get; set; } = "";
+            public string Category { get; set; } = "";
+            public decimal Quant { get; set; }
+            public decimal StockMin { get; set; }
+            public string Unit { get; set; } = "";
+            public string UnitDisplay => Helpers.UnitHelper.GetLocalizedName(Unit);
+            public decimal PrixAchat { get; set; }
+            public decimal PrixGros { get; set; }
+            public decimal PrixDetail { get; set; }
+            public decimal Prix3 { get; set; }
+            public decimal Prix4 { get; set; }
+            public bool IsSelected { get; set; }
+            public byte[]? ImageData { get; set; }
+
+            private string _priceType = "PrixDetail";
+            public string PriceType
+            {
+                get => _priceType;
+                set
+                {
+                    if (_priceType != value)
+                    {
+                        _priceType = value;
+                        OnPropertyChanged(nameof(PriceType));
+                        OnPropertyChanged(nameof(CurrentPrice));
+                    }
+                }
+            }
+
+            public decimal CurrentPrice
+            {
+                get
+                {
+                    return PriceType switch
+                    {
+                        "PrixDetail" => PrixDetail,
+                        "Prix3" => Prix3,
+                        "Prix4" => Prix4,
+                        _ => PrixGros
+                    };
+                }
+            }
+
+            private System.Windows.Media.ImageSource? _cachedImage;
+
+            public System.Windows.Media.ImageSource? ImageSource
+            {
+                get
+                {
+                    if (_cachedImage == null)
+                    {
+                        if (ImageData != null && ImageData.Length > 0)
+                            _cachedImage = LoadImageFromBytes(ImageData);
+                        else
+                            _cachedImage = NoImageSource;
+                    }
+                    return _cachedImage;
+                }
+            }
+
+            public event PropertyChangedEventHandler? PropertyChanged;
+            protected void OnPropertyChanged(string propertyName) =>
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+
+        public class SelectedProductItem : INotifyPropertyChanged
+        {
+            public int ID_Article { get; set; }
+            public string CodeBarres { get; set; } = "";
+            public string Reference { get; set; } = "";
+            public string Designation { get; set; } = "";
+            public string Marque { get; set; } = "";
+            public string Category { get; set; } = "";
+            public string Unit { get; set; } = "";
+            public byte[]? ImageData { get; set; }
+
+            private System.Windows.Media.ImageSource? _cachedImage;
+
+            public System.Windows.Media.ImageSource? ImageSource
+            {
+                get
+                {
+                    if (_cachedImage == null)
+                    {
+                        if (ImageData != null && ImageData.Length > 0)
+                            _cachedImage = LoadImageFromBytes(ImageData);
+                        else
+                            _cachedImage = NoImageSource;
+                    }
+                    return _cachedImage;
+                }
+            }
+            public decimal PrixGros { get; set; }
+            public decimal PrixDetail { get; set; }
+            public decimal Prix3 { get; set; }
+            public decimal Prix4 { get; set; }
+            private string _priceType = "PrixGros";
+        public string PriceType
+        {
+            get => _priceType;
+            set
+            {
+                if (_priceType != value)
+                {
+                    _priceType = value;
+                    OnPropertyChanged(nameof(PriceType));
+                    OnPropertyChanged(nameof(CurrentPrice));
+                    OnPropertyChanged(nameof(Montant));
+                }
+            }
+        }
+            public decimal MaxStock { get; set; }
+
+            private decimal _selectedQuant = 1;
+            public decimal SelectedQuant
+            {
+                get => _selectedQuant;
+                set
+                {
+                    decimal val = value;
+
+                    // 1. Prevent exceeding stock
+                    if (val > MaxStock) val = MaxStock;
+                    if (val < 0) val = 0;
+
+                    // 2. Enforce Integer for Piece Units
+                    if (IsPieceUnit)
+                    {
+                        val = Math.Round(val, 0);
+                        if (val < 1 && MaxStock >= 1) val = 1; // Minimum 1 for pieces if stock allows
+                    }
+                    else
+                    {
+                        val = Math.Round(val, 3); // 3 decimals for weights/meters
+                    }
+
+                    _selectedQuant = val;
+                    OnPropertyChanged(nameof(SelectedQuant));
+                    OnPropertyChanged(nameof(Montant));
+                    OnPropertyChanged(nameof(DisplayQuantWithUnit));
+                }
+            }
+
+            public decimal CurrentPrice
+            {
+                get
+                {
+                    return PriceType switch
+                    {
+                        "PrixDetail" => PrixDetail,
+                        "Prix3" => Prix3,
+                        "Prix4" => Prix4,
+                        _ => PrixGros
+                    };
+                }
+            }
+            public decimal Montant => CurrentPrice * SelectedQuant;
+            public string DisplayQuantWithUnit => UnitHelper.DisplayQuantWithUnit(SelectedQuant, Unit);
+
+            public bool IsPieceUnit => UnitHelper.IsPieceUnit(Unit);
+
+            public decimal Step => UnitHelper.GetStep(Unit);
+
+            public string QtyFormat => UnitHelper.QtyFormat(Unit);
+
+            public event PropertyChangedEventHandler? PropertyChanged;
+            protected void OnPropertyChanged(string propertyName) =>
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+
+        private static System.Windows.Media.ImageSource? _noImageSource;
+        private static System.Windows.Media.ImageSource NoImageSource
+        {
+            get
+            {
+                if (_noImageSource == null)
+                {
+                    try
+                    {
+                        var path = System.IO.Path.Combine(AppContext.BaseDirectory, "Resources", "no_image.png");
+                        var bmp = new System.Windows.Media.Imaging.BitmapImage();
+                        bmp.BeginInit();
+                        bmp.UriSource = new Uri(path, UriKind.Absolute);
+                        bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                        bmp.EndInit();
+                        bmp.Freeze();
+                        _noImageSource = bmp;
+                    }
+                    catch { _noImageSource = null; }
+                }
+                return _noImageSource!;
+            }
+        }
+
+        private static System.Windows.Media.ImageSource LoadImageFromBytes(byte[] data)
+        {
+            var bmp = new System.Windows.Media.Imaging.BitmapImage();
+            bmp.BeginInit();
+            bmp.StreamSource = new System.IO.MemoryStream(data);
+            bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bmp.DecodePixelWidth = 120;
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+
+        public class CustomerItem
+        {
+            public int ID_Client { get; set; }
+            public string Nom_Client { get; set; } = "";
+            public string Phone { get; set; } = "";
+            public string NIF { get; set; } = "";
+            public string ICE { get; set; } = "";
+            public string RC { get; set; } = "";
+            public string NIS { get; set; } = "";
+        }
+        #endregion
+
+        #region Invoice Number Generation
+        private bool _isWholesale => _selectedClient != null && _selectedClient.ID_Client > 0;
+
+        private static string GenerateInvoiceNumber()
+        {
+            return DateTime.Now.ToString("yyMMddHHmmss") + Random.Shared.Next(0, 10000).ToString("D4");
+        }
+
+        private void SetNewInvoiceNumber()
+        {
+            _currentInvoiceNumber = GenerateInvoiceNumber();
+            lblInvoiceNumber.Text = _currentInvoiceNumber;
+        }
+        #endregion
+
+        #region Data Loading
+        private async Task LoadCustomersAsync()
+        {
+            try
+            {
+                DataTable dt = await DatabaseService.QueryAsync("SELECT ID_Client, Nom_Client, Telephone, NIF, ICE, RC, NIS FROM Clients WHERE (IsActive IS NULL OR IsActive = 1) ORDER BY Nom_Client");
+                var customers = new List<CustomerItem>();
+
+                foreach (DataRow row in dt.Rows)
+                {
+                    customers.Add(new CustomerItem
+                    {
+                        ID_Client = Convert.ToInt32(row["ID_Client"]),
+                        Nom_Client = row["Nom_Client"] == DBNull.Value ? "" : row["Nom_Client"].ToString() ?? "",
+                        Phone = dt.Columns.Contains("Telephone") ? (row["Telephone"] == DBNull.Value ? "" : row["Telephone"].ToString() ?? "") : "",
+                        NIF = dt.Columns.Contains("NIF") ? (row["NIF"] == DBNull.Value ? "" : row["NIF"].ToString() ?? "") : "",
+                        ICE = dt.Columns.Contains("ICE") ? (row["ICE"] == DBNull.Value ? "" : row["ICE"].ToString() ?? "") : "",
+                        RC = dt.Columns.Contains("RC") ? (row["RC"] == DBNull.Value ? "" : row["RC"].ToString() ?? "") : "",
+                        NIS = dt.Columns.Contains("NIS") ? (row["NIS"] == DBNull.Value ? "" : row["NIS"].ToString() ?? "") : ""
+                    });
+                }
+
+                customers.Insert(0, new CustomerItem { ID_Client = 0, Nom_Client = Strings.pos_no_client });
+                _customers = customers;
+                _selectedClient = customers[0];
+                if (lblSelectedClient != null) lblSelectedClient.Text = Strings.pos_no_client;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.wholesale_load_error, ex.Message), Strings.inv_error_title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private void ItemsProducts_ScrollChanged(object sender, ScrollChangedEventArgs e)
+        {
+            if (!_isPageLoaded) return;
+            if (_isLoading || _isLoadingMore) return;
+            if (e.VerticalChange <= 0) return;
+
+            var sv = sender as ScrollViewer ?? FindScrollViewer(itemsProducts);
+            if (sv == null) return;
+
+            if (sv.VerticalOffset >= sv.ScrollableHeight - 300)
+            {
+                if (_allProducts.Count >= _totalCount) return;
+                _ = LoadPageAsync(_currentPage + 1, append: true);
+            }
+        }
+
+        private static ScrollViewer? FindScrollViewer(DependencyObject root)
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is ScrollViewer sv) return sv;
+                var result = FindScrollViewer(child);
+                if (result != null) return result;
+            }
+            return null;
+        }
+
+        private async Task LoadProductsAsync() => await LoadPageAsync(0);
+
+        private async Task LoadPageAsync(int page, bool append = false)
+        {
+            int generation = ++_loadGeneration;
+            await _loadLock.WaitAsync(); try
+            {
+                _isLoading = !append || _allProducts.Count == 0;
+                if (append) _isLoadingMore = true;
+                UpdateLoadingState();
+
+                if (!append)
+                {
+                    _allProducts.Clear();
+                    _currentPage = 0;
+                }
+                int skip = page * PageSize;
+                string where = "Quant > 0";
+                var pars = new List<FbParameter>();
+                if (!string.IsNullOrEmpty(_brandFilter))
+                {
+                    where += " AND Marque = @brand";
+                    pars.Add(new FbParameter("@brand", _brandFilter));
+                }
+                if (!string.IsNullOrEmpty(_categoryFilter))
+                {
+                    where += " AND Category = @category";
+                    pars.Add(new FbParameter("@category", _categoryFilter));
+                }
+                if (_lowStockOnly)
+                {
+                    where += " AND Quant < Stock_Min";
+                }
+                if (!string.IsNullOrEmpty(_searchTerm))
+                {
+                    where += @" AND (LOWER(Reference) LIKE @search OR LOWER(Designation) LIKE @search OR LOWER(Marque) LIKE @search OR LOWER(Category) LIKE @search OR LOWER(Code_barres) LIKE @search)";
+                    pars.Add(new FbParameter("@search", "%" + _searchTerm.ToLowerInvariant() + "%"));
+                }
+
+                string query = $@"SELECT FIRST {PageSize} SKIP {skip} ID_Article, Code_barres, Reference, Designation, Marque, Category, 
+                                    Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4, Imag 
+                                    FROM Stock WHERE {where} ORDER BY Reference, ID_Article";
+                DataTable dt = await DatabaseService.QueryAsync(query, pars.ToArray());
+
+                if (generation != _loadGeneration) return;
+
+                var products = await Task.Run(() =>
+                {
+                    var list = new List<ProductItem>(dt.Rows.Count);
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        byte[]? imageData = null;
+                        if (row["Imag"] is byte[] imgBytes && imgBytes.Length > 0)
+                            imageData = imgBytes;
+                        else if (row["Imag"] is string imgStr && !string.IsNullOrEmpty(imgStr))
+                        { try { imageData = Convert.FromBase64String(imgStr); } catch { } }
+
+                        list.Add(new ProductItem
+                        {
+                            ID_Article = Convert.ToInt32(row["ID_Article"]),
+                            CodeBarres = row["Code_barres"]?.ToString() ?? "",
+                            Reference = row["Reference"]?.ToString() ?? "",
+                            Designation = row["Designation"]?.ToString() ?? "",
+                            Marque = row["Marque"]?.ToString() ?? "",
+                            Category = row.Table.Columns.Contains("Category") && row["Category"] != DBNull.Value ? row["Category"].ToString() ?? "" : "",
+                            Quant = row["Quant"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Quant"]),
+                            StockMin = row["Stock_Min"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Stock_Min"]),
+                            Unit = row["Unit"]?.ToString() ?? "",
+                            PrixAchat = row["Prix_Achat"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Prix_Achat"]),
+                            PrixGros = row["Prix_Gros"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Prix_Gros"]),
+                            PrixDetail = row["Prix_Detail"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Prix_Detail"]),
+                            Prix3 = row.Table.Columns.Contains("Prix_3") && row["Prix_3"] != DBNull.Value ? Convert.ToDecimal(row["Prix_3"]) : 0,
+                            Prix4 = row.Table.Columns.Contains("Prix_4") && row["Prix_4"] != DBNull.Value ? Convert.ToDecimal(row["Prix_4"]) : 0,
+                            ImageData = imageData
+                        });
+                    }
+                    return list;
+                });
+
+                if (generation != _loadGeneration) return;
+
+                if (append)
+                {
+                    foreach (var p in products)
+                        _allProducts.Add(p);
+                }
+                else
+                {
+                    foreach (var p in products)
+                        _allProducts.Add(p);
+                    itemsProducts.ItemsSource = _allProducts;
+                }
+
+                if (!append)
+                    _totalCount = await GetFilteredCountAsync();
+
+                if (generation != _loadGeneration) return;
+                _currentPage = page;
+                lblProductStatus.Text = string.Format(Strings.wholesale_item_count, _totalCount);
+            }
+            catch (Exception ex)
+            {
+                if (generation == _loadGeneration)
+                    MessageBox.Show(string.Format(Strings.wholesale_load_error, ex.Message), Strings.inv_error_title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            finally { _loadLock.Release(); _isLoading = false; _isLoadingMore = false; UpdateLoadingState(); }
+        }
+
+        private async Task<int> GetFilteredCountAsync()
+        {
+            try
+            {
+                string where = "Quant > 0";
+                var pars = new List<FbParameter>();
+                if (!string.IsNullOrEmpty(_brandFilter))
+                {
+                    where += " AND Marque = @brand";
+                    pars.Add(new FbParameter("@brand", _brandFilter));
+                }
+                if (!string.IsNullOrEmpty(_categoryFilter))
+                {
+                    where += " AND Category = @category";
+                    pars.Add(new FbParameter("@category", _categoryFilter));
+                }
+                if (_lowStockOnly)
+                {
+                    where += " AND Quant < Stock_Min";
+                }
+                if (!string.IsNullOrEmpty(_searchTerm))
+                {
+                    where += @" AND (LOWER(Reference) LIKE @search OR LOWER(Designation) LIKE @search OR LOWER(Marque) LIKE @search OR LOWER(Category) LIKE @search OR LOWER(Code_barres) LIKE @search)";
+                    pars.Add(new FbParameter("@search", "%" + _searchTerm.ToLowerInvariant() + "%"));
+                }
+
+                string countQuery = $"SELECT COUNT(*) FROM Stock WHERE {where}";
+                var dt = await DatabaseService.QueryAsync(countQuery, pars.ToArray());
+                if (dt.Rows.Count > 0 && dt.Rows[0][0] != DBNull.Value)
+                    return Convert.ToInt32(dt.Rows[0][0]);
+            }
+            catch { }
+            return _allProducts.Count;
+        }
+
+        private async Task UpdateSoldQuantitiesAsync(List<int> soldArticleIds)
+        {
+            if (soldArticleIds.Count == 0) return;
+            try
+            {
+                var placeholders = soldArticleIds.Select((_, i) => $"@p{i}").ToList();
+                var pars = soldArticleIds.Select((id, i) => new FbParameter($"@p{i}", id)).ToArray();
+                string query = $"SELECT ID_Article, Quant FROM Stock WHERE ID_Article IN ({string.Join(",", placeholders)})";
+                DataTable dt = await DatabaseService.QueryAsync(query, pars);
+                var lookup = dt.Rows.Cast<DataRow>()
+                    .ToDictionary(r => Convert.ToInt32(r["ID_Article"]), r => r["Quant"] == DBNull.Value ? 0m : Convert.ToDecimal(r["Quant"]));
+                foreach (var p in _allProducts)
+                    if (lookup.TryGetValue(p.ID_Article, out var q))
+                        p.Quant = q;
+                var view = CollectionViewSource.GetDefaultView(itemsProducts.ItemsSource);
+                view?.Refresh();
+            }
+            catch { }
+        }
+        #endregion
+
+        #region Price Type
+        private async void InitPriceTypeCombo()
+        {
+            cmbPriceType.Items.Clear();
+            cmbPriceType.Items.Add(new KeyValuePair<string, string>("PrixGros", Strings.sale_price1));
+            cmbPriceType.Items.Add(new KeyValuePair<string, string>("PrixDetail", Strings.sale_price2));
+
+            bool show3 = true, show4 = true;
+            try
+            {
+                var dt = await DatabaseService.QueryAsync("SELECT FIRST 1 ShowPrice3, ShowPrice4 FROM AppSettings");
+                if (dt.Rows.Count > 0)
+                {
+                    var r = dt.Rows[0];
+                    show3 = !dt.Columns.Contains("ShowPrice3") || Convert.ToBoolean(r["ShowPrice3"]);
+                    show4 = !dt.Columns.Contains("ShowPrice4") || Convert.ToBoolean(r["ShowPrice4"]);
+                }
+            }
+            catch { }
+
+            if (show3) cmbPriceType.Items.Add(new KeyValuePair<string, string>("Prix3", Strings.sale_price3));
+            if (show4) cmbPriceType.Items.Add(new KeyValuePair<string, string>("Prix4", Strings.sale_price4));
+
+            cmbPriceType.DisplayMemberPath = "Value";
+            cmbPriceType.SelectedValuePath = "Key";
+            cmbPriceType.SelectedValue = "PrixDetail";
+        }
+
+        private void CmbPriceType_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            string priceType = cmbPriceType.SelectedValue?.ToString() ?? "PrixGros";
+            foreach (var item in _selectedProducts)
+                item.PriceType = priceType;
+            foreach (var item in _allProducts)
+                item.PriceType = priceType;
+            UpdateUIState();
+        }
+
+        private async void BtnPickClient_Click(object sender, RoutedEventArgs e)
+        {
+            await PickClientAsync();
+        }
+
+        private async Task PickClientAsync()
+        {
+            if (_customers == null)
+                await LoadCustomersAsync();
+            if (_customers == null || _customers.Count == 0) return;
+
+            var items = _customers.Select(c => new EntityPickerDialog.EntityItem
+            {
+                Id = c.ID_Client,
+                Name = c.Nom_Client,
+                Detail = c.Phone
+            });
+
+            var dialog = new EntityPickerDialog(
+                Strings.wholesale_customer_picker_title,
+                items,
+                Strings.wholesale_customer_picker_empty,
+                confirmLabel: Strings.wholesale_customer_picker_select,
+                detailHeader: Strings.wholesale_col_phone,
+                searchHint: Strings.wholesale_customer_picker_search_hint,
+                selectHint: Strings.wholesale_customer_picker_select,
+                addLabel: Strings.wholesale_customer_picker_add,
+                reloadItems: async () =>
+                {
+                    await LoadCustomersAsync();
+                    return (_customers ?? new List<CustomerItem>())
+                        .Select(c => new EntityPickerDialog.EntityItem
+                        {
+                            Id = c.ID_Client,
+                            Name = c.Nom_Client,
+                            Detail = c.Phone
+                        });
+                },
+                kind: EntityPickerDialog.PickerKind.Client)
+            { Owner = Window.GetWindow(this) };
+
+            if (dialog.ShowDialog() == true && dialog.SelectedItem != null)
+            {
+                _selectedClient = _customers.FirstOrDefault(c => c.ID_Client == dialog.SelectedItem.Id);
+                if (_selectedClient != null && lblSelectedClient != null)
+                    lblSelectedClient.Text = _selectedClient.Nom_Client;
+            }
+        }
+        #endregion
+
+        #region Search & Filtering
+        private System.Windows.Threading.DispatcherTimer? _searchDebounce;
+
+        private void TxtSearchProduct_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (!_isPageLoaded) return;
+
+            _searchDebounce?.Stop();
+            _searchDebounce = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+            _searchDebounce.Tick += async (s, args) =>
+            {
+                _searchDebounce.Stop();
+                await ApplySearchAsync(txtSearchProduct.Text);
+            };
+            _searchDebounce.Start();
+        }
+
+        private async Task ApplySearchAsync(string rawSearch)
+        {
+            string search = rawSearch?.Trim() ?? "";
+
+            if (_scannerMode && search.Length >= 3)
+            {
+                var scanMatch = await FindProductByCodeAsync(search);
+                if (scanMatch != null)
+                {
+                    AddProductToCart(scanMatch);
+                    txtSearchProduct.Text = "";
+                    btnClearSearch.Visibility = Visibility.Collapsed;
+                    lblStatusText.Text = Strings.stock_ready;
+                    lblProductStatus.Text = string.Format(Strings.wholesale_item_count, _totalCount);
+                    return;
+                }
+            }
+
+            bool changed = _searchTerm != search;
+            _searchTerm = search;
+            btnClearSearch.Visibility = string.IsNullOrEmpty(search) ? Visibility.Collapsed : Visibility.Visible;
+            lblStatusText.Text = string.IsNullOrEmpty(search) ? Strings.stock_ready : search;
+
+            if (changed)
+                await LoadPageAsync(0);
+            else
+                lblProductStatus.Text = string.Format(Strings.wholesale_item_count, _totalCount);
+        }
+
+        private async Task<ProductItem?> FindProductByCodeAsync(string code)
+        {
+            try
+            {
+                string query = @"SELECT FIRST 1 ID_Article, Code_barres, Reference, Designation, Marque, 
+                                    Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4, Imag 
+                                    FROM Stock WHERE Quant > 0 AND (Code_barres = @c OR Reference = @c)";
+                DataTable dt = await DatabaseService.QueryAsync(query, new[] { new FbParameter("@c", code) });
+                if (dt.Rows.Count == 0) return null;
+                var row = dt.Rows[0];
+                byte[]? imageData = null;
+                if (row["Imag"] is byte[] imgBytes && imgBytes.Length > 0)
+                    imageData = imgBytes;
+                else if (row["Imag"] is string imgStr && !string.IsNullOrEmpty(imgStr))
+                { try { imageData = Convert.FromBase64String(imgStr); } catch { } }
+
+                return new ProductItem
+                {
+                    ID_Article = Convert.ToInt32(row["ID_Article"]),
+                    CodeBarres = row["Code_barres"]?.ToString() ?? "",
+                    Reference = row["Reference"]?.ToString() ?? "",
+                    Designation = row["Designation"]?.ToString() ?? "",
+                    Marque = row["Marque"]?.ToString() ?? "",
+                    Quant = row["Quant"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Quant"]),
+                    StockMin = row["Stock_Min"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Stock_Min"]),
+                    Unit = row["Unit"]?.ToString() ?? "",
+                    PrixAchat = row["Prix_Achat"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Prix_Achat"]),
+                    PrixGros = row["Prix_Gros"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Prix_Gros"]),
+                    PrixDetail = row["Prix_Detail"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Prix_Detail"]),
+                    Prix3 = row.Table.Columns.Contains("Prix_3") && row["Prix_3"] != DBNull.Value ? Convert.ToDecimal(row["Prix_3"]) : 0,
+                    Prix4 = row.Table.Columns.Contains("Prix_4") && row["Prix_4"] != DBNull.Value ? Convert.ToDecimal(row["Prix_4"]) : 0,
+                    ImageData = imageData
+                };
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.wholesale_load_error, ex.Message), Strings.inv_error_title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return null;
+            }
+        }
+
+        private void BtnClearSearch_Click(object sender, RoutedEventArgs e)
+        {
+            txtSearchProduct.Text = "";
+            _searchTerm = "";
+            btnClearSearch.Visibility = Visibility.Collapsed;
+            txtSearchProduct.Focus();
+            lblStatusText.Text = Strings.stock_ready;
+            _ = LoadPageAsync(0);
+        }
+
+        private bool _scannerMode = false;
+
+        private void BtnScannerMode_Click(object sender, RoutedEventArgs e)
+        {
+            _scannerMode = !_scannerMode;
+
+            var btn = sender as Button ?? btnScannerMode;
+            if (_scannerMode)
+            {
+                btn.Background = new SolidColorBrush(Color.FromRgb(0x10, 0xB9, 0x81));
+                btn.ToolTip = Strings.settings_scanner_mode_tooltip;
+                lblStatusText.Text = Strings.settings_scanner_mode;
+            }
+            else
+            {
+                btn.Background = new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55));
+                btn.ToolTip = Strings.sale_scanner_off_tooltip;
+                lblStatusText.Text = Strings.stock_ready;
+            }
+
+            txtSearchProduct.Focus();
+            txtSearchProduct.SelectAll();
+        }
+
+        public void ProcessRemoteBarcode(string barcode)
+        {
+            if (string.IsNullOrWhiteSpace(barcode)) return;
+
+            _scannerMode = true;
+            if (btnScannerMode != null)
+                btnScannerMode.Background = new SolidColorBrush(Color.FromRgb(0x10, 0xB9, 0x81));
+            txtSearchProduct.Text = barcode;
+            lblStatusText.Text = string.Format(Strings.sale_remote_scanner, barcode);
+        }
+
+        private void BtnFilter_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn) return;
+
+            ContextMenu cm = new ContextMenu();
+
+            // 1. All Products
+            MenuItem miAll = new MenuItem { Header = Strings.stock_all_products, Icon = new PackIconFontAwesome { Kind = PackIconFontAwesomeKind.ListSolid, Width = 10 } };
+            miAll.Click += (s, ex) =>
+            {
+                _brandFilter = "";
+                _categoryFilter = "";
+                _lowStockOnly = false;
+                txtSearchProduct.Text = "";
+                _searchTerm = "";
+                lblStatusText.Text = Strings.stock_ready;
+                _ = LoadPageAsync(0);
+            };
+            cm.Items.Add(miAll);
+            cm.Items.Add(new Separator());
+
+            // 2. Filter by Stock Level
+            MenuItem miLowStock = new MenuItem { Header = Strings.settings_filter_low_stock, Icon = new PackIconFontAwesome { Kind = PackIconFontAwesomeKind.TriangleExclamationSolid, Width = 10, Foreground = Brushes.Orange } };
+            miLowStock.Click += (s, ex) =>
+            {
+                _brandFilter = "";
+                _categoryFilter = "";
+                _lowStockOnly = true;
+                lblStatusText.Text = Strings.settings_filter_low_stock;
+                _ = LoadPageAsync(0);
+            };
+            cm.Items.Add(miLowStock);
+            cm.Items.Add(new Separator());
+
+            // 3. Dynamic Brands
+            BuildBrandFilterMenu(cm, btn);
+        }
+
+        private async void BuildBrandFilterMenu(ContextMenu cm, Button btn)
+        {
+            try
+            {
+                cm.MaxHeight = 420;
+                System.Windows.Controls.ScrollViewer.SetVerticalScrollBarVisibility(cm, System.Windows.Controls.ScrollBarVisibility.Auto);
+                var dt = await DatabaseService.QueryAsync("SELECT DISTINCT Marque FROM Stock WHERE Quant > 0 AND Marque IS NOT NULL AND Marque <> '' ORDER BY Marque");
+                var brands = dt.Rows.Cast<DataRow>()
+                    .Select(r => r["Marque"]?.ToString() ?? "")
+                    .Where(b => !string.IsNullOrEmpty(b));
+
+                foreach (var brand in brands)
+                {
+                    MenuItem miBrand = new MenuItem { Header = brand };
+                    string capturedBrand = brand;
+                    miBrand.Click += (s, ex) =>
+                    {
+                        _brandFilter = capturedBrand;
+                        _categoryFilter = "";
+                        _lowStockOnly = false;
+                        lblStatusText.Text = string.Format(Strings.sale_brand_filter, capturedBrand);
+                        _ = LoadPageAsync(0);
+                    };
+                    cm.Items.Add(miBrand);
+                }
+
+                cm.PlacementTarget = btn;
+                cm.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+                cm.IsOpen = true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.wholesale_load_error, ex.Message), Strings.inv_error_title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private void BtnFilterCategory_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn) return;
+
+            ContextMenu cm = new ContextMenu();
+
+            // 1. All Products
+            MenuItem miAll = new MenuItem { Header = Strings.stock_all_products, Icon = new PackIconFontAwesome { Kind = PackIconFontAwesomeKind.ListSolid, Width = 10 } };
+            miAll.Click += (s, ex) =>
+            {
+                _categoryFilter = "";
+                txtSearchProduct.Text = "";
+                _searchTerm = "";
+                lblStatusText.Text = Strings.stock_ready;
+                _ = LoadPageAsync(0);
+            };
+            cm.Items.Add(miAll);
+            cm.Items.Add(new Separator());
+
+            // 2. Dynamic Categories
+            BuildCategoryFilterMenu(cm, btn);
+        }
+
+        private async void BuildCategoryFilterMenu(ContextMenu cm, Button btn)
+        {
+            try
+            {
+                cm.MaxHeight = 420;
+                System.Windows.Controls.ScrollViewer.SetVerticalScrollBarVisibility(cm, System.Windows.Controls.ScrollBarVisibility.Auto);
+                var dt = await DatabaseService.QueryAsync("SELECT DISTINCT Category FROM Stock WHERE Quant > 0 AND Category IS NOT NULL AND Category <> '' ORDER BY Category");
+                var categories = dt.Rows.Cast<DataRow>()
+                    .Select(r => r["Category"]?.ToString() ?? "")
+                    .Where(c => !string.IsNullOrEmpty(c));
+
+                foreach (var category in categories)
+                {
+                    MenuItem miCategory = new MenuItem { Header = category };
+                    string capturedCategory = category;
+                    miCategory.Click += (s, ex) =>
+                    {
+                        _categoryFilter = capturedCategory;
+                        _brandFilter = "";
+                        _lowStockOnly = false;
+                        lblStatusText.Text = string.Format(Strings.sale_category_filter, capturedCategory);
+                        _ = LoadPageAsync(0);
+                    };
+                    cm.Items.Add(miCategory);
+                }
+
+                cm.PlacementTarget = btn;
+                cm.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+                cm.IsOpen = true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.wholesale_load_error, ex.Message), Strings.inv_error_title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        #endregion
+
+        #region Product Selection
+        private void BtnAddFromCard_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.Tag is ProductItem selected)
+            {
+                AddProductToCart(selected);
+            }
+        }
+
+        private void AddProductToCart(ProductItem selected)
+        {
+            var existing = _selectedProducts.FirstOrDefault(p => p.ID_Article == selected.ID_Article);
+            if (existing != null)
+            {
+                existing.SelectedQuant++;
+                UpdateUIState();
+                return;
+            }
+
+            string priceType = cmbPriceType.SelectedValue?.ToString() ?? "PrixGros";
+            _selectedProducts.Add(new SelectedProductItem
+            {
+                ID_Article = selected.ID_Article,
+                CodeBarres = selected.CodeBarres,
+                Reference = selected.Reference,
+                Designation = selected.Designation,
+                Marque = selected.Marque,
+                Category = selected.Category ?? "",
+                Unit = selected.Unit,
+                ImageData = selected.ImageData,
+                PrixGros = selected.PrixGros,
+                PrixDetail = selected.PrixDetail,
+                Prix3 = selected.Prix3,
+                Prix4 = selected.Prix4,
+                PriceType = priceType,
+                MaxStock = selected.Quant,
+                SelectedQuant = 1
+            });
+            selected.IsSelected = true;
+            UpdateUIState();
+        }
+
+        private void DgvProducts_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            // Main interaction is now via the (+) button on cards
+        }
+        #endregion
+
+        #region Cart Management
+        private void UpdateUIState()
+        {
+            itemsCart.ItemsSource = null;
+            itemsCart.ItemsSource = _selectedProducts;
+            lblSelectedCount.Text = string.Format(Strings.wholesale_cart_count, _selectedProducts.Count);
+            lblTotalAmount.Text = $"{_selectedProducts.Sum(p => p.Montant):N2} DA";
+            btnSave.IsEnabled = true;
+
+            // Update status bar counters
+            UpdateStatusBarCounters();
+        }
+
+        private void UpdateStatusBarCounters()
+        {
+            int itemCount = _selectedProducts.Count;
+            decimal pieceCount = _selectedProducts.Sum(p => p.SelectedQuant);
+
+            lblItemCount.Text = string.Format(Strings.wholesale_item_count, itemCount);
+            lblPieceCount.Text = string.Format(Strings.wholesale_piece_count, pieceCount);
+
+            // Update status text
+            if (itemCount == 0)
+                lblStatusText.Text = Strings.stock_ready;
+            else
+                lblStatusText.Text = string.Format(Strings.sale_cart_item_count, itemCount);
+        }
+
+        private void BtnPlus_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.Tag is SelectedProductItem item)
+            {
+                if (item.SelectedQuant < item.MaxStock)
+                {
+                    item.SelectedQuant += item.Step;
+
+                    if (item.SelectedQuant > item.MaxStock)
+                        item.SelectedQuant = item.MaxStock;
+
+                    item.SelectedQuant = Math.Round(item.SelectedQuant, 3);
+                    UpdateUIState();
+                }
+                else
+                {
+                    MessageBox.Show(Strings.wholesale_stock_max, Strings.wholesale_title_stock, MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+            }
+        }
+
+        private void BtnMinus_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.Tag is SelectedProductItem item)
+            {
+                if (item.SelectedQuant > item.Step)
+                {
+                    item.SelectedQuant -= item.Step;
+                    item.SelectedQuant = Math.Round(item.SelectedQuant, 3);
+                    UpdateUIState();
+                }
+                else if (item.IsPieceUnit && item.SelectedQuant > 1)
+                {
+                    item.SelectedQuant--;
+                    UpdateUIState();
+                }
+            }
+        }
+
+        private void BtnDeleteItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.DataContext is SelectedProductItem item)
+            {
+                _selectedProducts.Remove(item);
+
+                var product = _allProducts.FirstOrDefault(p => p.ID_Article == item.ID_Article);
+                if (product != null)
+                    product.IsSelected = false;
+
+                itemsProducts.Items.Refresh();
+                UpdateUIState();
+            }
+        }
+
+        private void TextBox_GotFocus(object sender, RoutedEventArgs e)
+        {
+            if (sender is TextBox tb) tb.SelectAll();
+        }
+
+        private void TextBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                if (sender is TextBox tb)
+                {
+                    var binding = tb.GetBindingExpression(TextBox.TextProperty);
+                    binding?.UpdateSource();
+                    Keyboard.ClearFocus();
+                    UpdateUIState();
+                }
+            }
+        }
+
+        private void TextBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+        {
+            if (sender is TextBox tb)
+            {
+                var item = tb.Tag as SelectedProductItem;
+                bool allowDecimal = item == null || UnitHelper.AllowDecimals(item.Unit);
+
+                bool isDot = (e.Text == "." || e.Text == ",");
+
+                if (isDot)
+                {
+                    if (!allowDecimal)
+                    {
+                        e.Handled = true;
+                        return;
+                    }
+
+                    // Convert comma to dot for consistency
+                    if (e.Text == ",")
+                    {
+                        int caret = tb.CaretIndex;
+                        tb.Text = tb.Text.Insert(caret, ".");
+                        tb.CaretIndex = caret + 1;
+                        e.Handled = true;
+                        return;
+                    }
+
+                    // Don't allow more than one dot
+                    if (tb.Text.Contains("."))
+                    {
+                        e.Handled = true;
+                    }
+                }
+                else if (!char.IsDigit(e.Text, 0))
+                {
+                    e.Handled = true;
+                }
+            }
+        }
+        #endregion
+
+        #region Silent Feedback Animation
+        private async Task ShowSuccessFeedback()
+        {
+            successFeedbackBorder.Visibility = Visibility.Visible;
+            successFeedbackBorder.Opacity = 0;
+            successScaleTransform.ScaleX = 0.5;
+            successScaleTransform.ScaleY = 0.5;
+
+            // Animate opacity and scale
+            var opacityAnimation = new DoubleAnimation
+            {
+                From = 0,
+                To = 1,
+                Duration = TimeSpan.FromMilliseconds(200),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            };
+
+            var scaleXAnimation = new DoubleAnimation
+            {
+                From = 0.5,
+                To = 1,
+                Duration = TimeSpan.FromMilliseconds(300),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            };
+
+            var scaleYAnimation = new DoubleAnimation
+            {
+                From = 0.5,
+                To = 1,
+                Duration = TimeSpan.FromMilliseconds(300),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            };
+
+            successFeedbackBorder.BeginAnimation(OpacityProperty, opacityAnimation);
+            successScaleTransform.BeginAnimation(ScaleTransform.ScaleXProperty, scaleXAnimation);
+            successScaleTransform.BeginAnimation(ScaleTransform.ScaleYProperty, scaleYAnimation);
+
+            // Keep visible for 1 second
+            await Task.Delay(1000);
+
+            // Fade out
+            var fadeOutAnimation = new DoubleAnimation
+            {
+                From = 1,
+                To = 0,
+                Duration = TimeSpan.FromMilliseconds(200)
+            };
+            successFeedbackBorder.BeginAnimation(OpacityProperty, fadeOutAnimation);
+
+            await Task.Delay(200);
+            successFeedbackBorder.Visibility = Visibility.Collapsed;
+        }
+        #endregion
+
+        #region Actions
+        private async void BtnCancelSale_Click(object sender, RoutedEventArgs e)
+        {
+            await CancelSaleAsync();
+        }
+
+        private async Task CancelSaleAsync()
+        {
+            if (_isSaving) return;
+
+            if (_selectedProducts.Count > 0)
+            {
+                var result = MessageBox.Show(Strings.wholesale_confirm_cancel,
+                    Strings.dialog_confirm, MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (result == MessageBoxResult.No) return;
+            }
+
+            _selectedProducts.Clear();
+
+            foreach (var p in _allProducts)
+                p.IsSelected = false;
+
+            itemsProducts.Items.Refresh();
+
+            SetNewInvoiceNumber();
+            UpdateUIState();
+            lblStatusText.Text = Strings.stock_ready;
+        }
+
+        private void ChkPrintTicket_Checked(object sender, RoutedEventArgs e)
+        {
+            if (cbPrinters != null) cbPrinters.IsEnabled = true;
+        }
+
+        private void ChkPrintTicket_Unchecked(object sender, RoutedEventArgs e)
+        {
+            if (cbPrinters != null) cbPrinters.IsEnabled = false;
+        }
+
+        private void LoadPrinters()
+        {
+            try
+            {
+                cbPrinters.Items.Clear();
+                foreach (string printer in PrinterSettings.InstalledPrinters)
+                {
+                    cbPrinters.Items.Add(printer);
+                }
+
+                // Select default printer if available
+                PrinterSettings settings = new PrinterSettings();
+                if (cbPrinters.Items.Contains(settings.PrinterName))
+                {
+                    cbPrinters.SelectedItem = settings.PrinterName;
+                }
+                else if (cbPrinters.Items.Count > 0)
+                {
+                    cbPrinters.SelectedIndex = 0;
+                }
+            }
+            catch { }
+        }
+
+        private async Task PrintTicketAsync(List<WholesaleSaleItem> items, string transactionId, string selectedPrinter, Func<string>? ticketTitle = null, Func<string>? ticketRef = null)
+        {
+            try
+            {
+                var shop = await DatabaseService.GetShopInfoAsync();
+
+                var printSettings = PrintSettingsManager.GetSettings();
+                float pageWidth = printSettings.TicketWidth > 0
+                    ? printSettings.TicketWidth * 72f / 25.4f
+                    : GetThermalPageWidth(selectedPrinter ?? "");
+                if (pageWidth < 0) pageWidth = 227f;
+                float qrSize = printSettings.QrSize;
+                string path = Path.Combine(Path.GetTempPath(), $"Ticket_{string.Join("_", transactionId.Split(Path.GetInvalidFileNameChars()))}.pdf");
+
+                await Task.Run(() =>
+                {
+                    var doc = new ThermalTicketReport(items, shop,
+                        ticketTitle ?? (() => Strings.sale_ticket_wholesale),
+                        ticketRef ?? (() => Strings.rpt_ticket_facture + transactionId),
+                        pageWidth: pageWidth, qrSize: qrSize);
+                    doc.GeneratePdf(path);
+
+                    if (!string.IsNullOrEmpty(selectedPrinter))
+                    {
+                        using (var pdfDoc = PdfiumViewer.PdfDocument.Load(path))
+                        {
+                            using (var printDoc = pdfDoc.CreatePrintDocument())
+                            {
+                                printDoc.PrinterSettings.PrinterName = selectedPrinter;
+
+                                int targetWidth = (int)(pageWidth / 72f * 100);
+                                PaperSize? bestSize = null;
+                                int bestDiff = int.MaxValue;
+                                foreach (PaperSize size in printDoc.PrinterSettings.PaperSizes)
+                                {
+                                    int diff = Math.Abs(size.Width - targetWidth);
+                                    if (diff < bestDiff)
+                                    {
+                                        bestDiff = diff;
+                                        bestSize = size;
+                                    }
+                                }
+
+                                if (bestSize != null && bestDiff < 40)
+                                {
+                                    printDoc.DefaultPageSettings.PaperSize = bestSize;
+                                }
+
+                                printDoc.DefaultPageSettings.Margins = new Margins(0, 0, 0, 0);
+                                printDoc.Print();
+                            }
+                        }
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.wholesale_save_error, ex.Message), Strings.wholesale_title_print, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private async void PreviewTicket(string transactionId)
+        {
+            try
+            {
+                if (_selectedProducts.Count == 0)
+                {
+                    MessageBox.Show(Strings.wholesale_cart_empty, Strings.wholesale_title_print, MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                var shop = await DatabaseService.GetShopInfoAsync();
+
+                string clientName = _isWholesale ? Strings.sale_wholesale_default_client : Strings.sale_retail_passenger;
+                string clientNIF = "";
+                string clientICE = "";
+                string clientRC = "";
+                string clientNIS = "";
+                if (_isWholesale && _selectedClient is CustomerItem c)
+                {
+                    clientName = c.Nom_Client;
+                    clientNIF = c.NIF;
+                    clientICE = c.ICE;
+                    clientRC = c.RC;
+                    clientNIS = c.NIS;
+                }
+
+                string selectedPrinter = cbPrinters.SelectedItem?.ToString() ?? "";
+                float pageWidth = GetThermalPageWidth(selectedPrinter);
+                if (pageWidth < 0) pageWidth = 227f;
+                string path = Path.Combine(Path.GetTempPath(), $"Ticket_{string.Join("_", transactionId.Split(Path.GetInvalidFileNameChars()))}.pdf");
+                bool wholesale = _isWholesale;
+                await Task.Run(() =>
+                {
+                    var items = new List<WholesaleSaleItem>();
+
+                    foreach (var product in _selectedProducts)
+                    {
+                        items.Add(new WholesaleSaleItem
+                        {
+                            InvoiceNo = transactionId,
+                            Designation = product.Designation,
+                            Reference = product.Reference,
+                            Marque = product.Marque,
+                            Category = product.Category ?? "",
+                            CodeBarres = product.CodeBarres ?? "",
+                            Client = clientName,
+                            NIF = clientNIF,
+                            ClientICE = clientICE,
+                            ClientRC = clientRC,
+                            ClientNIS = clientNIS,
+                            Qty = product.SelectedQuant,
+                            Price = product.CurrentPrice,
+                            Unit = product.Unit,
+                            Date = DateTime.Now
+                        });
+                    }
+
+                    var doc = new ThermalTicketReport(items, shop,
+                        () => Strings.sale_wholesale_ticket_title,
+                        () => string.Format(Strings.sale_invoice_ref, transactionId),
+                        pageWidth: pageWidth);
+                    doc.GeneratePdf(path);
+                });
+
+                var pdfViewer = new PdfViewerWindow(path, string.Format(Strings.sale_ticket_ref, transactionId));
+                pdfViewer.Owner = Window.GetWindow(this);
+                pdfViewer.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.wholesale_save_error, ex.Message), Strings.wholesale_title_print, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private float GetThermalPageWidth(string printerName)
+        {
+            if (string.IsNullOrEmpty(printerName)) return -1f;
+
+            string lower = printerName.ToLower();
+            bool isThermal = lower.Contains("thermal") || lower.Contains("pos") ||
+                             lower.Contains("xprinter") || lower.Contains("receipt") ||
+                             lower.Contains("ticket") || lower.Contains("epson") ||
+                             lower.Contains("star") || lower.Contains("bixolon");
+            if (!isThermal) return -1f;
+
+            var printer = new PrinterSettings { PrinterName = printerName };
+            float minWidth = float.MaxValue;
+            foreach (PaperSize size in printer.PaperSizes)
+            {
+                if (size.Width > 400) continue;
+                if (size.Width < minWidth) minWidth = size.Width;
+            }
+            if (minWidth == float.MaxValue) return 227f;
+            if (minWidth <= 130) return 125f;
+            if (minWidth <= 180) return 165f;
+            if (minWidth <= 220) return 216f;
+            return 227f;
+        }
+
+        private async void BtnSave_Click(object sender, RoutedEventArgs e)
+        {
+            if (!LicenseService.CheckInvoiceLimit())
+            {
+                MessageBox.Show(string.Format(Strings.license_trial_invoice_limit, LicenseService.TRIAL_MAX_INVOICES),
+                    Strings.license_trial_limit_title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            SaveSale();
+        }
+
+        private async void SaveSale()
+        {
+            if (_isSaving) return;
+
+            if (_selectedProducts.Count == 0)
+            {
+                MessageBox.Show(Strings.sale_no_products, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var invalid = _selectedProducts.FirstOrDefault(p => p.SelectedQuant <= 0);
+            if (invalid != null)
+            {
+                MessageBox.Show(string.Format(Strings.sale_invalid_qty, invalid.Reference), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            int idClient = _selectedClient != null ? _selectedClient.ID_Client : 0;
+            string nFacture = _currentInvoiceNumber;
+
+            _isSaving = true;
+            btnSave.IsEnabled = false;
+
+            try
+            {
+                var commands = new List<string>();
+                var paramsList = new List<FbParameter[]>();
+
+                if (_selectedProducts.Count > 0)
+                {
+                    // All sales are stored in VentesG. When no client is selected, ID_Client is NULL.
+                    var sel = _selectedProducts.Select((p, i) => $"SELECT @userId{i}, @nFacture{i}, @idClient{i}, @artic{i}, @quant{i}, @unit{i}, @prix{i} FROM RDB$DATABASE");
+                    commands.Add("INSERT INTO VentesG (UserID, N_Facture, ID_Client, ID_Article, Quant, Unit, Prix_Gros) " + string.Join(" UNION ALL ", sel));
+                    var ap = new List<FbParameter>();
+                    for (int i = 0; i < _selectedProducts.Count; i++)
+                    {
+                        var p = _selectedProducts[i];
+                        ap.Add(new FbParameter($"@userId{i}", FbDbType.Integer) { Value = UserSession.UserID });
+                        ap.Add(new FbParameter($"@nFacture{i}", FbDbType.VarChar, 50) { Value = nFacture });
+                        ap.Add(new FbParameter($"@idClient{i}", FbDbType.Integer) { Value = idClient > 0 ? (object)idClient : DBNull.Value });
+                        ap.Add(new FbParameter($"@artic{i}", FbDbType.Integer) { Value = p.ID_Article });
+                        ap.Add(new FbParameter($"@ref{i}", FbDbType.VarChar, 50) { Value = (object?)p.Reference ?? DBNull.Value });
+                        ap.Add(new FbParameter($"@quant{i}", FbDbType.Decimal) { Value = p.SelectedQuant });
+                        ap.Add(new FbParameter($"@unit{i}", FbDbType.VarChar, 20) { Value = (object?)p.Unit ?? DBNull.Value });
+                        ap.Add(new FbParameter($"@prix{i}", FbDbType.Decimal) { Value = p.CurrentPrice });
+                    }
+                    paramsList.Add(ap.ToArray());
+                    commands.Add("INSERT INTO SystemLogs (TableName, OperationType, AffectedID, AffectedColumn, UserID, NewValue, IsRead) SELECT 'VenteDetails', 'INSERT', COALESCE((SELECT FIRST 1 ID_Detail FROM VenteDetails WHERE N_Facture = @lf ORDER BY ID_Detail DESC), 0), 'Montant', @lu, CAST(COALESCE((SELECT SUM(COALESCE(vg.Montant,0)) FROM VentesG vg WHERE vg.N_Facture = @lf), 0) AS VARCHAR(50)), 0 FROM RDB$DATABASE");
+                    paramsList.Add(new FbParameter[] { new("@lf", FbDbType.VarChar, 50) { Value = nFacture }, new("@lu", FbDbType.Integer) { Value = UserSession.UserID } });
+                }
+
+                await DatabaseService.ExecuteTransactionAsync(commands.ToArray(), paramsList.ToArray());
+
+                lblStatusText.Text = string.Format(Strings.sale_recorded, nFacture);
+                await ShowSuccessFeedback();
+
+                if (chkPrintTicket.IsChecked == true)
+                {
+                    string selectedPrinter = cbPrinters.SelectedItem?.ToString() ?? "";
+                    var items = _selectedProducts.Select(p =>
+                    {
+                        string clientName = _isWholesale ? Strings.sale_wholesale_default_client : Strings.sale_retail_passenger;
+                        string nif = "", ice = "", rc = "", nis = "";
+                        if (_isWholesale && _selectedClient is CustomerItem c)
+                        {
+                            clientName = c.Nom_Client;
+                            nif = c.NIF; ice = c.ICE; rc = c.RC; nis = c.NIS;
+                        }
+                        return new WholesaleSaleItem
+                        {
+                            InvoiceNo = nFacture,
+                            Designation = p.Designation,
+                            Reference = p.Reference,
+                            Marque = p.Marque,
+                            Category = p.Category ?? "",
+                            CodeBarres = p.CodeBarres ?? "",
+                            Client = clientName,
+                            NIF = nif,
+                            ClientICE = ice,
+                            ClientRC = rc,
+                            ClientNIS = nis,
+                            Qty = p.SelectedQuant,
+                            Price = p.CurrentPrice,
+                            Unit = p.Unit,
+                            Date = DateTime.Now
+                        };
+                    }).ToList();
+                    bool wholesale = _isWholesale;
+                    _ = PrintTicketAsync(items, nFacture, selectedPrinter,
+                        () => Strings.sale_ticket_wholesale,
+                        () => string.Format(Strings.sale_invoice_ref, nFacture));
+                }
+
+                var soldArticleIds = _selectedProducts.Select(p => p.ID_Article).ToList();
+                _selectedProducts.Clear();
+                _selectedClient = null;
+                if (lblSelectedClient != null) lblSelectedClient.Text = Strings.pos_no_client;
+                await UpdateSoldQuantitiesAsync(soldArticleIds);
+
+                SetNewInvoiceNumber();
+                UpdateUIState();
+                lblStatusText.Text = Strings.stock_ready;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.wholesale_save_error, ex.Message), Strings.inv_error_title, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                _isSaving = false;
+                btnSave.IsEnabled = true;
+            }
+        }
+
+        private void Page_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                switch (e.Key)
+                {
+                    case Key.T:
+                        chkPrintTicket.IsChecked = !chkPrintTicket.IsChecked;
+                        e.Handled = true;
+                        return;
+                    case Key.P:
+                        cbPrinters.Focus();
+                        cbPrinters.IsDropDownOpen = true;
+                        e.Handled = true;
+                        return;
+                    case Key.F:
+                        txtSearchProduct.Focus();
+                        txtSearchProduct.SelectAll();
+                        e.Handled = true;
+                        return;
+                }
+            }
+
+            switch (e.Key)
+            {
+                case Key.F2:
+                    _ = CancelSaleAsync();
+                    e.Handled = true;
+                    break;
+
+                case Key.F3:
+                    {
+                        PreviewTicket(_currentInvoiceNumber);
+                        e.Handled = true;
+                    }
+                    break;
+
+                case Key.F5:
+                    SaveSale();
+                    e.Handled = true;
+                    break;
+
+                case Key.F4:
+                    BtnScannerMode_Click(btnScannerMode, new RoutedEventArgs());
+                    e.Handled = true;
+                    break;
+
+                case Key.F6:
+                    if (btnFilter.Visibility == Visibility.Visible)
+                        BtnFilter_Click(btnFilter, new RoutedEventArgs());
+                    e.Handled = true;
+                    break;
+
+                case Key.F8:
+                    if (btnFilterCategory.Visibility == Visibility.Visible)
+                        BtnFilterCategory_Click(btnFilterCategory, new RoutedEventArgs());
+                    e.Handled = true;
+                    break;
+
+                case Key.F7:
+                    _ = PickClientAsync();
+                    e.Handled = true;
+                    break;
+
+                case Key.F9:
+                    BtnRefresh_Click(btnRefresh, new RoutedEventArgs());
+                    e.Handled = true;
+                    break;
+            }
+        }
+
+        // Legacy methods for compatibility
+        private void BtnAddSale_Click(object sender, RoutedEventArgs e) { }
+        private void BtnDelete_Click(object sender, RoutedEventArgs e) { }
+        private async void BtnRefresh_Click(object sender, RoutedEventArgs e) { await LoadProductsAsync(); }
+        private void DgvWholesale_SelectionChanged(object sender, SelectionChangedEventArgs e) { }
+        private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e) { }
+        #endregion
+
+        private void UpdateLoadingState()
+        {
+            if (pnlLoading != null)
+                pnlLoading.Visibility = _isLoading ? Visibility.Visible : Visibility.Collapsed;
+            if (pnlLoadMore != null)
+                pnlLoadMore.Visibility = _isLoadingMore ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+}

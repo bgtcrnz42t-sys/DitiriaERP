@@ -1,0 +1,643 @@
+<Window x:Class="Nexus.Views.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fa="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.FontAwesome"
+        xmlns:res="clr-namespace:Nexus.Resources"
+        xmlns:views="clr-namespace:Nexus.Views"
+        Title="Nexus" Height="560" Width="840"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        WindowStyle="SingleBorderWindow"
+        KeyDown="Window_KeyDown"
+        Loaded="Window_Loaded">
+
+    <Grid x:Name="LoginRootGrid">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="255"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- LEFT: Brand Panel -->
+        <Border Grid.Column="0" Background="#0F2A4A">
+            <Grid Margin="18,0,18,6">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- WhatsApp QR -->
+                <Border x:Name="borderWhatsAppQR" Grid.Row="0" CornerRadius="14" Background="White" Padding="10,5" Margin="0,20,0,0">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.2" Direction="270" Color="#000000"/>
+                    </Border.Effect>
+                    <StackPanel>
+                        <Border CornerRadius="8" Background="White" HorizontalAlignment="Center">
+                            <Image x:Name="imgWAQR" Width="112" Height="112" Stretch="Uniform"/>
+                        </Border>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
+                            <fa:PackIconFontAwesome Kind="WhatsappBrands" Foreground="#25D366" Width="10" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="txtWANumber" FontSize="9" Foreground="#64748B" Margin="4,0,0,0" FlowDirection="LeftToRight"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Divider -->
+                <Rectangle Grid.Row="1" Height="1" Fill="#1B3A5C" Margin="0,6,0,5"/>
+
+                <!-- ABOUT -->
+                <Border Grid.Row="2" Background="#15335A" CornerRadius="10" Padding="10,6">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="78"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{x:Static res:Strings.login_about_heading}" FontSize="9.5" Foreground="#7C93AD" FontWeight="Bold"/>
+                            <fa:PackIconFontAwesome Grid.Column="1" Kind="CircleInfoSolid" Foreground="#9BB2CC" Width="12" VerticalAlignment="Center"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="62"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="lblAppVersion" Grid.Column="0" Text="Version" FontSize="11" Foreground="#7C93AD"/>
+                            <TextBlock x:Name="txtAppVersion" Grid.Column="1" Text="1.0.0" FontSize="12" Foreground="#E6ECF3" FontWeight="SemiBold"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="62"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{x:Static res:Strings.login_database_label}" FontSize="11" Foreground="#7C93AD"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Ellipse x:Name="dotDbStatus" Width="7" Height="7" Fill="#EF4444" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="lblDbStatusLeft" Text="{x:Static res:Strings.login_disconnected}" FontSize="11" Foreground="#F87171" Margin="7,0,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- DEVELOPER -->
+                <Border Grid.Row="3" Background="#15335A" CornerRadius="10" Padding="10,6" Margin="0,6,0,0">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="78"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{x:Static res:Strings.login_developer_heading}" FontSize="9.5" Foreground="#7C93AD" FontWeight="Bold"/>
+                            <fa:PackIconFontAwesome Grid.Column="1" Kind="UserSolid" Foreground="#9BB2CC" Width="12" VerticalAlignment="Center"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="62"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{x:Static res:Strings.login_name}" FontSize="11" Foreground="#7C93AD"/>
+                            <TextBlock x:Name="txtDevName" Grid.Column="1" Text="imad slm" FontSize="12" Foreground="#E6ECF3" FontWeight="SemiBold" FlowDirection="LeftToRight"/>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="62"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{x:Static res:Strings.login_handle}" FontSize="11" Foreground="#7C93AD"/>
+                            <TextBlock x:Name="txtDevHandle" Grid.Column="1" Text="{x:Static res:Strings.contact_handle}" FontSize="12" Foreground="#E6ECF3" FontWeight="SemiBold" FlowDirection="LeftToRight"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- CONTACT -->
+                <Border Grid.Row="4" Background="#15335A" CornerRadius="10" Padding="10,6" Margin="0,6,0,0">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="78"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{x:Static res:Strings.login_contact_heading}" FontSize="9.5" Foreground="#7C93AD" FontWeight="Bold"/>
+                            <fa:PackIconFontAwesome Grid.Column="1" Kind="PhoneSolid" Foreground="#9BB2CC" Width="12" VerticalAlignment="Center"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="62"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{x:Static res:Strings.login_phone}" FontSize="11" Foreground="#7C93AD"/>
+                            <TextBlock x:Name="txtDevPhone" Grid.Column="1" Text="{x:Static res:Strings.contact_phone}" FontSize="12" Foreground="#E6ECF3" FontWeight="SemiBold" FlowDirection="LeftToRight"/>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="62"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{x:Static res:Strings.login_telegram}" FontSize="11" Foreground="#7C93AD"/>
+                            <TextBlock x:Name="txtDevTelegram" Grid.Column="1" Text="{x:Static res:Strings.contact_handle}" FontSize="12" Foreground="#E6ECF3" FontWeight="SemiBold" FlowDirection="LeftToRight"/>
+                        </Grid>
+                        <Button x:Name="btnRustDesk" Click="BtnRustDesk_Click" Margin="0,6,0,0" Height="30" HorizontalAlignment="Stretch"
+                                Background="#0E7490" BorderBrush="#22D3EE" BorderThickness="1"
+                                Cursor="Hand" ToolTip="{x:Static res:Strings.contact_rustdesk_tip}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <fa:PackIconFontAwesome Kind="DesktopSolid" Foreground="#A5F3FC" Width="14" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="{x:Static res:Strings.contact_rustdesk}" FontSize="12" Foreground="#E0F2FE" FontWeight="Bold"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Spacer -->
+
+                <!-- License -->
+                <Border Grid.Row="6" Background="#b5b4b3" CornerRadius="10" Padding="8,5" Margin="0,0,0,4">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="10" ShadowDepth="1" Opacity="0.12" Direction="270" Color="#000000"/>
+                    </Border.Effect>
+                    <StackPanel HorizontalAlignment="Right" Width="212">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBlock Text="{x:Static res:Strings.login_license_label}" Foreground="#0F172A" FontWeight="SemiBold" FontSize="10"/>
+                            <Border Width="18" Height="18" Background="#EFF6FF" CornerRadius="6" Margin="8,0,0,0">
+                                <fa:PackIconFontAwesome Kind="KeySolid" Foreground="#0F2A4A" Width="9" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                            <TextBlock Text="{x:Static res:Strings.login_type_label}" Foreground="#64748B" FontSize="9.5"/>
+                            <TextBlock x:Name="txtLicenceType" Text="—" Foreground="#334155" FontSize="9.5" Margin="6,0,0,0"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{x:Static res:Strings.login_valid_label}" Foreground="#64748B" FontSize="9.5"/>
+                            <TextBlock x:Name="txtLicenceDays" Text="—" Foreground="#334155" FontSize="9.5" Margin="6,0,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Spacer -->
+            </Grid>
+        </Border>
+
+        <!-- RIGHT: Wizard Content -->
+        <Border Grid.Column="1" Background="#F1F5F9">
+        <Grid Margin="10,6,10,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Progress + Step title -->
+            <StackPanel x:Name="pnlStepHeader" Grid.Row="0" Margin="0,2,0,2">
+                <TextBlock x:Name="lblStepTitle" Text="{x:Static res:Strings.login_config_title}" FontSize="12" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <Border Background="#F1F5F9" CornerRadius="4" Height="4">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition x:Name="progressDone" Width="0*"/>
+                            <ColumnDefinition x:Name="progressRemain" Width="3*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" CornerRadius="4" Height="4" Background="#2563EB"/>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- Step Content -->
+            <Grid Grid.Row="1" VerticalAlignment="Center" Margin="0,7,0,0">
+                <!-- Background Watermark Logo -->
+                <!-- Step 0: DB -->
+                <ScrollViewer x:Name="pnlStepDb" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel MaxWidth="380" Margin="0,0,0,4">
+                        <TextBlock Text="{x:Static res:Strings.login_db_title}" FontSize="20" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,4"/>
+                        <TextBlock Text="{x:Static res:Strings.login_db_desc}" FontSize="12" Foreground="#64748B" Margin="0,0,0,14"/>
+
+                        <!-- Server Card -->
+                            <Border Background="#F1F5F9" CornerRadius="12" Padding="12" Margin="0,0,0,10" BorderBrush="#E2E8F0" BorderThickness="1">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="8" ShadowDepth="1" Opacity="0.04" Direction="270" Color="#000000"/>
+                            </Border.Effect>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <Border Width="28" Height="28" Background="#EFF6FF" CornerRadius="8">
+                                        <fa:PackIconFontAwesome Kind="ServerSolid" Foreground="#2563EB" Width="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="{x:Static res:Strings.login_server}" FontSize="12" FontWeight="SemiBold" Foreground="#0F172A" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock Text="{x:Static res:Strings.login_server}" FontSize="11" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,3"/>
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="3" Margin="0,0,0,8">
+                                    <TextBox x:Name="txtDbServer" FontSize="13" Padding="8,6" BorderThickness="0" Background="Transparent"/>
+                                </Border>
+                                <TextBlock Text="{x:Static res:Strings.login_db_name}" FontSize="11" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,3"/>
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="3">
+                                    <TextBox x:Name="txtDbName" FontSize="13" Padding="8,6" BorderThickness="0" Background="Transparent"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Auth Card -->
+                        <Border Background="White" CornerRadius="12" Padding="12" Margin="0,0,0,10" BorderBrush="#E2E8F0" BorderThickness="1">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="8" ShadowDepth="1" Opacity="0.04" Direction="270" Color="#000000"/>
+                            </Border.Effect>
+                            <StackPanel>
+                                <TextBlock Text="{x:Static res:Strings.login_sql_auth}" FontSize="12" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,8"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{x:Static res:Strings.login_user}" FontSize="11" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,3"/>
+                                        <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="3">
+                                            <TextBox x:Name="txtDbUser" FontSize="13" Padding="8,6" BorderThickness="0" Background="Transparent"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                    <TextBlock Text="{x:Static res:Strings.login_password}" FontSize="11" Foreground="#1E293B" FontWeight="SemiBold" Margin="0,0,0,3"/>
+                                        <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="3">
+                                            <PasswordBox x:Name="txtDbPassword" FontSize="13" Padding="8,6" BorderThickness="0" Background="Transparent"/>
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Info notice -->
+                        <Border Background="#FFFBEB" CornerRadius="10" Padding="10" Margin="0,0,0,10" BorderBrush="#FDE68A" BorderThickness="1">
+                            <StackPanel Orientation="Horizontal">
+                                <fa:PackIconFontAwesome Kind="CircleInfoSolid" Foreground="#D97706" Width="14" VerticalAlignment="Center"/>
+                                <TextBlock Text="{x:Static res:Strings.login_info_text}" TextWrapping="Wrap" FontSize="11" Foreground="#92400E" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Buttons -->
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" x:Name="btnAutoDetect" Height="36" Width="44"
+                                    Background="White" Foreground="#475569"
+                                    BorderBrush="#E2E8F0" BorderThickness="1" Cursor="Hand"
+                                    Click="BtnAutoDetect_Click" ToolTip="{x:Static res:Strings.login_auto_detect}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="bAuto" Background="{TemplateBinding Background}" CornerRadius="10" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="bAuto" Property="Background" Value="#F1F5F9"/>
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Setter TargetName="bAuto" Property="Background" Value="#E2E8F0"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <fa:PackIconFontAwesome Kind="WandMagicSparklesSolid" Foreground="#2563EB" Width="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Button>
+                            <Button Grid.Column="2" x:Name="btnTestDb" Height="36"
+                                    Background="#2563EB" Foreground="White" FontSize="13" FontWeight="SemiBold"
+                                    Cursor="Hand" Click="BtnTestDb_Click">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="bTest" Background="{TemplateBinding Background}" CornerRadius="10">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="bTest" Property="Background" Value="#1D4ED8"/>
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Setter TargetName="bTest" Property="Background" Value="#1E3A8A"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <fa:PackIconFontAwesome Kind="CircleCheckSolid" Foreground="White" Width="14" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{x:Static res:Strings.login_test_connection}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <TextBlock x:Name="lblDbStatus" FontSize="11" HorizontalAlignment="Center" Margin="0,0,0,8" Visibility="Collapsed"/>
+
+                        <!-- Developer contact card when DB not connected -->
+                        <StackPanel x:Name="pnlDevContact" Visibility="Collapsed">
+                            <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="10" Padding="16">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                        <Border Width="28" Height="28" Background="#DBEAFE" CornerRadius="8">
+                                            <fa:PackIconFontAwesome Kind="HeadsetSolid" Foreground="#2563EB" Width="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Text="{x:Static res:Strings.login_contact_heading}" FontSize="13" FontWeight="Bold" Foreground="#1E40AF" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Grid Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <fa:PackIconFontAwesome Grid.Column="0" Kind="UserSolid" Foreground="#3B82F6" Width="12" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="txtDevNameCard" Grid.Column="1" Text="imad slm" FontSize="12" Foreground="#1E3A8A" FontWeight="SemiBold" Margin="8,0,0,0" FlowDirection="LeftToRight"/>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <fa:PackIconFontAwesome Grid.Column="0" Kind="PhoneSolid" Foreground="#3B82F6" Width="12" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="txtDevPhoneCard" Grid.Column="1" Text="{x:Static res:Strings.contact_phone}" FontSize="11" Foreground="#1E3A8A" Margin="8,0,0,0" FlowDirection="LeftToRight"/>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <fa:PackIconFontAwesome Grid.Column="0" Kind="TelegramBrands" Foreground="#3B82F6" Width="12" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="txtDevTelegramCard" Grid.Column="1" Text="{x:Static res:Strings.contact_handle}" FontSize="11" Foreground="#1E3A8A" Margin="8,0,0,0" FlowDirection="LeftToRight"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Step 1: License -->
+                <StackPanel x:Name="pnlStepLicense" Visibility="Collapsed" MaxWidth="620">
+                    <TextBlock Text="{x:Static res:Strings.login_license_title}" FontSize="20" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,4"/>
+                    <TextBlock Text="{x:Static res:Strings.login_license_desc}" FontSize="12" Foreground="#64748B" Margin="0,0,0,12"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="14"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Card: Purchase / Manual activation -->
+                        <Border Grid.Column="0" CornerRadius="12" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" Padding="14">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="12" ShadowDepth="1" Opacity="0.05" Direction="270" Color="#1E293B"/>
+                            </Border.Effect>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <Border Width="34" Height="34" Background="#EFF6FF" CornerRadius="9">
+                                        <fa:PackIconFontAwesome Kind="KeySolid" Width="15" Foreground="#2563EB" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Static res:Strings.login_activation}" FontSize="13" FontWeight="SemiBold" Foreground="#0F172A"/>
+                                        <TextBlock Text="{x:Static res:Strings.login_have_key}" FontSize="10" Foreground="#64748B" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <TextBlock Text="{x:Static res:Strings.login_machine_code}" FontSize="9" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="6,5" Margin="0,4,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="lblMachineCode" Grid.Column="0" FontSize="10" Foreground="#0F172A" FontWeight="SemiBold" FontFamily="Consolas" BorderThickness="0" Background="Transparent" IsReadOnly="True" VerticalAlignment="Center"/>
+                                        <Button x:Name="btnCopyHwid" Grid.Column="1" Width="18" Height="18" Background="Transparent" BorderThickness="0" Cursor="Hand" Margin="4,0,0,0" Click="BtnCopyHwid_Click" ToolTip="{x:Static res:Strings.login_copy}">
+                                            <fa:PackIconFontAwesome Kind="CopyRegular" Foreground="#64748B" Width="12"/>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="3" Margin="0,0,0,10">
+                                    <TextBox x:Name="txtActivationKey" FontSize="11" Padding="8,6" BorderThickness="0" Background="Transparent"/>
+                                </Border>
+                                <Button x:Name="btnActivateWizard" Content="{x:Static res:Strings.login_activate}" Height="34"
+                                        Background="#2563EB" Foreground="White" FontSize="11" FontWeight="SemiBold"
+                                        Cursor="Hand" HorizontalAlignment="Stretch" Click="BtnActivateWizard_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="baw" Background="{TemplateBinding Background}" CornerRadius="6">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="baw" Property="Background" Value="#1D4ED8"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Card: Trial via site account -->
+                        <Border Grid.Column="2" CornerRadius="12" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" Padding="14">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="12" ShadowDepth="1" Opacity="0.05" Direction="270" Color="#1E293B"/>
+                            </Border.Effect>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <Border Width="34" Height="34" Background="#ECFDF5" CornerRadius="9">
+                                        <fa:PackIconFontAwesome Kind="GlobeSolid" Width="15" Foreground="#10B981" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Static res:Strings.login_trial_via_site}" FontSize="13" FontWeight="SemiBold" Foreground="#0F172A"/>
+                                        <TextBlock Text="{x:Static res:Strings.login_trial_activate_btn}" FontSize="10" Foreground="#64748B" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <TextBlock Text="{x:Static res:Strings.login_site_username}" FontSize="10" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="3" Margin="0,0,0,8">
+                                    <TextBox x:Name="txtSiteUser" FontSize="11" Padding="8,6" BorderThickness="0" Background="Transparent"/>
+                                </Border>
+
+                                <TextBlock Text="{x:Static res:Strings.login_site_password}" FontSize="10" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="3" Margin="0,0,0,10">
+                                    <PasswordBox x:Name="txtSitePassword" FontSize="11" Padding="8,6" BorderThickness="0" Background="Transparent"/>
+                                </Border>
+
+                                <Button x:Name="btnTrialOnline" Height="34" Background="#10B981" Foreground="White" FontSize="11" FontWeight="SemiBold"
+                                        Cursor="Hand" HorizontalAlignment="Stretch" Click="BtnTrialOnline_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="bto" Background="{TemplateBinding Background}" CornerRadius="6">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="bto" Property="Background" Value="#059669"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <fa:PackIconFontAwesome Kind="GlobeSolid" Foreground="White" Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{x:Static res:Strings.login_trial_activate_btn}"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <TextBlock x:Name="lblLicenseStatus" FontSize="11" HorizontalAlignment="Center" Margin="0,10,0,0" Visibility="Collapsed"/>
+                </StackPanel>
+
+                    <!-- Step 3: Login -->
+                    <StackPanel x:Name="pnlStepLogin" Visibility="Collapsed" MaxWidth="340">
+
+                        <Border Width="84" Height="84" Background="#B3F1F5F9" CornerRadius="14" HorizontalAlignment="Center" Margin="0,0,0,0">
+                            <Image Source="pack://application:,,,/Resources/Nexus26.png" Width="80" Height="80" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </Border>
+
+                        <TextBlock Text="Nexus ERP" FontSize="13" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,0,0,5"/>
+                        <TextBlock Text="{x:Static res:Strings.login_step_title}" FontSize="20" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" HorizontalAlignment="Center"/>
+
+                        <TextBlock Text="{x:Static res:Strings.login_username}" FontSize="11" Foreground="#475569" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Margin="0,0,0,10">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="10" ShadowDepth="1" Opacity="0.05" Direction="270" Color="#0F172A"/>
+                            </Border.Effect>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="40" Height="36" VerticalAlignment="Center">
+                                    <fa:PackIconFontAwesome Kind="UserSolid" Foreground="#94A3B8" Width="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBox x:Name="txtLoginUser" Grid.Column="1" FontSize="13" Padding="0,9,14,9" BorderThickness="0" Background="Transparent" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Text="{x:Static res:Strings.login_password}" FontSize="11" Foreground="#475569" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Margin="0,0,0,10">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="10" ShadowDepth="1" Opacity="0.05" Direction="270" Color="#0F172A"/>
+                            </Border.Effect>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="40" Height="36" VerticalAlignment="Center">
+                                    <fa:PackIconFontAwesome Kind="LockSolid" Foreground="#94A3B8" Width="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <PasswordBox x:Name="txtLoginPassword" Grid.Column="1" FontSize="13" Padding="0,9,4,9" BorderThickness="0" Background="Transparent" VerticalAlignment="Center"/>
+                                <TextBox x:Name="txtLoginPasswordVisible" Grid.Column="1" FontSize="13" Padding="0,9,4,9" BorderThickness="0" Background="Transparent" Visibility="Collapsed" VerticalAlignment="Center"/>
+                                <Button Grid.Column="2" x:Name="btnTogglePassword" Width="36" Height="32" Background="Transparent" BorderThickness="0" Cursor="Hand" VerticalAlignment="Center" Margin="0,0,4,0" Click="BtnTogglePassword_Click" ToolTip="{x:Static res:Strings.login_toggle_password}">
+                                    <fa:PackIconFontAwesome x:Name="iconEye" Kind="EyeSolid" Foreground="#94A3B8" Width="14"/>
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <CheckBox x:Name="chkRememberUser" 
+          Content="{x:Static res:Strings.login_remember_me}" 
+          FontSize="12" 
+          Foreground="#475569" 
+          FontWeight="SemiBold" 
+          Margin="0,0,0,12"
+          Cursor="Hand"
+          VerticalContentAlignment="Center">
+                            <CheckBox.Resources>
+                                <Style TargetType="Border">
+                                    <Setter Property="CornerRadius" Value="4"/>
+                                </Style>
+                            </CheckBox.Resources>
+                        </CheckBox>
+                        <Button x:Name="btnLogin" Height="40" Background="#0F2A4A" Foreground="White" FontSize="14" FontWeight="SemiBold" Cursor="Hand" Margin="0,0,0,14" HorizontalAlignment="Stretch" Click="BtnLogin_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="bl" Background="{TemplateBinding Background}" CornerRadius="10">
+                                        <Border.Effect>
+                                            <DropShadowEffect BlurRadius="12" ShadowDepth="3" Opacity="0.18" Direction="270" Color="#0F2A4A"/>
+                                        </Border.Effect>
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="bl" Property="Background" Value="#173A63"/>
+                                            <Setter TargetName="bl" Property="Effect">
+                                                <Setter.Value>
+                                                    <DropShadowEffect BlurRadius="16" ShadowDepth="4" Opacity="0.26" Direction="270" Color="#0F2A4A"/>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="bl" Property="Background" Value="#081B33"/>
+                                            <Setter TargetName="bl" Property="Effect">
+                                                <Setter.Value>
+                                                    <DropShadowEffect BlurRadius="4" ShadowDepth="1" Opacity="0.1" Direction="270" Color="#0F2A4A"/>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <TextBlock Text="{x:Static res:Strings.login_sign_in}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <fa:PackIconFontAwesome Kind="ArrowRightToBracketSolid" Foreground="White" Width="16" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <TextBlock x:Name="lblLoginError" FontSize="11" HorizontalAlignment="Center" Margin="0,6,0,0" Visibility="Collapsed" Foreground="#EF4444"/>
+                    </StackPanel>
+
+                    <!-- Step 3: Account setup (register / site login, inline) -->
+                    <StackPanel x:Name="pnlStepRegister" Visibility="Collapsed" HorizontalAlignment="Center">
+                        <views:AccountSetupControl x:Name="accountSetup" Loaded="AccountSetup_Loaded"/>
+                    </StackPanel>
+
+                    <!-- Step 4: Update -->
+                <StackPanel x:Name="pnlStepUpdate" Visibility="Collapsed" MaxWidth="400">
+                    <Border Width="42" Height="42" Background="#2563EB" CornerRadius="14" HorizontalAlignment="Center" Margin="0,0,0,10">
+                        <fa:PackIconFontAwesome Kind="DownloadSolid" Foreground="White" Width="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{x:Static res:Strings.login_update_title}" FontSize="18" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,4" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="lblUpdateStatus" Text="{x:Static res:Strings.login_preparing}" FontSize="12" Foreground="#64748B" Margin="0,0,0,16" HorizontalAlignment="Center"/>
+                    <ProgressBar x:Name="progressUpdate" Height="6" Value="0" Maximum="100" Background="#F1F5F9" Foreground="#2563EB" BorderThickness="0" Margin="0,0,0,10"/>
+                    <TextBlock x:Name="lblUpdateDetail" Text="..." FontSize="10" Foreground="#94A3B8" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Footer moderne -->
+            <Border Grid.Row="2" Margin="0,0,0,0" Padding="12,6" CornerRadius="8" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock x:Name="txtVersionRight" Text="{x:Static res:Strings.login_footer_version}" FontSize="10" Foreground="#64748B" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal">
+                        <TextBlock Text="{x:Static res:Strings.login_footer_developed_by}" FontSize="9" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="txtDevFooterName" Text=" imad slm" FontSize="10" Foreground="#3B82F6" FontWeight="Bold" VerticalAlignment="Center" FlowDirection="LeftToRight">
+                            <TextBlock.Effect>
+                                <DropShadowEffect BlurRadius="3" ShadowDepth="1" Opacity="0.2" Direction="270" Color="#3B82F6"/>
+                            </TextBlock.Effect>
+                        </TextBlock>
+                        <Border Width="6" Height="6" CornerRadius="3" Background="#3B82F6" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Loading overlay shown while auto-connecting on startup -->
+            <Grid x:Name="pnlLoading" Grid.RowSpan="3" Background="#F1F5F9" Visibility="Collapsed">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <ProgressBar IsIndeterminate="True" Width="46" Height="46" Foreground="#2563EB" Background="Transparent" BorderThickness="0"/>
+                    <TextBlock x:Name="lblLoading" Text="{x:Static res:Strings.login_preparing}" FontSize="14" FontWeight="SemiBold" Foreground="#334155" Margin="0,16,0,0" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,884 @@
+<Page x:Class="Nexus.Views.InventoryPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:fa="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.FontAwesome"
+      xmlns:local="clr-namespace:Nexus.Views"
+      xmlns:converters="clr-namespace:Nexus.Converters"
+      xmlns:helpers="clr-namespace:Nexus.Helpers"
+      xmlns:res="clr-namespace:Nexus.Resources"
+      Title="{x:Static res:Strings.stock_inventory_title}" Background="Transparent"
+      PreviewKeyDown="Page_KeyDown" Focusable="True">
+    <Page.Resources>
+        <SolidColorBrush x:Key="InvBorder" Color="#DDE3EC"/>
+        <SolidColorBrush x:Key="InvHeaderBg" Color="#F8FAFD"/>
+        <SolidColorBrush x:Key="InvSoftBg" Color="#F6F8FC"/>
+        <SolidColorBrush x:Key="InvTextMain" Color="#0F172A"/>
+        <SolidColorBrush x:Key="InvTextMuted" Color="#64748B"/>
+        <SolidColorBrush x:Key="SelectedGreen" Color="#DcFAE6"/>
+
+        <!-- Modern Grid CheckBox Style -->
+        <Style x:Key="ModernGridCheckBox" TargetType="CheckBox">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="Height" Value="16"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                SnapsToDevicePixels="True">
+                            <Path x:Name="checkMark"
+                                   Data="M 3,7.5 L 6,10.5 L 11.5,3.5"
+                                  Stroke="White"
+                                  StrokeThickness="2"
+                                  StrokeEndLineCap="Round"
+                                  StrokeStartLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Visibility="Collapsed"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Margin="1,1,0,0"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="BorderBrush" Value="#2563EB"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#2563EB"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="#2563EB"/>
+                                <Setter TargetName="checkMark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        
+        <!-- Custom ComboBox Style matching WholesalePage -->
+        <Style x:Key="FilterComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="28"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <!-- Main Display Area -->
+                            <Border Grid.Column="0" Grid.ColumnSpan="2" Background="#F6F8FC" CornerRadius="8" BorderBrush="#DDE3EC" BorderThickness="1"/>
+                            
+                            <!-- eoggle Button (Full Width - Click Anyweere) -->
+                            <ToggleButton x:Name="ToggleButton" Grid.Column="0" Grid.ColumnSpan="2"
+                                          FocusVisualStyle="{x:Null}"
+                                          IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          ClickMode="Press">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="28"/>
+                                            </Grid.ColumnDefinitions>
+                                            
+                                            <!-- Transparent Background for Click -->
+                                            <Border Grid.Column="0" Grid.ColumnSpan="2" Background="Transparent"/>
+                                            
+                                            <!-- Arrow on eee rigee -->
+                                            <Path Grid.Column="1" x:Name="Arrow" Fill="#64748B" 
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" 
+                                                  Data="M0,0 L4,4 L8,0 z"/>
+                                        </Grid>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                                <Setter TargetName="Arrow" Property="Fill" Value="#3B82F6"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            
+                            <!-- Selected Ieem Text (Above ToggleButton) -->
+                            <ContentPresenter Grid.Column="0" IsHitTestVisible="False" 
+                                              Content="{TemplateBinding SelectionBoxItem}" 
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" 
+                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" 
+                                              Margin="10,0,4,0" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                            
+                            <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                                <Grid x:Name="DropDown" SnapsToDevicePixels="True" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <Border x:Name="DropDownBorder" Background="White" BorderThickness="1" BorderBrush="#DDE3EC" CornerRadius="8" Margin="0,4,0,0">
+                                        <Border.Effect>
+                                            <DropShadowEffect Color="Black" BlurRadius="10" ShadowDepth="4" Opacity="0.15"/>
+                                        </Border.Effect>
+                                        <ScrollViewer Margin="4" SnapsToDevicePixels="True" VerticalScrollBarVisibility="Auto">
+                                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
+                                        </ScrollViewer>
+                                    </Border>
+                                </Grid>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        
+        <!-- Custom ComboBoxItem Style -->
+        <Style x:Key="FilterComboBoxItemStyle" TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="#0F172A"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F1F5F9"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E0E7FF"/>
+                                <Setter Property="Foreground" Value="#2563EB"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        
+        <converters:QuantityFormatConverter x:Key="QuantityFormatConverter"/>
+        
+        <!-- Converters -->
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        <converters:BoolToBrushConverter x:Key="BoolToBrushConverter"/>
+        <converters:StockColorConverter x:Key="StatusToColorConverter"/>
+        <converters:StockWidthConverter x:Key="StatusWidthConverter"/>
+        
+        <!-- DropSeadow Effect for oards -->
+        <DropShadowEffect x:Key="CardShadow" Color="#000000" Direction="270" ShadowDepth="2" BlurRadius="8" Opacity="0.08"/>
+
+        <!-- Card Style Action Button (erase/Baroode) -->
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Background" Value="#FEE2E2"/>
+            <Setter Property="BorderBrush" Value="#FECACA"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="4"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#000000" Direction="270" ShadowDepth="1" BlurRadius="4" Opacity="0.08"/>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}"
+                                Effect="{TemplateBinding Effect}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#FECACA"/>
+                                <Setter Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="#000000" Direction="270" ShadowDepth="2" BlurRadius="6" Opacity="0.12"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#FCA5A5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Card Style Grid Tool Button -->
+        <Style x:Key="GridToolButton" TargetType="Button">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="MinWidth" Value="80"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="{StaticResource InvBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#000000" Direction="270" ShadowDepth="1.5" BlurRadius="6" Opacity="0.08"/>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10"
+                                Padding="{TemplateBinding Padding}"
+                                Effect="{TemplateBinding Effect}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#F7FAFF"/>
+                                <Setter Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="#000000" Direction="270" ShadowDepth="2" BlurRadius="6" Opacity="0.1"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#EEF3FA"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Suooess/Primary Button Style -->
+        <Style x:Key="GridToolSuccessButton" TargetType="Button" BasedOn="{StaticResource GridToolButton}">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#16A34A"/>
+            <Setter Property="BorderBrush" Value="#16A34A"/>
+            <Setter Property="MinWidth" Value="96"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10"
+                                Padding="{TemplateBinding Padding}"
+                                Effect="{TemplateBinding Effect}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#15803D"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="#15803D"/>
+                                <Setter TargetName="bd" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="#000000" Direction="270" ShadowDepth="2" BlurRadius="6" Opacity="0.15"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Aooene Button Style (for Edie Unit) -->
+        <Style x:Key="GridToolAzioneButton" TargetType="Button" BasedOn="{StaticResource GridToolButton}">
+            <Setter Property="Background" Value="#F5F3FF"/>
+            <Setter Property="BorderBrush" Value="#DDD6FE"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}"
+                                Effect="{TemplateBinding Effect}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#EDE9FE"/>
+                                <Setter Property="BorderBrush" Value="#C4B5FD"/>
+                                <Setter Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="#000000" Direction="270" ShadowDepth="2" BlurRadius="6" Opacity="0.1"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#DDD6FE"/>
+                                <Setter Property="BorderBrush" Value="#A78BFA"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ═════════ oOMPAoe DataGrid StyleS (Referenoe Image Design) ═════════ -->
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#F1F5F9"/>
+            <Setter Property="Foreground" Value="#475569"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="ExtraBold"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="0,0,1,1"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style TargetType="DataGridCell">
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=Foreground}"/>
+        </Style>
+        
+        <Style TargetType="DataGridRow">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#1E293B"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+    </Page.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header oARD -->
+        <Border Grid.Row="0" Background="White" BorderBrush="{StaticResource InvBorder}" 
+                BorderThickness="1" CornerRadius="12" Effect="{StaticResource CardShadow}" 
+                Margin="0,0,0,12" Padding="20,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                
+                <!-- eiele & Seaes -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <fa:PackIconFontAwesome Kind="BoxesStackedSolid" Width="28" Height="28" 
+                                            Foreground="#16A34A" Margin="0,0,12,0"/>
+                    <StackPanel>
+                        <TextBlock Text="{x:Static res:Strings.stock_title}" FontSize="20" FontWeight="Bold" 
+                                   Foreground="{StaticResource InvTextMain}"/>
+                        <TextBlock x:Name="lblTotalProducts" Text="{x:Static res:Strings.stock_count_products}" FontSize="13" 
+                                   Foreground="{StaticResource InvTextMuted}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+                
+                <!-- Quiok Seaes -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" 
+                            CornerRadius="10" Padding="14,10" Margin="0,0,10,0"
+                            Effect="{StaticResource CardShadow}">
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="CircleCheckSolid" Width="16" Height="16" 
+                                                    Foreground="#16A34A" Margin="0,0,8,0"/>
+<TextBlock x:Name="lblInStock" Text="{x:Static res:Strings.stock_in_stock}" FontSize="12" 
+                                        Foreground="#166534" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#FEF3C7" BorderBrush="#FCD34D" BorderThickness="1" 
+                            CornerRadius="10" Padding="14,10" Margin="0,0,10,0"
+                            Effect="{StaticResource CardShadow}">
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="TriangleExclamationSolid" Width="16" Height="16" 
+                                                    Foreground="#F59E0B" Margin="0,0,8,0"/>
+<TextBlock x:Name="lblLowStock" Text="{x:Static res:Strings.stock_low_stock_alerts}" FontSize="12" 
+                                        Foreground="#92400E" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" 
+                            CornerRadius="10" Padding="14,10"
+                            Effect="{StaticResource CardShadow}">
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="CircleXmarkSolid" Width="16" Height="16" 
+                                                    Foreground="#DC2626" Margin="0,0,8,0"/>
+<TextBlock x:Name="lblOutOfStock" Text="{x:Static res:Strings.stock_out_of_stock}" FontSize="12" 
+                                        Foreground="#991B1B" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- eOOLBAR oARD -->
+        <Border Grid.Row="1" Background="White" BorderBrush="{StaticResource InvBorder}" 
+                BorderThickness="1" CornerRadius="12" Effect="{StaticResource CardShadow}" 
+                Margin="0,0,0,12" Padding="16">
+            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+
+                <!-- Aoeion Buttons -->
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,12,4">
+                    <Button Style="{StaticResource GridToolSuccessButton}" Click="BtnAddProduct_Click" Margin="0,4,8,4">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Static res:Strings.stock_add}" VerticalAlignment="Center"/>
+                            <fa:PackIconFontAwesome Kind="PlusSolid" Width="12" Height="12" 
+                                                    Margin="8,0,0,0" Foreground="White" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource GridToolButton}" Margin="0,4,8,4" Click="BtnPrintStock_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Static res:Strings.stock_print}" Foreground="#2563EB" VerticalAlignment="Center"/>
+                            <fa:PackIconFontAwesome Kind="PrintSolid" Width="14" Height="14" 
+                                                    Margin="6,0,0,0" Foreground="#2563EB" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource GridToolButton}" Margin="0,4,8,4" Click="BtnExport_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Static res:Strings.stock_export}" Foreground="#10B981" VerticalAlignment="Center"/>
+                            <fa:PackIconFontAwesome Kind="DownloadSolid" Width="14" Height="14" 
+                                                    Margin="6,0,0,0" Foreground="#10B981" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+<Button Style="{StaticResource GridToolButton}" Margin="0,4,8,4" Click="BtnDelete_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Static res:Strings.stock_delete}" Foreground="#DC2626" VerticalAlignment="Center"/>
+                            <fa:PackIconFontAwesome Kind="TrashCanSolid" Width="12" Height="12" 
+                                                    Margin="6,0,0,0" Foreground="#DC2626" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource GridToolButton}" Margin="0,4,8,4" Click="BtnProductHistory_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Static res:Strings.stock_history}" Foreground="#6366F1" VerticalAlignment="Center"/>
+                            <fa:PackIconFontAwesome Kind="ClockRotateLeftSolid" Width="12" Height="12" 
+                                                    Margin="6,0,0,0" Foreground="#6366F1" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource GridToolButton}" Margin="0,4,8,4" Click="BtnEditProduct_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Static res:Strings.stock_edit_product}" Foreground="#2563EB" VerticalAlignment="Center"/>
+                            <fa:PackIconFontAwesome Kind="PenSolid" Width="12" Height="12" 
+                                                    Margin="8,0,0,0" Foreground="#2563EB" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource GridToolButton}" Margin="0,4,8,4" Click="BtnEditUnit_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Static res:Strings.stock_unit}" Foreground="#4F46E5" VerticalAlignment="Center"/>
+                            <fa:PackIconFontAwesome Kind="PenSolid" Width="12" Height="12" 
+                                                    Margin="8,0,0,0" Foreground="#4F46E5" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource GridToolButton}" Margin="0,4,0,4" Click="BtnRefresh_Click">
+                        <fa:PackIconFontAwesome Kind="ArrowsRotateSolid" Width="14" Height="14" Foreground="#3B82F6" VerticalAlignment="Center"/>
+                    </Button>
+                    <Button Style="{StaticResource GridToolButton}" Margin="0,4,8,4" Click="BtnGenerateSingleBarcode_Click">
+                        <fa:PackIconFontAwesome Kind="BarcodeSolid" Width="14" Height="14" Foreground="#6366F1" VerticalAlignment="Center"/>
+                    </Button>
+                </WrapPanel>
+
+                <!-- Search Box -->
+                <Border Background="{StaticResource InvSoftBg}" BorderBrush="{StaticResource InvBorder}" 
+                        BorderThickness="1" CornerRadius="8" Padding="8,0" Height="32" MinWidth="120" MaxWidth="280"
+                        VerticalAlignment="Center" Margin="0,4,12,4">
+                    <Grid VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <fa:PackIconFontAwesome Grid.Column="0" Kind="MagnifyingGlassSolid" 
+                                                Width="12" Height="12" Foreground="#94A3B8" Margin="4,0,6,0"
+                                                VerticalAlignment="Center"/>
+                        <Grid Grid.Column="1">
+                            <TextBox x:Name="txtSearch" 
+                                     BorderThickness="0" Background="Transparent"
+                                     VerticalContentAlignment="Center" FontSize="12"
+                                     TextChanged="TxtSearch_TextChanged"
+                                     VerticalAlignment="Center"/>
+                            <TextBlock x:Name="txtSearchHint" Text="{x:Static res:Strings.stock_search_hint}" 
+                                       Foreground="#94A3B8" FontSize="12"
+                                       VerticalAlignment="Center" IsHitTestVisible="False"
+                                       Margin="0,0,4,0"/>
+                        </Grid>
+                        <Button Grid.Column="2" x:Name="btnClearSearch" 
+                                Background="Transparent" BorderThickness="0"
+                                Width="20" Height="20" Click="BtnClearSearch_Click" 
+                                Visibility="Collapsed"
+                                VerticalAlignment="Center">
+                            <fa:PackIconFontAwesome Kind="CircleXmarkSolid" Width="12" Height="12" Foreground="#94A3B8"/>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Brand Filter -->
+                <ComboBox x:Name="cmbMarqueFilter" 
+                          Style="{StaticResource FilterComboBoxStyle}" DisplayMemberPath="."
+                          ItemContainerStyle="{StaticResource FilterComboBoxItemStyle}"
+                          MinWidth="100" MaxWidth="160" Margin="0,4,0,4"
+                          SelectionChanged="CmbMarqueFilter_SelectionChanged"/>
+                <!-- Category Filter -->
+                <ComboBox x:Name="cmbCategoryFilter" 
+                          Style="{StaticResource FilterComboBoxStyle}" DisplayMemberPath="."
+                          ItemContainerStyle="{StaticResource FilterComboBoxItemStyle}"
+                          MinWidth="100" MaxWidth="160" Margin="8,4,0,4"
+                          SelectionChanged="CmbCategoryFilter_SelectionChanged"/>
+                <!-- Stock State Filter -->
+                <ComboBox x:Name="cbStockState" 
+                          Style="{StaticResource FilterComboBoxStyle}"
+                          ItemContainerStyle="{StaticResource FilterComboBoxItemStyle}"
+                          MinWidth="100" MaxWidth="150" Margin="8,4,0,4"
+                          SelectionChanged="CbStockState_SelectionChanged">
+                    <ComboBoxItem Content="{x:Static res:Strings.stock_reports_status_all}" IsSelected="True"/>
+                    <ComboBoxItem Content="{x:Static res:Strings.stock_reports_status_out_of_stock}"/>
+                    <ComboBoxItem Content="{x:Static res:Strings.stock_reports_status_alert}"/>
+                    <ComboBoxItem Content="{x:Static res:Strings.stock_reports_status_available}"/>
+                </ComboBox>
+            </WrapPanel>
+        </Border>
+
+
+
+        <!-- DAeA GRID oARD -->
+        <Border Grid.Row="2" Background="White" BorderBrush="{StaticResource InvBorder}" 
+                BorderThickness="1" CornerRadius="12" Effect="{StaticResource CardShadow}" 
+                Padding="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                
+                <!-- Grid Header -->
+                <Border Grid.Row="0" Background="#FBFcFE" BorderBrush="{StaticResource InvBorder}" 
+                        BorderThickness="0,0,0,1" Padding="12,10" CornerRadius="12,12,0,0">
+                    <Grid>
+                        <TextBlock Text="{x:Static res:Strings.stock_articles_title}" FontSize="13" FontWeight="SemiBold" 
+                                   Foreground="{StaticResource InvTextMain}" VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+                
+                  <DataGrid Grid.Row="1" x:Name="dgvStock"
+                           AutoGenerateColumns="False"
+                           SelectionMode="Single"
+                           CanUserSortColumns="True"
+                           AlternationCount="2"
+                           helpers:DataGridHelper.ShowRowNumbers="True"
+                           MouseDoubleClick="DgvStock_MouseDoubleClick"
+                           KeyDown="DgvStock_KeyDown"
+                           RowHeight="30"
+                           ColumnHeaderHeight="32"
+                           HeadersVisibility="Column"
+                           GridLinesVisibility="All"
+                           HorizontalGridLinesBrush="#E2E8F0"
+                           VerticalGridLinesBrush="#E2E8F0"
+                           BorderThickness="0"
+                           VirtualizingPanel.IsVirtualizing="True"
+                           VirtualizingPanel.VirtualizationMode="Recycling"
+                            ScrollViewer.CanContentScroll="True"
+                            ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                            ScrollViewer.VerticalScrollBarVisibility="Auto"
+                            ScrollViewer.ScrollChanged="DgvStock_ScrollChanged"
+                            EnableColumnVirtualization="True"
+                           EnableRowVirtualization="True"
+                          FontWeight="SemiBold"
+                          VerticalContentAlignment="Center"
+                          ToolTipService.InitialShowDelay="500"
+                          ToolTipService.ShowDuration="9000">
+                    <DataGrid.Resources>
+                        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#DBEAFE"/>
+                    </DataGrid.Resources>
+                    <DataGrid.CellStyle>
+                        <Style TargetType="DataGridCell">
+                            <Setter Property="VerticalContentAlignment" Value="Center"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Padding" Value="4,0"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="FontSize" Value="11"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="Foreground" Value="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=Foreground}"/>
+                        </Style>
+                    </DataGrid.CellStyle>
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Setter Property="VerticalContentAlignment" Value="Center"/>
+                            <Setter Property="Height" Value="30"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="Background" Value="White"/>
+                            <Setter Property="Foreground" Value="#1E293B"/>
+                            <EventSetter Event="MouseEnter" Handler="Row_MouseEnter"/>
+                            <Style.Triggers>
+                                <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                                    <Setter Property="Background" Value="#F1F3F6"/>
+                                </Trigger>
+                                <DataTrigger Binding="{Binding IsOutOfStock}" Value="True">
+                                    <Setter Property="Background" Value="#FEE2E2"/>
+                                    <Setter Property="Foreground" Value="#991B1B"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsLowStock}" Value="True">
+                                    <Setter Property="Background" Value="#FEF3C7"/>
+                                    <Setter Property="Foreground" Value="#92400E"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        
+                        <DataGridTextColumn Header="#" Width="35" FontSize="10" FontWeight="SemiBold"
+                                            Binding="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=Header}">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                                    <Setter Property="Padding" Value="4,0"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        
+                        <DataGridTextColumn x:Name="colReference" Header="{x:Static res:Strings.stock_col_reference}" Binding="{Binding Reference}" Width="95" FontSize="11" FontWeight="Bold">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="HorizontalAlignment" Value="Left"/>
+                                    <Setter Property="Padding" Value="4,0"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <!-- Baroode Column wiee Ioon Button Always Visible -->
+                        <DataGridTextColumn x:Name="colBarcode" Header="{x:Static res:Strings.stock_barcode}" Binding="{Binding CodeBarres}" Width="100" FontSize="9" FontFamily="Consolas">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                                    <Setter Property="Padding" Value="4,0"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn x:Name="colDesignation" Header="{x:Static res:Strings.stock_col_designation}" Binding="{Binding Designation}" Width="*" FontSize="11" FontWeight="SemiBold">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="HorizontalAlignment" Value="Left"/>
+                                    <Setter Property="Padding" Value="4,0"/>
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn x:Name="colBrand" Header="{x:Static res:Strings.stock_col_brand}" Binding="{Binding Marque}" Width="75" FontSize="11" FontWeight="SemiBold">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                                    <Setter Property="Padding" Value="4,0"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn x:Name="colCategory" Header="{x:Static res:Strings.stock_col_category}" Binding="{Binding Category}" Width="75" FontSize="11" FontWeight="SemiBold">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                                    <Setter Property="Padding" Value="4,0"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn x:Name="colPrixAchat" Header="{x:Static res:Strings.stock_col_purchase_price}" Binding="{Binding PrixAchat, StringFormat={}{0:N2}}" Width="70" FontSize="11" FontWeight="SemiBold">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                                    <Setter Property="Padding" Value="4,0"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn x:Name="colPrixGros" Header="{x:Static res:Strings.stock_col_wholesale_price}" Binding="{Binding PrixGros, StringFormat={}{0:N2}}" Width="70" FontSize="11" FontWeight="SemiBold">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                                    <Setter Property="Padding" Value="4,0"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn x:Name="colPrixDetail" Header="{x:Static helpers:ModeStrings.RetailPriceLabel}" Binding="{Binding PrixDetail, StringFormat={}{0:N2}}" Width="70" FontSize="11" FontWeight="SemiBold">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                                    <Setter Property="Padding" Value="4,0"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn x:Name="colTva" Header="{x:Static res:Strings.stock_col_tva}" Binding="{Binding Tva, StringFormat={}{0:N2}}" Width="60" FontSize="11" FontWeight="SemiBold">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                                    <Setter Property="Padding" Value="4,0"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTemplateColumn x:Name="colMinStock" Header="{x:Static res:Strings.stock_col_min_stock}" Width="60">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#64748B" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="4,0">
+                                        <TextBlock.Text>
+                                            <MultiBinding Converter="{StaticResource QuantityFormatConverter}">
+                                                <Binding Path="StockMin"/>
+                                                <Binding Path="Unit"/>
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn x:Name="colUnit" Header="{x:Static res:Strings.stock_col_unit}" Binding="{Binding UnitDisplay}" Width="50" FontSize="11" FontWeight="SemiBold">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                                    <Setter Property="Padding" Value="4,0"/>
+                                    <Setter Property="Foreground" Value="#0891B2"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <!-- Qté Dispo wiee Colored Progress Bar - Deoimal for Kg/Liere, Ineeger for oeeers -->
+                        <DataGridTemplateColumn x:Name="colQuant" Header="{x:Static res:Strings.stock_col_available_qty}" Width="95">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Horizontal">
+                                        <!-- Progress Bar Background -->
+                                        <Border Height="5" Width="40" Background="#E5E7EB" CornerRadius="3" Margin="0,0,5,0">
+                                            <Grid>
+                                                <!-- Colored Progress Fill -->
+                                                <Border CornerRadius="3" Height="5" HorizontalAlignment="Left"
+                                                        Background="{Binding Quant, Converter={StaticResource StatusToColorConverter}}"
+                                                        Width="{Binding Quant, Converter={StaticResource StatusWidthConverter}}"/>
+                                            </Grid>
+                                        </Border>
+                                        <!-- Quantiey Number - Deoimal for Kg/Liere, Ineeger for oeeers -->
+                                        <TextBlock FontWeight="SemiBold" FontSize="10" 
+                                                   Foreground="#1F2937" VerticalAlignment="Center">
+                                            <TextBlock.Text>
+                                                <MultiBinding Converter="{StaticResource QuantityFormatConverter}">
+                                                    <Binding Path="Quant"/>
+                                                    <Binding Path="Unit"/>
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- Empey Seaee Overlay -->
+                <StackPanel Grid.Row="1" x:Name="pnlEmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+                    <fa:PackIconFontAwesome Kind="BoxOpenSolid" Width="48" Height="48" Foreground="#E2E8F0" HorizontalAlignment="Center"/>
+                    <TextBlock Text="{x:Static res:Strings.stock_empty_title}" FontSize="16" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,12,0,4" HorizontalAlignment="Center"/>
+                    <TextBlock Text="{x:Static res:Strings.stock_empty_desc}" FontSize="12" Foreground="#CBD5E1" HorizontalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Loading Overlay -->
+                <Border Grid.Row="1" x:Name="pnlLoading" Background="#CCFFFFFF" Visibility="Collapsed">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <ContentControl Style="{StaticResource RingSpinner}" Width="32" Height="32" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{x:Static res:Strings.loading}" FontSize="13" Foreground="#64748B" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- eidden edie oonerols -->
+        <StackPanel Grid.Row="5" Visibility="Collapsed">
+            <TextBox x:Name="txtCodeBarres"/>
+            <TextBox x:Name="txtReference"/>
+            <TextBox x:Name="txtDesignation"/>
+            <TextBox x:Name="txtMarque"/>
+            <TextBox x:Name="txtCategory"/>
+            <TextBox x:Name="txtQuant"/>
+            <TextBox x:Name="txtPrixAchat"/>
+            <TextBox x:Name="txtPrixGros"/>
+            <TextBox x:Name="txtPrixDetail"/>
+        </StackPanel>
+
+        <!-- SeOReoUeS BAR -->
+        <Border Grid.Row="3" Background="#1E293B" Height="24" CornerRadius="4" Margin="0,8,0,4" Padding="10,0">
+            <WrapPanel VerticalAlignment="Center">
+                <TextBlock Text="{x:Static res:Strings.stock_shortcut_new}" FontSize="11" Foreground="#FACC15" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                <TextBlock Text="{x:Static res:Strings.stock_shortcut_edit}" FontSize="11" Foreground="#FACC15" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                <TextBlock Text="{x:Static res:Strings.stock_shortcut_unit}" FontSize="11" Foreground="#FACC15" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                <TextBlock Text="{x:Static res:Strings.stock_shortcut_refresh}" FontSize="11" Foreground="#FACC15" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                <TextBlock Text="{x:Static res:Strings.stock_shortcut_filter}" FontSize="11" Foreground="#FACC15" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                <TextBlock Text="{x:Static res:Strings.stock_shortcut_search}" FontSize="11" Foreground="#FACC15" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                <TextBlock Text="{x:Static res:Strings.stock_shortcut_barcode}" FontSize="11" Foreground="#FACC15" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                <TextBlock Text="{x:Static res:Strings.stock_shortcut_print}" FontSize="11" Foreground="#FACC15" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                <TextBlock Text="{x:Static res:Strings.stock_shortcut_export}" FontSize="11" Foreground="#FACC15" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                <TextBlock Text="{x:Static res:Strings.stock_shortcut_delete}" FontSize="11" Foreground="#FACC15" FontWeight="SemiBold"/>
+            </WrapPanel>
+        </Border>
+
+        <!-- SeAeUS BAR -->
+        <Border Grid.Row="4" Background="#1E293B" Height="24" CornerRadius="4" Margin="0,0,0,0">
+            <Grid Margin="10,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" MinWidth="160"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto" MinWidth="120"/>
+                </Grid.ColumnDefinitions>
+                
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <fa:PackIconFontAwesome Kind="BoxSolid" Width="10" Height="10" Foreground="#94A3B8" Margin="0,0,6,0"/>
+                    <TextBlock x:Name="lblProductCount" Text="{x:Static res:Strings.stock_count_products}" FontSize="10" Foreground="#E2E8F0" FontWeight="SemiBold"/>
+                    <TextBlock Text="|" FontSize="10" Foreground="#64748B" Margin="8,0"/>
+                    <fa:PackIconFontAwesome Kind="BoxesStackedSolid" Width="10" Height="10" Foreground="#94A3B8" Margin="0,0,6,0"/>
+                    <TextBlock x:Name="lblStockCount" Text="{x:Static res:Strings.stock_total}" FontSize="10" Foreground="#94A3B8"/>
+                </StackPanel>
+
+
+                <TextBlock Grid.Column="1" x:Name="txtShortcutsMarquee"
+                           FontSize="10" Foreground="#FACC15" FontWeight="SemiBold"
+                           TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                
+                <TextBlock Grid.Column="2" x:Name="lblStatusText" Text="{x:Static res:Strings.stock_ready}" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+
+        <!-- SUCCESS FEEDBACK ICON (Hidden by default, shown on save) -->
+        <Grid Grid.RowSpan="5" HorizontalAlignment="Center" VerticalAlignment="Center" Panel.ZIndex="1000">
+            <Border x:Name="successFeedbackBorder" Background="#22C55E" CornerRadius="50" Width="60" Height="60"
+                    Opacity="0" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
+                <Border.Effect>
+                    <DropShadowEffect Color="#22C55E" BlurRadius="20" ShadowDepth="0" Opacity="0.6"/>
+                </Border.Effect>
+                <Border.RenderTransform>
+                    <ScaleTransform x:Name="successScaleTransform" ScaleX="0.5" ScaleY="0.5"/>
+                </Border.RenderTransform>
+                <fa:PackIconFontAwesome Kind="CheckSolid" Width="28" Height="28" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

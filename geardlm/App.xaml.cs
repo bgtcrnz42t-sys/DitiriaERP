@@ -1,0 +1,314 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using Microsoft.Extensions.Hosting;
+using Nexus.Resources;
+using Nexus.Services;
+using System.Text.Json;
+using FirebirdSql.Data.FirebirdClient;
+
+namespace Nexus
+{
+    /// <summary>
+    /// Interaction logic for App.xaml
+    /// </summary>
+    public partial class App : Application
+    {
+        public static IHost? ApiHost { get; private set; }
+        private static DateTime _lastBackupTime = DateTime.MinValue;
+        private static System.Threading.Timer? _backupTimer;
+        private static readonly string BackupStatePath = System.IO.Path.Combine(
+            DatabaseService.DataDir, "backup_state.json");
+
+        protected override async void OnStartup(StartupEventArgs e)
+        {
+            base.OnStartup(e);
+
+            ApplyLanguage();
+
+            // Activate QuestPDF License
+            try
+            {
+                QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+            }
+            catch { }
+
+            // Initialize Licensing System (activation handled inside LoginWindow wizard)
+            try
+            {
+                LicenseService.Initialize();
+                ReportLicenseStateToServer();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Nexus.Resources.Strings.app_error_license_critical, ex.Message));
+                Application.Current.Shutdown();
+                return;
+            }
+
+            // Start Mobile API in background
+            try
+            {
+                int port = ApiHostService.FindAvailablePort(5001, 10);
+                ApiHostService.SetActivePort(port);
+                ApiHostService.EnsureFirewallPortOpen(port);
+
+                string localIp = ApiHostService.GetLocalIpAddress();
+                var cert = ApiHostService.GenerateSelfSignedCertificate(localIp);
+
+                ApiHost = ApiHostService.BuildApiHost(port, cert);
+
+                await ApiHost.StartAsync();
+
+                var hostname = QrCodeService.GetDeviceHostname();
+                var ip = QrCodeService.GetLocalIpAddress();
+                System.Diagnostics.Debug.WriteLine($"Mobile API started on:");
+                System.Diagnostics.Debug.WriteLine($"  - Hostname: http://{hostname}:5000");
+                System.Diagnostics.Debug.WriteLine($"  - IP: http://{ip}:5000");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Failed to start Mobile API: {ex.Message}");
+            }
+
+            // AppMode selection is handled inside LoginWindow wizard (Step 1)
+
+            // Catch unhandled exceptions
+            AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
+            DispatcherUnhandledException += App_DispatcherUnhandledException;
+
+            // Auto-backup timer (checks every 60s, runs every 3h)
+            LoadBackupState();
+            _backupTimer = new System.Threading.Timer(_ => BackupTimerCallback(), null, TimeSpan.Zero, TimeSpan.FromMinutes(1));
+        }
+
+        private static void ApplyLanguage()
+        {
+            try
+            {
+                string prefPath = System.IO.Path.Combine(DatabaseService.DataDir, "lang_prefs.json");
+                string culture = "en";
+                if (System.IO.File.Exists(prefPath))
+                {
+                    var json = System.IO.File.ReadAllText(prefPath);
+                    var doc = System.Text.Json.JsonDocument.Parse(json);
+                    culture = doc.RootElement.GetProperty("culture").GetString() ?? "en";
+                }
+                var ci = new CultureInfo(culture);
+                Thread.CurrentThread.CurrentUICulture = ci;
+                Strings.Culture = ci;
+            }
+            catch { }
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            base.OnExit(e);
+
+            try
+            {
+                _backupTimer?.Dispose();
+            }
+            catch { }
+
+            StopApiHost();
+        }
+
+        private static void ShutdownApp()
+        {
+            try
+            {
+                var app = Current;
+                if (app == null) return;
+
+                // Stop the backup timer
+                _backupTimer?.Dispose();
+
+                // Stop the API host before shutdown
+                StopApiHost();
+
+                app.Shutdown();
+            }
+            catch { }
+        }
+
+        private static void StopApiHost()
+        {
+            try
+            {
+                if (ApiHost != null)
+                {
+                    System.Threading.Tasks.Task.Run(() => ApiHost.StopAsync()).GetAwaiter().GetResult();
+                    ApiHost.Dispose();
+                    ApiHost = null;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Error stopping API: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Sends the current license state to the Nexus Soft monitoring server
+        /// in the background (first open / trial / purchase / expired / tampered).
+        /// Silently fails; never blocks startup.
+        /// </summary>
+        private static void ReportLicenseStateToServer()
+        {
+            try
+            {
+                _ = Task.Run(async () => await Services.LicenseClient.ReportStartupAsync());
+            }
+            catch
+            {
+                // Best-effort only.
+            }
+        }
+
+        private static void LoadBackupState()
+        {
+            try
+            {
+                if (System.IO.File.Exists(BackupStatePath))
+                {
+                    var json = System.IO.File.ReadAllText(BackupStatePath);
+                    var doc = System.Text.Json.JsonDocument.Parse(json);
+                    var dt = doc.RootElement.GetProperty("lastBackupTime").GetDateTime();
+                    _lastBackupTime = dt.Kind == DateTimeKind.Utc ? dt : dt.ToUniversalTime();
+                }
+            }
+            catch { }
+        }
+
+        private static void SaveBackupState()
+        {
+            try
+            {
+                var dir = System.IO.Path.GetDirectoryName(BackupStatePath);
+                if (!string.IsNullOrEmpty(dir) && !System.IO.Directory.Exists(dir))
+                    System.IO.Directory.CreateDirectory(dir);
+                var json = System.Text.Json.JsonSerializer.Serialize(new { lastBackupTime = _lastBackupTime });
+                System.IO.File.WriteAllText(BackupStatePath, json);
+            }
+            catch { }
+        }
+
+        private async void BackupTimerCallback()
+        {
+            try
+            {
+                if (!LicenseService.IsActivated) return;
+                if (DateTime.UtcNow - _lastBackupTime < TimeSpan.FromHours(4)) return;
+                await Task.Run(() => PerformAutoBackup());
+            }
+            catch { }
+        }
+
+        private void PerformAutoBackup()
+        {
+            if (!LicenseService.IsActivated)
+            {
+                System.Diagnostics.Debug.WriteLine("[Backup] Skipped: license not activated");
+                return;
+            }
+            if (DateTime.UtcNow - _lastBackupTime < TimeSpan.FromHours(4))
+            {
+                System.Diagnostics.Debug.WriteLine("[Backup] Skipped: less than 12h since last backup");
+                return;
+            }
+
+            string path = "";
+            try
+            {
+                var dt = DatabaseService.Query("SELECT AutoBackup, DefaultBackupPath FROM AppSettings WHERE ID = 1");
+                if (dt.Rows.Count == 0) return;
+                var r = dt.Rows[0];
+                if (r["AutoBackup"] == DBNull.Value || !Convert.ToBoolean(r["AutoBackup"])) return;
+                path = r["DefaultBackupPath"]?.ToString() ?? "";
+            }
+            catch { return; }
+            if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path)) return;
+
+            string cs = DatabaseService.ConnStr;
+            if (string.IsNullOrEmpty(cs)) return;
+
+            string fileName = $"Nexus_Daily_{DateTime.Now:yyyyMMdd_HHmmss}.fbk";
+            string fullPath = System.IO.Path.Combine(path, fileName);
+            System.Diagnostics.Debug.WriteLine("[Backup] Starting: " + fullPath);
+
+            try
+            {
+                var b = new FbConnectionStringBuilder(cs);
+                string dbPath = b.Database;
+                if (string.IsNullOrEmpty(dbPath))
+                {
+                    System.Diagnostics.Debug.WriteLine("[Backup] Database path empty");
+                    return;
+                }
+
+                System.IO.File.Copy(dbPath, fullPath, overwrite: true);
+                _lastBackupTime = DateTime.UtcNow;
+                SaveBackupState();
+                System.Diagnostics.Debug.WriteLine("[Backup] Success: " + fullPath);
+                CleanupOldBackups(path, 10, "Nexus_Daily_*.fbk");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("[Backup] Failed: " + ex.Message);
+            }
+        }
+
+        private static void CleanupOldBackups(string backupDir, int keepCount, string pattern = "Nexus_Daily_*.bak")
+        {
+            try
+            {
+                var files = new System.IO.DirectoryInfo(backupDir)
+                    .GetFiles(pattern)
+                    .OrderByDescending(f => f.CreationTime)
+                    .Skip(keepCount)
+                    .ToList();
+                foreach (var f in files)
+                {
+                    try { f.Delete(); System.Diagnostics.Debug.WriteLine("[Backup] Deleted old: " + f.FullName); } catch { }
+                }
+            }
+            catch { }
+        }
+
+        private static string GetDatabaseName(string connectionString)
+        {
+            try
+            {
+                var builder = new FirebirdSql.Data.FirebirdClient.FbConnectionStringBuilder(connectionString);
+                if (!string.IsNullOrEmpty(builder.Database))
+                    return System.IO.Path.GetFileNameWithoutExtension(builder.Database);
+            }
+            catch { }
+            string? mdf = DatabaseService.LocalMdfPath;
+            if (!string.IsNullOrEmpty(mdf))
+                return System.IO.Path.GetFileNameWithoutExtension(mdf);
+            return "Nexus";
+        }
+        
+        private void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)
+        {
+            Exception? ex = e.ExceptionObject as Exception;
+            MessageBox.Show(string.Format(Nexus.Resources.Strings.app_fatal_error_msg, ex?.Message, ex?.StackTrace),
+                Nexus.Resources.Strings.app_fatal_error_title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        
+        private void App_DispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+        {
+            MessageBox.Show(string.Format(Nexus.Resources.Strings.app_error_msg, e.Exception.Message, e.Exception.StackTrace),
+                Nexus.Resources.Strings.app_error_title, MessageBoxButton.OK, MessageBoxImage.Error);
+            e.Handled = true;
+        }
+
+    }
+}

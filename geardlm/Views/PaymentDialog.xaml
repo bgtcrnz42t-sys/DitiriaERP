@@ -1,0 +1,189 @@
+<Window x:Class="Nexus.Views.PaymentDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fa="http://metro.mahapps.com/winfx/xaml/iconpacks"
+        xmlns:res="clr-namespace:Nexus.Resources"
+        Title="{x:Static res:Strings.payment_title}" Width="480" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="Transparent"
+        AllowsTransparency="True"
+        WindowStyle="None">
+
+    <Window.Resources>
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#4F46E5"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="20,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="16">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#4338CA"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CloseButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#475569"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="18,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="16">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SectionCard" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="15,15"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="Black" BlurRadius="8" ShadowDepth="1" Opacity="0.04"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Margin" Value="0,0,0,3"/>
+        </Style>
+
+        <Style x:Key="FieldBorder" TargetType="Border">
+            <Setter Property="Background" Value="#F8FAFC"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+
+        <Style x:Key="FieldTextBox" TargetType="TextBox">
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+
+    <Border CornerRadius="16" Background="#F1F5F9" BorderBrush="#E2E8F0" BorderThickness="1" ClipToBounds="True">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Border Grid.Row="0" Background="White" Padding="20,12" MouseLeftButtonDown="Header_MouseLeftButtonDown" CornerRadius="16,16,0,0">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" BlurRadius="4" ShadowDepth="1" Opacity="0.02"/>
+                </Border.Effect>
+                <StackPanel Orientation="Horizontal">
+                    <Border Background="#EEF2FF" CornerRadius="6" Padding="6" Margin="0,0,12,0">
+                        <fa:PackIconFontAwesome Kind="MoneyBillWaveSolid" Width="12" Height="12" Foreground="#4F46E5"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="lblTitle" Text="{x:Static res:Strings.payment_title}" FontSize="14" FontWeight="ExtraBold" Foreground="#1E293B"/>
+                        <TextBlock x:Name="lblSubtitle" Text="{x:Static res:Strings.payment_subtitle}" FontSize="10" Foreground="#64748B"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Content -->
+            <StackPanel Grid.Row="1" Margin="20,15">
+                <!-- Amount -->
+                <Border Style="{StaticResource SectionCard}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <fa:PackIconFontAwesome Kind="CoinsSolid" Width="11" Height="11" Foreground="#10B981" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.payment_amount_label}" FontSize="12" FontWeight="ExtraBold" Foreground="#1E293B"/>
+                        </StackPanel>
+                        <Border Style="{StaticResource FieldBorder}" Background="#ECFDF5" BorderBrush="#A7F3D0" Height="36">
+                            <TextBox x:Name="txtAmount" Style="{StaticResource FieldTextBox}"
+                                     FontSize="16" FontWeight="Bold" Foreground="#059669"
+                                     Text="0" PreviewTextInput="NumericOnly_PreviewTextInput" GotFocus="TxtAmount_GotFocus"/>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Notes -->
+                <Border Style="{StaticResource SectionCard}" Margin="0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <fa:PackIconFontAwesome Kind="NoteStickySolid" Width="11" Height="11" Foreground="#F59E0B" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.payment_note}" FontSize="12" FontWeight="ExtraBold" Foreground="#1E293B"/>
+                        </StackPanel>
+                        <Border Style="{StaticResource FieldBorder}" Height="80" Margin="0">
+                            <TextBox x:Name="txtNotes" Style="{StaticResource FieldTextBox}"
+                                     TextWrapping="Wrap" AcceptsReturn="True"
+                                     VerticalContentAlignment="Top" Padding="10"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Footer -->
+            <Border Grid.Row="2" Background="White" Padding="25,12" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" CornerRadius="0,0,16,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                            <TextBlock Text="Esc" FontSize="11" FontWeight="ExtraBold" Foreground="#4F46E5" VerticalAlignment="Center" Margin="0,1,4,0"/>
+                            <TextBlock Text="{x:Static res:Strings.user_dialog_close}" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Click="BtnCancel_Click" Style="{StaticResource CloseButton}" Margin="0,0,12,0" IsCancel="True" IsTabStop="False">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{x:Static res:Strings.dialog_cancel}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <fa:PackIconFontAwesome Kind="CircleXmarkRegular" Width="14" Height="14" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Click="BtnOk_Click" Style="{StaticResource PrimaryButton}" IsDefault="True">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{x:Static res:Strings.dialog_confirm}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <fa:PackIconFontAwesome Kind="CircleCheckRegular" Width="14" Height="14" VerticalAlignment="Center"/>
+                                <Border Background="White" Opacity="0.3" Width="1" Margin="15,4" VerticalAlignment="Stretch"/>
+                                <TextBlock Text="{x:Static res:Strings.payment_enter}" FontSize="9" Opacity="0.8" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

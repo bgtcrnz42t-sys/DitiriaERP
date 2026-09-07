@@ -1,0 +1,1637 @@
+﻿<Page x:Class="Nexus.Views.SettingsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:fa="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.FontAwesome"
+      xmlns:res="clr-namespace:Nexus.Resources"
+      xmlns:local="clr-namespace:Nexus.Views"
+      xmlns:models="clr-namespace:Nexus.Models"
+      xmlns:helpers="clr-namespace:Nexus.Helpers"
+      Title="{x:Static res:Strings.settings_title}" Background="Transparent">
+    
+    <Page.Resources>
+        <SolidColorBrush x:Key="InvBorder" Color="#E2E8F0"/>
+        <SolidColorBrush x:Key="InvTextMain" Color="#0F172A"/>
+        <SolidColorBrush x:Key="InvTextMuted" Color="#64748B"/>
+        <DropShadowEffect x:Key="CardShadow" Color="#000000" Direction="270" ShadowDepth="4" BlurRadius="12" Opacity="0.05"/>
+
+        <!-- Global DataGrid Styles (matching InventoryPage) -->
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#F1F5F9"/>
+            <Setter Property="Foreground" Value="#475569"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="ExtraBold"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="0,0,1,1"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="DataGridCell">
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=Foreground}"/>
+        </Style>
+        <Style TargetType="DataGridRow">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#1E293B"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+
+        <!-- Sidebar Navigation Button Style -->
+        <Style x:Key="SettingsNavButton" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Border" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="12" Margin="4,2">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter Grid.Column="0" VerticalAlignment="Center"/>
+                                <Rectangle x:Name="Indicator" Grid.Column="2" Width="3" Height="12" Fill="#3B82F6" RadiusX="1.5" RadiusY="1.5" Visibility="Collapsed"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="#F0F7FF"/>
+                                <Setter Property="Foreground" Value="#3B82F6"/>
+                                <Setter TargetName="Indicator" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Border" Property="BorderBrush" Value="#3B82F6"/>
+                                <Setter TargetName="Border" Property="BorderThickness" Value="1"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="#F8FAFC"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                                <Setter Property="Foreground" Value="#94A3B8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Standardized Settings Card -->
+        <Style x:Key="SettingsCard" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Padding" Value="18"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="1.5" Opacity="0.06" Color="#1E293B"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Compact Button Styles -->
+        <Style x:Key="CompactButtonBase" TargetType="Button">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Opacity" Value="0.9"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Opacity" Value="0.8"/>
+                                <Setter TargetName="border" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.98" ScaleY="0.98"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Background" Value="#E2E8F0"/>
+                                <Setter Property="Foreground" Value="#94A3B8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CompactPrimaryButton" TargetType="Button" BasedOn="{StaticResource CompactButtonBase}">
+            <Setter Property="Background" Value="#3B82F6"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+
+        <Style x:Key="CompactSuccessButton" TargetType="Button" BasedOn="{StaticResource CompactButtonBase}">
+            <Setter Property="Background" Value="#10B981"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+
+        <Style x:Key="CompactDangerButton" TargetType="Button" BasedOn="{StaticResource CompactButtonBase}">
+            <Setter Property="Background" Value="#EF4444"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+
+        <Style x:Key="CompactOutlineButton" TargetType="Button" BasedOn="{StaticResource CompactButtonBase}">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#475569"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <Style x:Key="SectionHeader" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource InvTextMain}"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+        </Style>
+
+        <Style x:Key="SectionSubHeader" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource InvTextMuted}"/>
+            <Setter Property="Margin" Value="0,0,0,16"/>
+        </Style>
+
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+
+        <Style x:Key="FieldCheckBox" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#1E293B"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="MinHeight" Value="28"/>
+        </Style>
+
+        <Style x:Key="FieldRadioButton" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#1E293B"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="MinHeight" Value="28"/>
+        </Style>
+
+        <Style x:Key="FieldTextBox" TargetType="TextBox">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Background" Value="#F8FAFC"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="border" 
+                                BorderBrush="{TemplateBinding BorderBrush}" 
+                                BorderThickness="{TemplateBinding BorderThickness}" 
+                                Background="{TemplateBinding Background}" 
+                                CornerRadius="7">
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="false" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="border" Property="BorderBrush" Value="#3B82F6"/>
+                                <Setter TargetName="border" Property="Background" Value="White"/>
+                                <Setter TargetName="border" Property="BorderThickness" Value="1.2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FieldPasswordBox" TargetType="PasswordBox">
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="#F8FAFC"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="PasswordBox">
+                        <Border x:Name="border" 
+                                BorderBrush="{TemplateBinding BorderBrush}" 
+                                BorderThickness="{TemplateBinding BorderThickness}" 
+                                Background="{TemplateBinding Background}" 
+                                CornerRadius="7">
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="false" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="border" Property="BorderBrush" Value="#3B82F6"/>
+                                <Setter TargetName="border" Property="Background" Value="White"/>
+                                <Setter TargetName="border" Property="BorderThickness" Value="1.2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="#0F172A"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F1F5F9"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E0E7FF"/>
+                                <Setter Property="Foreground" Value="#2563EB"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FieldComboBox" TargetType="ComboBox">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="28"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Grid.ColumnSpan="2"
+                                    Background="#F6F8FC" CornerRadius="8"
+                                    BorderBrush="#DDE3EC" BorderThickness="1"/>
+
+                            <ToggleButton x:Name="ToggleButton" Grid.Column="0" Grid.ColumnSpan="2"
+                                          FocusVisualStyle="{x:Null}"
+                                          IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          ClickMode="Press">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="28"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Grid.ColumnSpan="2" Background="Transparent"/>
+                                            <Path Grid.Column="1" x:Name="Arrow" Fill="#64748B"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  Data="M0,0 L4,4 L8,0 z"/>
+                                        </Grid>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                                <Setter TargetName="Arrow" Property="Fill" Value="#3B82F6"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+
+                            <ContentPresenter Grid.Column="0" IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                                              Margin="10,0,4,0" VerticalAlignment="Center" HorizontalAlignment="Left" />
+
+                            <Popup x:Name="Popup" Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                                <Grid x:Name="DropDown" SnapsToDevicePixels="True"
+                                      MinWidth="{TemplateBinding ActualWidth}"
+                                      MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <Border x:Name="DropDownBorder" Background="White"
+                                            BorderThickness="1" BorderBrush="#DDE3EC"
+                                            CornerRadius="8" Margin="0,4,0,0">
+                                        <Border.Effect>
+                                            <DropShadowEffect Color="Black" BlurRadius="10" ShadowDepth="4" Opacity="0.15"/>
+                                        </Border.Effect>
+                                        <ScrollViewer Margin="4" SnapsToDevicePixels="True" VerticalScrollBarVisibility="Auto">
+                                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
+                                        </ScrollViewer>
+                                    </Border>
+                                </Grid>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+
+    </Page.Resources>
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="280" MinWidth="180"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,0,0,14">
+            <TextBlock Text="{x:Static res:Strings.settings_title}" FontSize="20" FontWeight="Bold" Foreground="#1E293B"/>
+            <TextBlock Text="{x:Static res:Strings.settings_header_desc}" FontSize="11.5" Foreground="#64748B" Margin="0,1,0,0"/>
+        </StackPanel>
+
+        <!-- Sidebar Navigation -->
+        <Border Grid.Row="1" Grid.Column="0" Background="White" BorderThickness="0" CornerRadius="18" Margin="0,0,16,0" Padding="8" VerticalAlignment="Top">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.06" Color="#1E293B"/>
+            </Border.Effect>
+            <StackPanel>
+                <TextBlock Text="{x:Static res:Strings.settings_nav_heading}" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" Margin="12,8,0,12"/>
+                
+                <ListBox x:Name="lstSettingsNav" BorderThickness="0" Background="Transparent" SelectionChanged="LstSettingsNav_SelectionChanged" SelectedIndex="0">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource SettingsNavButton}"/>
+                    </ListBox.ItemContainerStyle>
+                    
+                    <ListBoxItem>
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="StoreSolid" Width="14" Height="14" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_tab_general}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem x:Name="navUsers" Selected="ListBoxItem_Selected">
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="UsersSolid" Width="14" Height="14" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_tab_users}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="ShieldHalvedSolid" Width="14" Height="14" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_tab_security}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem x:Name="navFinance">
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="MoneyBillWaveSolid" Width="14" Height="14" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_tab_finance}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="ServerSolid" Width="14" Height="14" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_tab_maintenance}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="PrintSolid" Width="14" Height="14" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_tab_print}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="GearSolid" Width="14" Height="14" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_tab_system}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="CircleInfoSolid" Width="14" Height="14" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_tab_about}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem>
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="KeySolid" Width="14" Height="14" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_tab_license}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                </ListBox>
+                
+                <Separator Margin="10,12" Background="#F1F5F9"/>
+                
+                <Border Background="#F8FAFC" CornerRadius="10" Padding="10" Margin="4,0">
+                    <StackPanel>
+                        <TextBlock x:Name="txtVersionSmall" Text="{x:Static res:Strings.settings_version_label}" FontSize="11" FontWeight="Bold" Foreground="#64748B"/>
+                        <TextBlock Text="{x:Static res:Strings.settings_last_update_label}" FontSize="9" Foreground="#94A3B8" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- Content Area -->
+        <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <Grid Margin="0,0,12,0">
+                <!-- 1. General Settings -->
+                <StackPanel x:Name="pnlGeneral" Visibility="Visible">
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.settings_establishment_info}" Style="{StaticResource SectionHeader}"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_establishment_desc}" Style="{StaticResource SectionSubHeader}"/>
+                            
+                            <Grid Margin="0,0,0,24">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="40"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="{x:Static res:Strings.settings_store_name}" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="txtShopName" Style="{StaticResource FieldTextBox}" Margin="0,0,0,14"/>
+                                    
+                                    <TextBlock Text="{x:Static res:Strings.settings_full_address}" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="txtShopAddress" Style="{StaticResource FieldTextBox}" Margin="0,0,0,14"/>
+                                    
+                                    <Grid Margin="0,0,0,14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="16"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{x:Static res:Strings.settings_phone_number}" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="txtShopPhone" Style="{StaticResource FieldTextBox}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="{x:Static res:Strings.settings_contact_email}" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="txtShopEmail" Style="{StaticResource FieldTextBox}"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="{x:Static res:Strings.settings_website_location}" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="txtShopWebsite" Style="{StaticResource FieldTextBox}" Margin="0,0,0,14"/>
+
+                                    <TextBlock Text="{x:Static res:Strings.settings_tax_id}" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="txtShopTaxId" Style="{StaticResource FieldTextBox}"/>
+
+                                    <TextBlock Text="{x:Static res:Strings.settings_ice_field}" Style="{StaticResource FieldLabel}" Margin="0,8,0,0"/>
+                                    <TextBox x:Name="txtShopICE" Style="{StaticResource FieldTextBox}" MaxLength="15"/>
+
+                                    <TextBlock Text="{x:Static res:Strings.settings_rc_field}" Style="{StaticResource FieldLabel}" Margin="0,8,0,0"/>
+                                    <TextBox x:Name="txtShopRC" Style="{StaticResource FieldTextBox}"/>
+
+                                    <TextBlock Text="{x:Static res:Strings.settings_nis_field}" Style="{StaticResource FieldLabel}" Margin="0,8,0,0"/>
+                                    <TextBox x:Name="txtShopNIS" Style="{StaticResource FieldTextBox}"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" Width="120">
+                                    <TextBlock Text="{x:Static res:Strings.settings_official_logo}" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
+                                    <Border Width="120" Height="120" BorderBrush="{StaticResource InvBorder}" BorderThickness="1" CornerRadius="12" Background="#F8FAFC">
+                                        <Grid>
+                                            <Image x:Name="imgLogo" Stretch="Uniform" Margin="10"/>
+                                            <fa:PackIconFontAwesome Kind="ImageRegular" x:Name="icoLogoPlaceholder" Width="30" Height="30" Foreground="#CBD5E1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Button Content="{x:Static res:Strings.settings_change_logo}" Margin="0,10,0,0" Style="{StaticResource CompactOutlineButton}" Width="120" Click="BtnChangeLogo_Click"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="{x:Static res:Strings.settings_invoice_footer_desc}" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="txtFooterText" Style="{StaticResource FieldTextBox}" Height="60" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Margin="0,0,0,16"/>
+
+                            <Button Content="{x:Static res:Strings.settings_save_info_btn}" Style="{StaticResource CompactSuccessButton}" Width="180" HorizontalAlignment="Left" Click="BtnSaveGeneral_Click"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Column Visibility (Admin Only) -->
+                    <Border x:Name="brdColumnVisibility" Style="{StaticResource SettingsCard}" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.settings_columns_visibility_title}" Style="{StaticResource SectionHeader}"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_columns_visibility_desc}" Style="{StaticResource SectionSubHeader}"/>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <CheckBox x:Name="chkColReference" Content="{x:Static res:Strings.stock_col_reference}" Style="{StaticResource FieldCheckBox}" Grid.Row="0" Grid.Column="0" IsChecked="True" Click="ChkRefBarcode_Click"/>
+                                <CheckBox x:Name="chkColCodeBarres" Content="{x:Static res:Strings.stock_barcode}" Style="{StaticResource FieldCheckBox}" Grid.Row="0" Grid.Column="1" IsChecked="True" Click="ChkRefBarcode_Click"/>
+                                <CheckBox x:Name="chkColDesignation" Content="{x:Static res:Strings.stock_col_designation}" Style="{StaticResource FieldCheckBox}" Grid.Row="0" Grid.Column="2" IsChecked="True" IsEnabled="False" ToolTip="{x:Static res:Strings.settings_columns_mandatory_rule}"/>
+
+                                <CheckBox x:Name="chkColMarque" Content="{x:Static res:Strings.stock_col_brand}" Style="{StaticResource FieldCheckBox}" Grid.Row="1" Grid.Column="0" IsChecked="True"/>
+                                <CheckBox x:Name="chkColCategory" Content="{x:Static res:Strings.stock_col_category}" Style="{StaticResource FieldCheckBox}" Grid.Row="1" Grid.Column="1" IsChecked="True"/>
+                                <CheckBox x:Name="chkColPrixAchat" Content="{x:Static res:Strings.stock_col_purchase_price}" Style="{StaticResource FieldCheckBox}" Grid.Row="1" Grid.Column="2" IsChecked="True" IsEnabled="False" ToolTip="{x:Static res:Strings.settings_columns_mandatory_rule}"/>
+
+                                <CheckBox x:Name="chkColPrixGros" Content="{x:Static res:Strings.stock_col_wholesale_price}" Style="{StaticResource FieldCheckBox}" Grid.Row="2" Grid.Column="0" IsChecked="True"/>
+                                <CheckBox x:Name="chkColPrixDetail" Content="{x:Static res:Strings.stock_col_sale_price}" Style="{StaticResource FieldCheckBox}" Grid.Row="2" Grid.Column="1" IsChecked="True"/>
+                                <CheckBox x:Name="chkColStockMin" Content="{x:Static res:Strings.stock_col_min_stock}" Style="{StaticResource FieldCheckBox}" Grid.Row="2" Grid.Column="2" IsChecked="True"/>
+
+                                <CheckBox x:Name="chkColUnit" Content="{x:Static res:Strings.stock_col_unit}" Style="{StaticResource FieldCheckBox}" Grid.Row="3" Grid.Column="0" IsChecked="True"/>
+                                <CheckBox x:Name="chkColQuant" Content="{x:Static res:Strings.stock_col_available_qty}" Style="{StaticResource FieldCheckBox}" Grid.Row="3" Grid.Column="1" IsChecked="True" IsEnabled="False" ToolTip="{x:Static res:Strings.settings_columns_mandatory_rule}"/>
+                                <CheckBox x:Name="chkColTva" Content="{x:Static res:Strings.stock_col_tva}" Style="{StaticResource FieldCheckBox}" Grid.Row="3" Grid.Column="2" IsChecked="True"/>
+
+                                <CheckBox x:Name="chkShowPrice3" Content="{x:Static res:Strings.settings_show_price3_field}" Style="{StaticResource FieldCheckBox}" Grid.Row="4" Grid.Column="0" IsChecked="True"/>
+                                <CheckBox x:Name="chkShowPrice4" Content="{x:Static res:Strings.settings_show_price4_field}" Style="{StaticResource FieldCheckBox}" Grid.Row="4" Grid.Column="1" IsChecked="True"/>
+                                <CheckBox x:Name="chkColExpiry" Content="{x:Static res:Strings.purchase_col_expiry}" Style="{StaticResource FieldCheckBox}" Grid.Row="4" Grid.Column="2" IsChecked="True" Click="ChkColExpiry_Click" ToolTip="{x:Static res:Strings.settings_columns_expiry_rule}"/>
+
+                                <CheckBox x:Name="chkExpiryAlerts" Content="{x:Static res:Strings.settings_expiry_alerts_field}" Style="{StaticResource FieldCheckBox}" Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="3" IsChecked="True" Click="ChkExpiryAlerts_Click"/>
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                <Button Content="{x:Static res:Strings.settings_columns_save_btn}" Style="{StaticResource CompactPrimaryButton}" Click="BtnSaveColumnVisibility_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 2. User Management -->
+                <StackPanel x:Name="pnlUsers" Visibility="Collapsed">
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="{x:Static res:Strings.settings_user_management}" Style="{StaticResource SectionHeader}"/>
+                                    <TextBlock Text="{x:Static res:Strings.settings_user_management_desc}" Style="{StaticResource SectionSubHeader}" Margin="0"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="{x:Static res:Strings.settings_new_account_btn}" Style="{StaticResource CompactSuccessButton}" Click="BtnAddUser_Click"/>
+                            </Grid>
+
+                            <DataGrid x:Name="dgvUsers" AutoGenerateColumns="False"
+                                      HeadersVisibility="Column" GridLinesVisibility="All"
+                                      HorizontalGridLinesBrush="#E2E8F0" VerticalGridLinesBrush="#E2E8F0"
+                                      BorderThickness="0" AlternationCount="2" SelectionMode="Single"
+                                      RowHeight="30" ColumnHeaderHeight="32"
+                                      CanUserSortColumns="True"
+                                      VirtualizingPanel.VirtualizationMode="Recycling"
+                                      ScrollViewer.CanContentScroll="True"
+                                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                      ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                      FontWeight="SemiBold" VerticalContentAlignment="Center"
+                                      helpers:DataGridHelper.ShowRowNumbers="True">
+                                <DataGrid.Resources>
+                                    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#DBEAFE"/>
+                                </DataGrid.Resources>
+                                <DataGrid.RowStyle>
+                                    <Style TargetType="DataGridRow">
+                                        <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                        <Setter Property="Height" Value="30"/>
+                                        <Setter Property="Background" Value="White"/>
+                                        <Setter Property="Foreground" Value="#1E293B"/>
+                                        <Setter Property="BorderThickness" Value="0"/>
+                                        <Style.Triggers>
+                                            <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                                                <Setter Property="Background" Value="#F1F3F6"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DataGrid.RowStyle>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="#" Width="35" FontSize="10" FontWeight="SemiBold"
+                                                        Binding="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=Header}">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                                <Setter Property="HorizontalAlignment" Value="Center"/>
+                                                <Setter Property="Padding" Value="4,0"/>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="{x:Static res:Strings.settings_col_id}" Binding="{Binding Id}" Width="50"/>
+                                    <DataGridTextColumn Header="{x:Static res:Strings.settings_col_full_name}" Binding="{Binding FullName}" Width="180"/>
+                                    <DataGridTextColumn Header="{x:Static res:Strings.settings_col_username}" Binding="{Binding Username}" Width="130"/>
+                                    <DataGridTextColumn Header="{x:Static res:Strings.settings_col_role}" Binding="{Binding Role}" Width="100"/>
+                                    <DataGridTemplateColumn Header="{x:Static res:Strings.settings_col_actions}" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Content="{x:Static res:Strings.settings_edit_btn}" Margin="0,0,10,0" Click="BtnEditUser_Click" Foreground="#3B82F6" Background="Transparent" BorderThickness="0" Cursor="Hand" FontWeight="SemiBold" FontSize="11.5"/>
+                                                    <Button Content="{x:Static res:Strings.settings_password_btn}" Margin="0,0,10,0" Click="BtnChangeUserPass_Click" Foreground="#F59E0B" Background="Transparent" BorderThickness="0" Cursor="Hand" FontWeight="SemiBold" FontSize="11.5"/>
+                                                    <Button Content="{x:Static res:Strings.settings_delete_btn}" Click="BtnDeleteUser_Click" Foreground="#EF4444" Background="Transparent" BorderThickness="0" Cursor="Hand" FontWeight="SemiBold" FontSize="11.5"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock x:Name="txtEmptyUsers" Text="{x:Static res:Strings.settings_empty_desc}" 
+                                       FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Center" 
+                                       Visibility="Collapsed" Margin="0,20,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 3. Security -->
+                <StackPanel x:Name="pnlSecurity" Visibility="Collapsed">
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.settings_account_security_title}" Style="{StaticResource SectionHeader}"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_account_security_desc}" Style="{StaticResource SectionSubHeader}"/>
+                            
+                            <StackPanel Width="320" HorizontalAlignment="Left">
+                                <TextBlock Text="{x:Static res:Strings.settings_current_password}" Style="{StaticResource FieldLabel}"/>
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="7" Height="34" Margin="0,0,0,12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="36"/>
+                                        </Grid.ColumnDefinitions>
+                                        <PasswordBox x:Name="txtCurrentPass" Grid.Column="0" BorderThickness="0" Background="Transparent" Padding="10,0" FontSize="12.5" VerticalContentAlignment="Center"/>
+                                        <TextBox x:Name="txtCurrentPassVisible" Grid.Column="0" BorderThickness="0" Background="Transparent" Padding="10,0" FontSize="12.5" VerticalContentAlignment="Center" Visibility="Collapsed"/>
+                                        <Button x:Name="btnToggleCurrentPass" Grid.Column="1" Width="36" Background="Transparent" BorderThickness="0" Cursor="Hand" VerticalAlignment="Center" Click="BtnToggleCurrentPass_Click" ToolTip="{x:Static res:Strings.login_toggle_password}">
+                                            <fa:PackIconFontAwesome x:Name="iconEyeCurrent" Kind="EyeSolid" Foreground="#94A3B8" Width="13"/>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+
+                                <TextBlock Text="{x:Static res:Strings.settings_new_password}" Style="{StaticResource FieldLabel}"/>
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="7" Height="34" Margin="0,0,0,12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="36"/>
+                                        </Grid.ColumnDefinitions>
+                                        <PasswordBox x:Name="txtNewPass" Grid.Column="0" BorderThickness="0" Background="Transparent" Padding="10,0" FontSize="12.5" VerticalContentAlignment="Center"/>
+                                        <TextBox x:Name="txtNewPassVisible" Grid.Column="0" BorderThickness="0" Background="Transparent" Padding="10,0" FontSize="12.5" VerticalContentAlignment="Center" Visibility="Collapsed"/>
+                                        <Button x:Name="btnToggleNewPass" Grid.Column="1" Width="36" Background="Transparent" BorderThickness="0" Cursor="Hand" VerticalAlignment="Center" Click="BtnToggleNewPass_Click" ToolTip="{x:Static res:Strings.login_toggle_password}">
+                                            <fa:PackIconFontAwesome x:Name="iconEyeNew" Kind="EyeSolid" Foreground="#94A3B8" Width="13"/>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+
+                                <TextBlock Text="{x:Static res:Strings.settings_confirm_password}" Style="{StaticResource FieldLabel}"/>
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="7" Height="34" Margin="0,0,0,18">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="36"/>
+                                        </Grid.ColumnDefinitions>
+                                        <PasswordBox x:Name="txtConfirmPass" Grid.Column="0" BorderThickness="0" Background="Transparent" Padding="10,0" FontSize="12.5" VerticalContentAlignment="Center"/>
+                                        <TextBox x:Name="txtConfirmPassVisible" Grid.Column="0" BorderThickness="0" Background="Transparent" Padding="10,0" FontSize="12.5" VerticalContentAlignment="Center" Visibility="Collapsed"/>
+                                        <Button x:Name="btnToggleConfirmPass" Grid.Column="1" Width="36" Background="Transparent" BorderThickness="0" Cursor="Hand" VerticalAlignment="Center" Click="BtnToggleConfirmPass_Click" ToolTip="{x:Static res:Strings.login_toggle_password}">
+                                            <fa:PackIconFontAwesome x:Name="iconEyeConfirm" Kind="EyeSolid" Foreground="#94A3B8" Width="13"/>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+
+                                <Button Content="{x:Static res:Strings.settings_update_password_btn}" Style="{StaticResource CompactPrimaryButton}" Click="BtnChangePass_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.settings_recent_activity_title}" Style="{StaticResource SectionHeader}"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_recent_activity_desc}" Style="{StaticResource SectionSubHeader}"/>
+                            <DataGrid x:Name="dgvLogs" AutoGenerateColumns="False" Height="250"
+                                      GridLinesVisibility="All" HorizontalGridLinesBrush="#E2E8F0" VerticalGridLinesBrush="#E2E8F0"
+                                      BorderThickness="0" AlternationCount="2" IsReadOnly="True"
+                                      RowHeight="30" ColumnHeaderHeight="32"
+                                      CanUserSortColumns="True"
+                                      VirtualizingPanel.VirtualizationMode="Recycling"
+                                      ScrollViewer.CanContentScroll="True"
+                                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                      ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                      FontWeight="SemiBold" VerticalContentAlignment="Center"
+                                      helpers:DataGridHelper.ShowRowNumbers="True">
+                                <DataGrid.Resources>
+                                    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#DBEAFE"/>
+                                </DataGrid.Resources>
+                                <DataGrid.RowStyle>
+                                    <Style TargetType="DataGridRow">
+                                        <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                        <Setter Property="Height" Value="30"/>
+                                        <Setter Property="Background" Value="White"/>
+                                        <Setter Property="Foreground" Value="#1E293B"/>
+                                        <Setter Property="BorderThickness" Value="0"/>
+                                        <Style.Triggers>
+                                            <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                                                <Setter Property="Background" Value="#F1F3F6"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DataGrid.RowStyle>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="#" Width="35" FontSize="10" FontWeight="SemiBold"
+                                                        Binding="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=Header}">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                                <Setter Property="HorizontalAlignment" Value="Center"/>
+                                                <Setter Property="Padding" Value="4,0"/>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="{x:Static res:Strings.settings_col_date_time}" Binding="{Binding LogDate, StringFormat={}{0:dd/MM HH:mm}}" Width="120"/>
+                                    <DataGridTextColumn Header="{x:Static res:Strings.settings_col_action}" Binding="{Binding Action}" Width="160">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                                <Setter Property="FontSize" Value="11.5"/>
+                                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="{x:Static res:Strings.settings_col_event_details}" Binding="{Binding Details}" Width="*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock x:Name="txtEmptyLogs" Text="{x:Static res:Strings.settings_empty_desc}" 
+                                       FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Center" 
+                                       Visibility="Collapsed" Margin="0,20,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 4. Finance -->
+                <StackPanel x:Name="pnlFinance" Visibility="Collapsed">
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.settings_tab_finance}" Style="{StaticResource SectionHeader}"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_finance_desc}" Style="{StaticResource SectionSubHeader}"/>
+
+                            <Grid x:Name="creditSettingsSection" Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="24"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" x:Name="customerCreditSection">
+                                    <TextBlock Text="{x:Static res:Strings.settings_customer_credit_ceiling}" Style="{StaticResource FieldLabel}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="txtCustomerCreditCeiling" Style="{StaticResource FieldTextBox}"/>
+                                        <CheckBox x:Name="chkCustomerCreditAlert" Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="{x:Static res:Strings.settings_enable_alert}"/>
+                                    </Grid>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{x:Static res:Strings.settings_supplier_credit_ceiling}" Style="{StaticResource FieldLabel}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="txtSupplierCreditCeiling" Style="{StaticResource FieldTextBox}"/>
+                                        <CheckBox x:Name="chkSupplierCreditAlert" Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="{x:Static res:Strings.settings_enable_alert}"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Grid>
+
+                            <Separator Margin="0,8,0,16" Background="#F1F5F9"/>
+
+                            <!-- Manual Profit Apply -->
+                            <Grid x:Name="pnlProfitCalc" Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static res:Strings.settings_manual_profit_calc}" Style="{StaticResource SectionHeader}" FontSize="14"/>
+                                    <TextBlock Text="{x:Static res:Strings.settings_profit_calc_desc}" Style="{StaticResource SectionSubHeader}" Margin="0,0,0,12"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                        <StackPanel x:Name="wholesaleMarginSection" Margin="0,0,15,0">
+                                            <TextBlock Text="{x:Static res:Strings.settings_wholesale_margin}" FontSize="11" Foreground="Gray"/>
+                                            <TextBox x:Name="txtGrosMargin" Width="60" Text="10" Margin="0,5,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,15,0">
+                                            <TextBlock Text="{x:Static res:Strings.settings_retail_margin}" FontSize="11" Foreground="Gray"/>
+                                            <TextBox x:Name="txtDetailMargin" Width="60" Text="20" Margin="0,5,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,15,0">
+                                            <TextBlock Text="{x:Static res:Strings.settings_price3_margin}" FontSize="11" Foreground="Gray"/>
+                                            <TextBox x:Name="txtPrice3Margin" Width="60" Text="30" Margin="0,5,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="{x:Static res:Strings.settings_price4_margin}" FontSize="11" Foreground="Gray"/>
+                                            <TextBox x:Name="txtPrice4Margin" Width="60" Text="40" Margin="0,5,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Button Grid.Column="1" x:Name="btnApplyAutoProfit" Content="{x:Static res:Strings.settings_apply_btn}"
+                                        Style="{StaticResource CompactOutlineButton}" Click="BtnApplyAutoProfit_Click"
+                                        VerticalAlignment="Bottom" Width="100" Height="35"/>
+                            </Grid>
+
+                            <Separator Margin="0,8,0,16" Background="#F1F5F9"/>
+
+                            <Button Content="{x:Static res:Strings.settings_save_finance_btn}" Style="{StaticResource CompactSuccessButton}" Width="200" HorizontalAlignment="Left" Click="BtnSaveFinance_Click"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 5. Maintenance -->
+                <StackPanel x:Name="pnlMaintenance" Visibility="Collapsed">
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.settings_db_maintenance_title}" Style="{StaticResource SectionHeader}"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_db_maintenance_desc}" Style="{StaticResource SectionSubHeader}"/>
+
+                            <UniformGrid Columns="2" Margin="0,0,0,16">
+                                <Border Background="#F0F9FF" BorderThickness="0" CornerRadius="12" Padding="14" Margin="0,0,8,0">
+                                    <StackPanel>
+                                        <Border Background="#EBF5FF" Width="36" Height="34" CornerRadius="10" Margin="0,0,0,12" HorizontalAlignment="Left">
+                                        <fa:PackIconFontAwesome Kind="DownloadSolid" Width="14" Height="14" Foreground="#3B82F6" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Text="{x:Static res:Strings.settings_backup_title}" FontSize="13" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,4"/>
+                                        <TextBlock Text="{x:Static res:Strings.settings_create_backup_desc}" TextWrapping="Wrap" Foreground="#1E40AF" Margin="0,0,0,12" FontSize="10" Height="28"/>
+                                        <Button x:Name="btnBackup" Content="{x:Static res:Strings.settings_backup_btn}" Style="{StaticResource CompactPrimaryButton}" Click="BtnBackup_Click"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="#F0FDF4" BorderThickness="0" CornerRadius="12" Padding="14" Margin="8,0,0,0">
+                                    <StackPanel>
+                                        <Border Background="#DCFCE7" Width="36" Height="34" CornerRadius="10" Margin="0,0,0,12" HorizontalAlignment="Left">
+                                        <fa:PackIconFontAwesome Kind="UploadSolid" Width="14" Height="14" Foreground="#16A34A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Text="{x:Static res:Strings.settings_restore_title}" FontSize="13" FontWeight="Bold" Foreground="#166534" Margin="0,0,0,4"/>
+                                        <TextBlock Text="{x:Static res:Strings.settings_restore_desc}" TextWrapping="Wrap" Foreground="#14532D" Margin="0,0,0,12" FontSize="10" Height="28"/>
+                                        <Button x:Name="btnRestore" Content="{x:Static res:Strings.settings_restore_btn}" Style="{StaticResource CompactSuccessButton}" Click="BtnRestore_Click"/>
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+
+                            <Border Background="#F8FAFC" CornerRadius="12" Padding="16" BorderThickness="0">
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static res:Strings.settings_auto_backup_title}" FontWeight="Bold" FontSize="13" Margin="0,0,0,12" Foreground="#1E293B"/>
+                                    <CheckBox x:Name="chkAutoBackup" Content="{x:Static res:Strings.settings_auto_backup_label}" FontWeight="Medium" Margin="0,0,0,14" FontSize="12.5"/>
+                                    
+                                    <TextBlock Text="{x:Static res:Strings.settings_backup_destination}" Style="{StaticResource FieldLabel}"/>
+                                    <Grid Margin="0,0,0,18">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="txtBackupPath" Style="{StaticResource FieldTextBox}" IsReadOnly="True" Background="#F1F5F9" FontSize="11.5"/>
+                                        <Button Grid.Column="2" Width="36" Style="{StaticResource CompactOutlineButton}" Padding="0" Click="BtnBrowseBackupPath_Click">
+                                            <fa:PackIconFontAwesome Kind="FolderOpenRegular" Width="14" Height="14" Foreground="#64748B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Button>
+                                    </Grid>
+                                    
+                                    <Button Content="{x:Static res:Strings.settings_save_maintenance_btn}" Style="{StaticResource CompactSuccessButton}" Width="200" HorizontalAlignment="Left" Click="BtnSaveMaintenance_Click"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 6. Print Settings -->
+                <StackPanel x:Name="pnlPrint" Visibility="Collapsed">
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.settings_print_title}" Style="{StaticResource SectionHeader}"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_print_desc}" Style="{StaticResource SectionSubHeader}"/>
+
+                            <!-- Default Printer -->
+                            <StackPanel Margin="0,0,0,16">
+                                <TextBlock Text="{x:Static res:Strings.settings_default_printer}" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="cmbPrinters" Style="{StaticResource FieldComboBox}" MinWidth="120" MaxWidth="350" HorizontalAlignment="Left"/>
+                                <Button Content="{x:Static res:Strings.settings_refresh_btn}" Style="{StaticResource CompactOutlineButton}" Width="90" Height="26" FontSize="10" Margin="0,6,0,0" HorizontalAlignment="Left" Click="BtnRefreshPrinters_Click"/>
+                            </StackPanel>
+
+                            <!-- Copies -->
+                            <StackPanel Margin="0,0,0,16" Width="120" HorizontalAlignment="Left">
+                                <TextBlock Text="{x:Static res:Strings.settings_copy_count}" Style="{StaticResource FieldLabel}"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0" Width="30" Height="30" FontSize="14" FontWeight="Bold" Background="#F1F5F9" BorderThickness="1" BorderBrush="#E2E8F0" Cursor="Hand" Click="BtnPrintMinusCopy_Click">
+                                        <TextBlock Text="−" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" Foreground="#475569"/>
+                                    </Button>
+                                    <TextBox x:Name="txtPrintCopies" Text="1" Grid.Column="1" Style="{StaticResource FieldTextBox}" TextAlignment="Center" Margin="4,0" Height="30"/>
+                                    <Button Grid.Column="2" Width="30" Height="30" FontSize="14" FontWeight="Bold" Background="#F1F5F9" BorderThickness="1" BorderBrush="#E2E8F0" Cursor="Hand" Click="BtnPrintPlusCopy_Click">
+                                        <TextBlock Text="+" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" Foreground="#475569"/>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Color -->
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="200"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="200"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{x:Static res:Strings.settings_color_opt}" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox x:Name="cmbPrintColor" Style="{StaticResource FieldComboBox}" SelectedIndex="0">
+                                        <ComboBoxItem Content="{x:Static res:Strings.settings_color_opt}"/>
+                                        <ComboBoxItem Content="{x:Static res:Strings.settings_black_white}"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Skip Dialog -->
+                            <CheckBox x:Name="chkPrintSkipDialog" Content="{x:Static res:Strings.settings_skip_print_dialog}" FontWeight="Medium" FontSize="12.5">
+                                <CheckBox.Style>
+                                    <Style TargetType="CheckBox">
+                                        <Setter Property="Foreground" Value="#1E293B"/>
+                                    </Style>
+                                </CheckBox.Style>
+                            </CheckBox>
+                            <CheckBox x:Name="chkPrintDisableLogo" Content="{x:Static res:Strings.settings_disable_logo}" FontWeight="Medium" FontSize="12.5" Margin="0,10,0,0">
+                                <CheckBox.Style>
+                                    <Style TargetType="CheckBox">
+                                        <Setter Property="Foreground" Value="#1E293B"/>
+                                    </Style>
+                                </CheckBox.Style>
+                            </CheckBox>
+
+                            <!-- Ticket Paper Width -->
+                            <StackPanel Margin="0,14,0,0" Width="250" HorizontalAlignment="Left">
+                                <TextBlock Text="{x:Static res:Strings.settings_ticket_paper_width}" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="cmbTicketWidth" Style="{StaticResource FieldComboBox}" SelectedIndex="0">
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_ticket_width_auto}"/>
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_ticket_width_58}"/>
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_ticket_width_76}"/>
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_ticket_width_80}"/>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <!-- QR Code Size -->
+                            <StackPanel Margin="0,14,0,0" Width="250" HorizontalAlignment="Left">
+                                <TextBlock Text="{x:Static res:Strings.settings_qr_size}" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="cmbQrSize" Style="{StaticResource FieldComboBox}" SelectedIndex="0">
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_ticket_width_auto}"/>
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_qr_small}"/>
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_qr_medium}"/>
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_qr_large}"/>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <!-- Barcode Label Size -->
+                            <StackPanel Margin="0,14,0,0" Width="250" HorizontalAlignment="Left">
+                                <TextBlock Text="Barcode Label Size" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" FontSize="12"/>
+                                <ComboBox x:Name="cmbBarcodeSize" Style="{StaticResource FieldComboBox}" SelectedIndex="0">
+                                    <ComboBoxItem Content="Auto"/>
+                                    <ComboBoxItem Content="100 x 60 mm"/>
+                                    <ComboBoxItem Content="75 x 50 mm"/>
+                                    <ComboBoxItem Content="50 x 30 mm"/>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <!-- Invoice Language -->
+                            <StackPanel Margin="0,14,0,0" Width="250" HorizontalAlignment="Left">
+                                <TextBlock Text="{x:Static res:Strings.settings_invoice_language}" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="cmbInvoiceLang" Style="{StaticResource FieldComboBox}" SelectedIndex="0">
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_inv_lang_auto}"/>
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_inv_lang_ar}"/>
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_inv_lang_fr}"/>
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_inv_lang_en}"/>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <!-- Default Print Type (Invoice / Thermal Ticket) -->
+                            <StackPanel Margin="0,14,0,0" Width="320" HorizontalAlignment="Left">
+                                <TextBlock Text="{x:Static res:Strings.settings_print_type_label}" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="cmbPrintType" Style="{StaticResource FieldComboBox}" SelectedIndex="0" MinWidth="170" HorizontalAlignment="Left">
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_print_type_invoice}"/>
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_print_type_ticket}"/>
+                                </ComboBox>
+                                <TextBlock Text="{x:Static res:Strings.settings_print_type_hint}" FontSize="10.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            </StackPanel>
+
+                            <TextBlock Text="{x:Static res:Strings.settings_tax_info_header}" FontWeight="ExtraBold" FontSize="13" Foreground="#1E293B" Margin="0,14,0,8"/>
+                            <Border Background="#F8FAFC" CornerRadius="10" Padding="12" BorderBrush="#E2E8F0" BorderThickness="1">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="120"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+
+                                    <!-- Header -->
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="" FontWeight="Bold" FontSize="11" Foreground="#64748B"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="NIF" FontWeight="Bold" FontSize="11" Foreground="#64748B" HorizontalAlignment="Center"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="2" Text="ICE" FontWeight="Bold" FontSize="11" Foreground="#64748B" HorizontalAlignment="Center"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="3" Text="RC" FontWeight="Bold" FontSize="11" Foreground="#64748B" HorizontalAlignment="Center"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="4" Text="NIS" FontWeight="Bold" FontSize="11" Foreground="#64748B" HorizontalAlignment="Center"/>
+
+                                    <!-- Separator -->
+                                    <Rectangle Grid.Row="0" Grid.ColumnSpan="5" Height="1" Fill="#E2E8F0" Margin="0,22,0,4"/>
+
+                                    <!-- Shop Row -->
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{x:Static res:Strings.settings_establishment_row}" FontWeight="SemiBold" FontSize="11" Foreground="#1E293B" VerticalAlignment="Center"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="1" x:Name="chkShopNIF" HorizontalAlignment="Center" IsChecked="True"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="2" x:Name="chkShopICE" HorizontalAlignment="Center" IsChecked="True"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="3" x:Name="chkShopRC" HorizontalAlignment="Center" IsChecked="True"/>
+                                    <CheckBox Grid.Row="1" Grid.Column="4" x:Name="chkShopNIS" HorizontalAlignment="Center" IsChecked="True"/>
+
+                                    <!-- Client Row -->
+                                    <Grid Grid.Row="2" x:Name="clientPrintSection" Grid.ColumnSpan="5" Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{x:Static res:Strings.settings_client_label}" FontWeight="SemiBold" FontSize="11" Foreground="#1E293B" VerticalAlignment="Center"/>
+                                        <CheckBox Grid.Column="1" x:Name="chkClientNIF" HorizontalAlignment="Center" IsChecked="True"/>
+                                        <CheckBox Grid.Column="2" x:Name="chkClientICE" HorizontalAlignment="Center" IsChecked="True"/>
+                                        <CheckBox Grid.Column="3" x:Name="chkClientRC" HorizontalAlignment="Center" IsChecked="True"/>
+                                        <CheckBox Grid.Column="4" x:Name="chkClientNIS" HorizontalAlignment="Center" IsChecked="True"/>
+                                    </Grid>
+
+                                    <!-- Supplier Row -->
+                                    <Grid Grid.Row="3" x:Name="supplierPrintSection" Grid.ColumnSpan="5" Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{x:Static res:Strings.settings_supplier_label}" FontWeight="SemiBold" FontSize="11" Foreground="#1E293B" VerticalAlignment="Center"/>
+                                        <CheckBox Grid.Column="1" x:Name="chkSuppNIF" HorizontalAlignment="Center" IsChecked="True"/>
+                                        <CheckBox Grid.Column="2" x:Name="chkSuppICE" HorizontalAlignment="Center" IsChecked="True"/>
+                                        <CheckBox Grid.Column="3" x:Name="chkSuppRC" HorizontalAlignment="Center" IsChecked="True"/>
+                                        <CheckBox Grid.Column="4" x:Name="chkSuppNIS" HorizontalAlignment="Center" IsChecked="True"/>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+
+                            <StackPanel x:Name="dialogTaxSection">
+                                <TextBlock Text="{x:Static res:Strings.settings_show_tax_fields}" FontWeight="ExtraBold" FontSize="13" Foreground="#1E293B" Margin="0,14,0,8"/>
+                                <Border Background="#F8FAFC" CornerRadius="10" Padding="12" BorderBrush="#E2E8F0" BorderThickness="1">
+                                    <StackPanel>
+                                        <CheckBox x:Name="chkClientDialogTax" Content="{x:Static res:Strings.settings_client_tax_fields}" FontWeight="SemiBold" FontSize="11.5" Foreground="#1E293B" IsChecked="True"/>
+                                        <CheckBox x:Name="chkSuppDialogTax" Content="{x:Static res:Strings.settings_supplier_tax_fields}" FontWeight="SemiBold" FontSize="11.5" Foreground="#1E293B" IsChecked="True" Margin="0,8,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- TVA columns on printed sale documents (separate for operations vs invoices) -->
+                            <StackPanel Margin="0,14,0,0">
+                                <TextBlock Text="{x:Static res:Strings.settings_print_tva_title}" FontWeight="ExtraBold" FontSize="13" Foreground="#1E293B" Margin="0,0,0,8"/>
+                                <Border Background="#F8FAFC" CornerRadius="10" Padding="12" BorderBrush="#E2E8F0" BorderThickness="1" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <TextBlock Text="{x:Static res:Strings.settings_print_tva_desc}" FontSize="10.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="16"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Background="#FFFFFF" CornerRadius="8" Padding="10" BorderBrush="#E2E8F0" BorderThickness="1">
+                                                <StackPanel>
+                                                    <TextBlock Text="{x:Static res:Strings.settings_print_tva_ops_label}" FontWeight="ExtraBold" FontSize="11.5" Foreground="#1E293B" Margin="0,0,0,6"/>
+                                                    <CheckBox x:Name="chkOpsShowPriceHt" Content="{x:Static res:Strings.settings_print_tva_col_price_ht}" FontWeight="Medium" FontSize="10.5" Foreground="#1E293B"/>
+                                                    <CheckBox x:Name="chkOpsShowTvaRate" Content="{x:Static res:Strings.settings_print_tva_col_rate}" FontWeight="Medium" FontSize="10.5" Foreground="#1E293B" Margin="0,8,0,0"/>
+                                                    <CheckBox x:Name="chkOpsTotalTtc" Content="{x:Static res:Strings.settings_print_tva_total_ttc}" FontWeight="Medium" FontSize="10.5" Foreground="#1E293B" Margin="0,8,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Grid.Column="2" Background="#FFFFFF" CornerRadius="8" Padding="10" BorderBrush="#E2E8F0" BorderThickness="1">
+                                                <StackPanel>
+                                                    <TextBlock Text="{x:Static res:Strings.settings_print_tva_inv_label}" FontWeight="ExtraBold" FontSize="11.5" Foreground="#1E293B" Margin="0,0,0,6"/>
+                                                    <CheckBox x:Name="chkInvShowPriceHt" Content="{x:Static res:Strings.settings_print_tva_col_price_ht}" FontWeight="Medium" FontSize="10.5" Foreground="#1E293B"/>
+                                                    <CheckBox x:Name="chkInvShowTvaRate" Content="{x:Static res:Strings.settings_print_tva_col_rate}" FontWeight="Medium" FontSize="10.5" Foreground="#1E293B" Margin="0,8,0,0"/>
+                                                    <CheckBox x:Name="chkInvTotalTtc" Content="{x:Static res:Strings.settings_print_tva_total_ttc}" FontWeight="Medium" FontSize="10.5" Foreground="#1E293B" Margin="0,8,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <Button Content="{x:Static res:Strings.settings_save_print_btn}" Style="{StaticResource CompactSuccessButton}" Width="260" HorizontalAlignment="Left" Click="BtnSavePrint_Click"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Stock Print Columns (Admin Only) -->
+                    <Border x:Name="brdPrintColumns" Style="{StaticResource SettingsCard}" Visibility="Collapsed" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.settings_print_columns_title}" Style="{StaticResource SectionHeader}"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_print_columns_desc}" Style="{StaticResource SectionSubHeader}"/>
+
+                            <Border Background="#F8FAFC" CornerRadius="10" Padding="12" BorderBrush="#E2E8F0" BorderThickness="1">
+                                <StackPanel>
+                                    <!-- Identifier: Reference or Barcode (one always on) -->
+                                    <TextBlock Text="{x:Static res:Strings.settings_print_columns_identifier}" FontWeight="ExtraBold" FontSize="12" Foreground="#1E293B" Margin="0,0,0,6"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <RadioButton x:Name="rbPrintReference" GroupName="PrintIdentifier" Content="{x:Static res:Strings.stock_col_reference}" Style="{StaticResource FieldRadioButton}" Grid.Column="0" IsChecked="True"/>
+                                        <RadioButton x:Name="rbPrintBarcode" GroupName="PrintIdentifier" Content="{x:Static res:Strings.stock_barcode}" Style="{StaticResource FieldRadioButton}" Grid.Column="1" IsChecked="False"/>
+                                    </Grid>
+
+                                    <!-- Locked columns: Designation always printed -->
+                                    <CheckBox x:Name="chkPrintDesignation" Content="{x:Static res:Strings.stock_col_designation}" Style="{StaticResource FieldCheckBox}" IsChecked="True" IsEnabled="False" Margin="0,8,0,0"/>
+                                    <TextBlock Text="{x:Static res:Strings.settings_print_columns_designation_note}" FontSize="10.5" Foreground="#94A3B8" Margin="24,2,0,0"/>
+
+                                    <!-- Toggleable columns -->
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox x:Name="chkPrintMarque" Content="{x:Static res:Strings.stock_col_brand}" Style="{StaticResource FieldCheckBox}" Grid.Column="0" IsChecked="True"/>
+                                        <CheckBox x:Name="chkPrintCategory" Content="{x:Static res:Strings.stock_col_category}" Style="{StaticResource FieldCheckBox}" Grid.Column="1" IsChecked="False"/>
+                                        <CheckBox x:Name="chkPrintUnit" Content="{x:Static res:Strings.stock_col_unit}" Style="{StaticResource FieldCheckBox}" Grid.Column="2" IsChecked="False"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 7. System Settings -->
+                <StackPanel x:Name="pnlSystem" Visibility="Collapsed">
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.settings_system_title}" Style="{StaticResource SectionHeader}"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_system_desc}" Style="{StaticResource SectionSubHeader}"/>
+
+                            <!-- Language -->
+                            <StackPanel Margin="0,0,0,20">
+                                <TextBlock Text="{x:Static res:Strings.settings_interface_language}" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="cmbLanguage" Width="200" Style="{StaticResource FieldComboBox}" HorizontalAlignment="Left" SelectionChanged="CmbLanguage_SelectionChanged">
+                                    <ComboBoxItem Content="English"/>
+                                    <ComboBoxItem Content="Français"/>
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_language_arabic}"/>
+                                </ComboBox>
+                                <TextBlock Text="{x:Static res:Strings.settings_restart_lang_note}" FontSize="9.5" Foreground="{StaticResource InvTextMuted}" Margin="4,4,0,0"/>
+                            </StackPanel>
+
+                            <!-- Gemini AI Integration -->
+                            <Border x:Name="brdGeminiSettings" Style="{StaticResource SettingsCard}" Padding="16" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <Border Background="#F0FDF4" Width="32" Height="32" CornerRadius="8" Margin="0,0,12,0">
+                                            <fa:PackIconFontAwesome Kind="WandMagicSparklesSolid" Width="14" Height="14" Foreground="#16A34A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{x:Static res:Strings.settings_gemini_title}" FontSize="13" FontWeight="Bold" Foreground="#166534"/>
+                                            <TextBlock Text="{x:Static res:Strings.settings_gemini_desc}" FontSize="10" Foreground="#4ADE80" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{x:Static res:Strings.settings_gemini_api_key_label}" Style="{StaticResource FieldLabel}"/>
+                                            <Grid>
+                                                <TextBox x:Name="txtGeminiApiKey" Style="{StaticResource FieldTextBox}" TextWrapping="NoWrap" FontSize="11" FontFamily="Consolas" Padding="12,0,36,0"/>
+                                                <Button x:Name="btnToggleGeminiKey" Width="28" Height="28" Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalAlignment="Right" Click="BtnToggleGeminiKey_Click" ToolTip="{x:Static res:Strings.settings_toggle_key_visibility}">
+                                                    <fa:PackIconFontAwesome x:Name="icoToggleGeminiKey" Kind="EyeSolid" Width="14" Height="14" Foreground="#94A3B8"/>
+                                                </Button>
+                                            </Grid>
+                                            <TextBlock Text="{x:Static res:Strings.settings_get_key_free}" FontSize="9.5" Foreground="{StaticResource InvTextMuted}" Margin="4,2,0,0"/>
+                                            <Button Content="ai.google.dev" Style="{StaticResource CompactOutlineButton}" Height="22" FontSize="9" Padding="8,0" Margin="4,2,0,0" Click="BtnGetGeminiKey_Click" HorizontalAlignment="Left" BorderBrush="#BFDBFE" Foreground="#2563EB" Background="#EFF6FF"/>
+
+                                            <TextBlock Text="{x:Static res:Strings.settings_detected_model}" Style="{StaticResource FieldLabel}" Margin="0,8,0,0"/>
+                                            <TextBox x:Name="txtGeminiModel" Style="{StaticResource FieldTextBox}" FontSize="11" FontFamily="Consolas" Text="—"/>
+                                        </StackPanel>
+                                        <Button x:Name="btnTestGemini" Grid.Column="1" Content="{x:Static res:Strings.settings_test_btn}" Style="{StaticResource CompactOutlineButton}" Margin="8,20,0,0" Height="28" Click="BtnTestGemini_Click"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Phone Connection -->
+                            <Border x:Name="borderMobileConnection" Style="{StaticResource SettingsCard}" Padding="0" Margin="0,0,0,20">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    
+                                    <!-- Header for Mobile Section -->
+                                    <Border Background="#F0F9FF" CornerRadius="16,16,0,0" Padding="16,12" BorderThickness="0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Background="#EBF5FF" Width="32" Height="32" CornerRadius="8" Margin="0,0,12,0">
+                                                <fa:PackIconFontAwesome Kind="MobileScreenButtonSolid" Width="14" Height="14" Foreground="#3B82F6" HorizontalAlignment="center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="Nexus Mobile Hub" FontSize="13" FontWeight="Bold" Foreground="#1E3A8A"/>
+                                                <TextBlock Text="{x:Static res:Strings.settings_mobile_hub_desc}" FontSize="10" Foreground="#1E40AF" Margin="0,1,0,0"/>
+                                            </StackPanel>
+                                            
+                                            <!-- Status Badge -->
+                                            <Border Grid.Column="2" x:Name="borderMobileStatusBadge" Background="#DCFCE7" CornerRadius="6" Padding="8,4" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Ellipse Width="5" Height="5" Fill="#16A34A" Margin="0,0,5,0"/>
+                                                    <TextBlock x:Name="txtMobileStatusBadge" Text="{x:Static res:Strings.settings_server_active}" FontSize="9" FontWeight="Bold" Foreground="#166534"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Body for Mobile Section -->
+                                    <Border Grid.Row="1" Padding="20">
+                                        <StackPanel>
+                                            <!-- Connection Details -->
+                                            <Grid Margin="0,0,0,20">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="12"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="12"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+
+                                                <StackPanel Grid.Row="0" Grid.ColumnSpan="3">
+                                                    <TextBlock Text="{x:Static res:Strings.settings_api_url}" Style="{StaticResource FieldLabel}"/>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                        <RadioButton x:Name="rdbUseIP" Content="{x:Static res:Strings.settings_ip_address}" GroupName="ConnType" IsChecked="True"
+                                                                     FontSize="10.5" FontWeight="SemiBold" Foreground="#475569"
+                                                                     Checked="ConnectionType_Changed"/>
+                                                        <RadioButton x:Name="rdbUseHostname" Content="{x:Static res:Strings.settings_pc_name}" GroupName="ConnType" Margin="16,0,0,0"
+                                                                     FontSize="10.5" FontWeight="SemiBold" Foreground="#475569"
+                                                                     Checked="ConnectionType_Changed"/>
+                                                    </StackPanel>
+                                                    <Grid>
+                                                        <TextBox x:Name="txtMobileApiUrl" IsReadOnly="True" Style="{StaticResource FieldTextBox}" Padding="12,0,32,0" FontWeight="Bold" Foreground="#2563EB" Text="https://172.20.10.3:5001" FontSize="11.5"/>
+                                                        <Button HorizontalAlignment="Right" Width="32" Background="Transparent" BorderThickness="0" Cursor="Hand" Click="BtnCopyUrl_Click">
+                                                            <fa:PackIconFontAwesome Kind="CopyRegular" Width="12" Foreground="#64748B"/>
+                                                        </Button>
+                                                    </Grid>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Row="2" Grid.Column="0">
+                                                    <TextBlock Text="{x:Static res:Strings.settings_security_key_label}" Style="{StaticResource FieldLabel}"/>
+                                                    <Grid>
+                                                        <TextBox x:Name="txtMobileApiKey" IsReadOnly="True" Style="{StaticResource FieldTextBox}" Padding="12,0,32,0" FontWeight="Bold" Foreground="#4F46E5" Text="A1B2C3D4E5F6G7H8" FontSize="11.5"/>
+                                                        <Button HorizontalAlignment="Right" Width="32" Background="Transparent" BorderThickness="0" Cursor="Hand" Click="BtnCopyKey_Click">
+                                                            <fa:PackIconFontAwesome Kind="KeySolid" Width="12" Foreground="#64748B"/>
+                                                        </Button>
+                                                    </Grid>
+                                                </StackPanel>
+
+                                                <Button Grid.Column="2" Grid.Row="2" Content="{x:Static res:Strings.settings_qr_connect_btn}" Style="{StaticResource CompactOutlineButton}" Height="32" Padding="12,0" VerticalAlignment="Bottom" HorizontalAlignment="Right" Click="BtnShowQRCode_Click">
+                                                    <Button.ToolTip>{x:Static res:Strings.settings_qr_tooltip}</Button.ToolTip>
+                                                </Button>
+                                            </Grid>
+
+                                            <Separator Margin="0,0,0,20" Background="#F1F5F9"/>
+
+                                            <!-- Connected Devices List -->
+                                            <Grid Margin="0,0,0,12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="{x:Static res:Strings.settings_connected_devices_label}" FontSize="14" FontWeight="Bold" Foreground="#1E293B"/>
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Style="{StaticResource CompactOutlineButton}" Padding="10,0" Click="BtnRefreshDevices_Click">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{x:Static res:Strings.settings_refresh_btn}" VerticalAlignment="Center"/>
+                                                        <fa:PackIconFontAwesome Kind="ArrowsRotateSolid" Width="10" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+                                            </Grid>
+
+                                            <DataGrid x:Name="dgvMobileDevices" AutoGenerateColumns="False" HeadersVisibility="Column"
+                                                      GridLinesVisibility="All" HorizontalGridLinesBrush="#E2E8F0" VerticalGridLinesBrush="#E2E8F0"
+                                                      BorderThickness="0" AlternationCount="2" IsReadOnly="True"
+                                                      RowHeight="30" ColumnHeaderHeight="32"
+                                                      CanUserSortColumns="True"
+                                                      VirtualizingPanel.VirtualizationMode="Recycling"
+                                                      ScrollViewer.CanContentScroll="True"
+                                                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                                      ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                      FontWeight="SemiBold" VerticalContentAlignment="Center"
+                                      helpers:DataGridHelper.ShowRowNumbers="True">
+                                <DataGrid.Resources>
+                                                    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#DBEAFE"/>
+                                                </DataGrid.Resources>
+                                                <DataGrid.RowStyle>
+                                                    <Style TargetType="DataGridRow">
+                                                        <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                                        <Setter Property="Height" Value="30"/>
+                                                        <Setter Property="Background" Value="White"/>
+                                                        <Setter Property="Foreground" Value="#1E293B"/>
+                                                        <Setter Property="BorderThickness" Value="0"/>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                                                                <Setter Property="Background" Value="#F1F3F6"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </DataGrid.RowStyle>
+                                                    <DataGrid.Columns>
+                                                        <DataGridTextColumn Header="#" Width="35" FontSize="10" FontWeight="SemiBold"
+                                                                            Binding="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=Header}">
+                                                            <DataGridTextColumn.ElementStyle>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                                                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                                                                    <Setter Property="Padding" Value="4,0"/>
+                                                                </Style>
+                                                            </DataGridTextColumn.ElementStyle>
+                                                        </DataGridTextColumn>
+                                                        <DataGridTemplateColumn Width="40">
+                                                            <DataGridTemplateColumn.CellTemplate>
+                                                                <DataTemplate>
+                                                                    <fa:PackIconFontAwesome Kind="MobileScreenButtonSolid" Width="14" Foreground="#94A3B8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </DataTemplate>
+                                                            </DataGridTemplateColumn.CellTemplate>
+                                                        </DataGridTemplateColumn>
+                                                        <DataGridTextColumn Header="{x:Static res:Strings.settings_device_col}" Binding="{Binding DeviceName}" Width="*">
+                                                            <DataGridTextColumn.ElementStyle>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                                                    <Setter Property="FontSize" Value="11.5"/>
+                                                                </Style>
+                                                            </DataGridTextColumn.ElementStyle>
+                                                        </DataGridTextColumn>
+                                                        <DataGridTextColumn Header="{x:Static res:Strings.settings_ip_col}" Binding="{Binding IpAddress}" Width="110">
+                                                            <DataGridTextColumn.ElementStyle>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                                                    <Setter Property="FontSize" Value="11"/>
+                                                                </Style>
+                                                            </DataGridTextColumn.ElementStyle>
+                                                        </DataGridTextColumn>
+                                                        <DataGridTemplateColumn Header="{x:Static res:Strings.settings_status_col}" Width="90">
+                                                            <DataGridTemplateColumn.CellTemplate>
+                                                                <DataTemplate>
+                                                                    <Border Background="#DCFCE7" CornerRadius="6" Padding="6,2" HorizontalAlignment="Left" Margin="4">
+                                                                        <TextBlock Text="{x:Static res:Strings.settings_authorized}" FontSize="10" FontWeight="Bold" Foreground="#166534"/>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </DataGridTemplateColumn.CellTemplate>
+                                                        </DataGridTemplateColumn>
+                                                        <DataGridTemplateColumn Header="{x:Static res:Strings.settings_col_action}" Width="80">
+                                                            <DataGridTemplateColumn.CellTemplate>
+                                                                <DataTemplate>
+                                                                    <Button Content="{x:Static res:Strings.settings_block_btn}" Click="BtnRevokeDevice_Click" Foreground="#DC2626" Background="Transparent" BorderThickness="0" Cursor="Hand" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="11"/>
+                                                                </DataTemplate>
+                                                            </DataGridTemplateColumn.CellTemplate>
+                                                        </DataGridTemplateColumn>
+                                                    </DataGrid.Columns>
+                                                </DataGrid>
+                                            <TextBlock x:Name="txtEmptyDevices" Text="{x:Static res:Strings.settings_empty_desc}" 
+                                                       FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Center" 
+                                                       Visibility="Collapsed" Margin="0,10,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                            <!-- Update Management -->
+                            <TextBlock Text="{x:Static res:Strings.settings_updates_title}" Style="{StaticResource SectionHeader}" FontSize="14"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_updates_desc}" Style="{StaticResource SectionSubHeader}" Margin="0,0,0,14"/>
+
+                            <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,20">
+                                <StackPanel>
+                                    <Border Background="#F8FAFC" CornerRadius="10" Padding="14">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock x:Name="txtUpdateStatus" Text="{x:Static res:Strings.settings_latest_version}" FontWeight="SemiBold" Foreground="#16A34A" FontSize="12.5"/>
+                                                <TextBlock x:Name="txtVersionStable" FontSize="11" Foreground="#94A3B8" Margin="0,2,0,0"/>
+                                                <ProgressBar x:Name="prgUpdate" Height="4" Margin="0,6,0,0" Maximum="100" Minimum="0" Value="0" Visibility="Collapsed" Foreground="#3B82F6" Background="#E2E8F0"/>
+                                                <TextBlock x:Name="txtDownloadPath" FontSize="9" Foreground="#94A3B8" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Border x:Name="badgeUpdatesAvailable" Background="#DC2626" CornerRadius="8" Padding="6,2" Margin="0,0,8,0" Visibility="Collapsed">
+                                                    <TextBlock Text="NEW" Foreground="White" FontSize="9" FontWeight="Bold"/>
+                                                </Border>
+                                                <Button x:Name="btnCheckUpdates" Content="{x:Static res:Strings.settings_check_updates_btn}" Style="{StaticResource CompactOutlineButton}" Click="BtnCheckUpdates_Click"/>
+                                                <Button x:Name="btnInstallUpdate" Content="{x:Static res:Strings.settings_install_btn}" Style="{StaticResource CompactSuccessButton}" Margin="8,0,0,0" Visibility="Collapsed" Click="BtnInstallUpdate_Click"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Support Section -->
+                            <TextBlock Text="{x:Static res:Strings.settings_support_title}" Style="{StaticResource SectionHeader}" FontSize="14"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_support_desc}" Style="{StaticResource SectionSubHeader}" Margin="0,0,0,16"/>
+
+                            <UniformGrid Columns="2" Margin="0,0,0,24">
+                                <Button Style="{StaticResource CompactOutlineButton}" Height="50" Margin="0,0,8,0" Click="BtnSupportWhatsApp_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="WhatsApp" FontWeight="Bold" Foreground="#1E293B" FontSize="12"/>
+                                            <TextBlock Text="{x:Static res:Strings.settings_live_support}" FontSize="10" Foreground="#64748B"/>
+                                        </StackPanel>
+                                        <fa:PackIconFontAwesome Kind="WhatsappBrands" Width="20" Height="20" Foreground="#25D366" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Style="{StaticResource CompactOutlineButton}" Height="50" Margin="8,0,0,0" Click="BtnYoutube_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="YouTube" FontWeight="Bold" Foreground="#1E293B" FontSize="12"/>
+                                            <TextBlock Text="{x:Static res:Strings.settings_user_guide}" FontSize="10" Foreground="#64748B"/>
+                                        </StackPanel>
+                                        <fa:PackIconFontAwesome Kind="YoutubeBrands" Width="20" Height="20" Foreground="#FF0000" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                            </UniformGrid>
+
+                            <Button Content="{x:Static res:Strings.settings_save_system_btn}" Style="{StaticResource CompactSuccessButton}" Width="250" HorizontalAlignment="Left" Click="BtnSaveSystem_Click"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 8. About Section -->
+                <StackPanel x:Name="pnlAbout" Visibility="Collapsed">
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel HorizontalAlignment="Center" Margin="0,10">
+                            <!-- Logo & Branding -->
+                            <Image Source="pack://application:,,,/Resources/Nexus26.png" Width="120" Height="120" HorizontalAlignment="Center" Margin="0,-10,0,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            
+                            <TextBlock Text="{x:Static res:Strings.settings_about_app_name}" FontSize="18" FontWeight="Bold" Foreground="#1E293B" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="txtVersionBranding" FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+
+                            <Separator Width="250" Margin="0,20" Background="#F1F5F9"/>
+
+                            <!-- Info Grid -->
+                            <Grid HorizontalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="180"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="6"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="6"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="6"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="6"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="6"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="6"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="{x:Static res:Strings.settings_about_developer}" FontWeight="Bold" Foreground="#64748B" FontSize="11"/>
+                                <TextBlock Grid.Row="0" Grid.Column="1" Text="{x:Static models:DeveloperInfo.DevName}" FontSize="11" Foreground="#1E293B" FontWeight="SemiBold"/>
+
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="{x:Static res:Strings.settings_about_email}" FontWeight="Bold" Foreground="#64748B" FontSize="11"/>
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Static models:DeveloperInfo.DevEmail}" FontSize="11" Foreground="#1E293B" FontWeight="SemiBold"/>
+
+                                <TextBlock Grid.Row="4" Grid.Column="0" Text="{x:Static res:Strings.settings_about_phone}" FontWeight="Bold" Foreground="#64748B" FontSize="11"/>
+                                <TextBlock Grid.Row="4" Grid.Column="1" Text="{x:Static models:DeveloperInfo.DevPhone}" FontSize="11" Foreground="#1E293B" FontWeight="SemiBold" FlowDirection="LeftToRight"/>
+
+                                <TextBlock Grid.Row="6" Grid.Column="0" Text="{x:Static res:Strings.settings_about_whatsapp}" FontWeight="Bold" Foreground="#64748B" FontSize="11"/>
+                                <TextBlock Grid.Row="6" Grid.Column="1" Text="{x:Static models:DeveloperInfo.DevWhatsApp}" FontSize="11" Foreground="#1E293B" FontWeight="SemiBold" FlowDirection="LeftToRight"/>
+
+                                <TextBlock Grid.Row="8" Grid.Column="0" Text="{x:Static res:Strings.settings_about_telegram}" FontWeight="Bold" Foreground="#64748B" FontSize="11"/>
+                                <TextBlock Grid.Row="8" Grid.Column="1" Text="{x:Static models:DeveloperInfo.DevTelegram}" FontSize="11" Foreground="#1E293B" FontWeight="SemiBold" FlowDirection="LeftToRight"/>
+
+                                <TextBlock Grid.Row="10" Grid.Column="0" Text="{x:Static res:Strings.settings_about_license}" FontWeight="Bold" Foreground="#64748B" FontSize="11"/>
+                                <TextBlock Grid.Row="10" Grid.Column="1" Text="{x:Static res:Strings.settings_about_license_type}" Foreground="#1E293B" FontWeight="SemiBold" FontSize="11"/>
+
+                                <TextBlock Grid.Row="12" Grid.Column="0" Text="{x:Static res:Strings.settings_about_engine}" FontWeight="Bold" Foreground="#64748B" FontSize="11"/>
+                                <TextBlock Grid.Row="12" Grid.Column="1" Text="Firebird" Foreground="#1E293B" FontWeight="SemiBold" FontSize="11"/>
+                            </Grid>
+
+                            <!-- Developer info is static - edit in Models/DeveloperInfo.cs -->
+
+                            <Separator Width="250" Margin="0,20" Background="#F1F5F9"/>
+
+                            <TextBlock Text="{x:Static res:Strings.settings_about_follow_us}" FontSize="13" FontWeight="Bold" Foreground="#1E293B" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button x:Name="btnAboutWhatsApp" Style="{StaticResource CompactOutlineButton}" Width="90" Height="80" Padding="0" Margin="0,0,8,0" Click="BtnAboutContact_Click" Tag="wa">
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <fa:PackIconFontAwesome Kind="WhatsappBrands" Width="28" Height="28" Foreground="#25D366" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                        <TextBlock Text="{x:Static res:Strings.settings_about_whatsapp}" FontSize="9" FontWeight="SemiBold" Foreground="#475569" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="btnAboutFacebook" Style="{StaticResource CompactOutlineButton}" Width="90" Height="80" Padding="0" Margin="8,0,8,0" Click="BtnAboutContact_Click" Tag="fb">
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <fa:PackIconFontAwesome Kind="FacebookBrands" Width="28" Height="28" Foreground="#1877F2" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                        <TextBlock Text="{x:Static res:Strings.settings_about_facebook}" FontSize="9" FontWeight="SemiBold" Foreground="#475569" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="btnAboutTelegram" Style="{StaticResource CompactOutlineButton}" Width="90" Height="80" Padding="0" Margin="8,0,0,0" Click="BtnAboutContact_Click" Tag="tg">
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <fa:PackIconFontAwesome Kind="TelegramBrands" Width="28" Height="28" Foreground="#0088CC" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                        <TextBlock Text="{x:Static res:Strings.settings_about_telegram}" FontSize="9" FontWeight="SemiBold" Foreground="#475569" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 9. Licence Section -->
+                <StackPanel x:Name="pnlLicence" Visibility="Collapsed">
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.settings_license_title}" Style="{StaticResource SectionHeader}"/>
+                            <TextBlock Text="{x:Static res:Strings.settings_license_desc}" Style="{StaticResource SectionSubHeader}"/>
+
+                            <Border x:Name="brdLicenceStatus" Background="#F0F9FF" BorderThickness="0" CornerRadius="12" Padding="14" Margin="0,0,0,16">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Background="#EBF5FF" Width="36" Height="36" CornerRadius="18" Margin="0,0,14,0">
+                                        <fa:PackIconFontAwesome Kind="ShieldHalvedSolid" Foreground="#3B82F6" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock x:Name="txtLicenceStatus" Text="{x:Static res:Strings.settings_license_trial_status}" FontSize="13" FontWeight="Bold" Foreground="#1E3A8A"/>
+                                        <TextBlock x:Name="txtLicenceExpiry" Text="{x:Static res:Strings.settings_days_remaining_msg}" FontSize="11" Foreground="#1E40AF" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" x:Name="btnBuyLicence" Content="{x:Static res:Strings.settings_license_buy_btn}" Style="{StaticResource CompactSuccessButton}" Click="BtnBuyLicence_Click"/>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock Text="{x:Static res:Strings.settings_license_hwid_label}" Style="{StaticResource FieldLabel}"/>
+                            <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,18">
+                                <Grid>
+                                    <TextBlock x:Name="txtSettingsHWID" Text="GDR-ABCD-1234" FontSize="12" FontWeight="SemiBold" Foreground="#1E3A8A"/>
+                                    <Button HorizontalAlignment="Right" Background="Transparent" BorderThickness="0" Click="BtnCopyHWID_Click">
+                                        <fa:PackIconFontAwesome Kind="CopyRegular" Foreground="#64748B" Width="12"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <Border x:Name="brdActivateNow" Background="#FFFBEB" BorderThickness="0" CornerRadius="12" Padding="14">
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static res:Strings.settings_license_how_to_activate}" FontWeight="Bold" Foreground="#92400E" Margin="0,0,0,4" FontSize="12.5"/>
+                                    <TextBlock Text="{x:Static res:Strings.settings_license_support_msg}" 
+                                               TextWrapping="Wrap" Foreground="#B45309" FontSize="11" Margin="0,0,0,14"/>
+                                    <Button Content="{x:Static res:Strings.settings_enter_key}" Style="{StaticResource CompactPrimaryButton}" HorizontalAlignment="Left" Width="120" Click="BtnEnterKey_Click"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</Page>

@@ -1,0 +1,1120 @@
+using Nexus.Resources;
+using Nexus.Services;
+using FirebirdSql.Data.FirebirdClient;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Data;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using Nexus.Reports;
+using QuestPDF.Fluent;
+using System.Drawing.Printing;
+using PdfiumViewer;
+
+namespace Nexus.Views
+{
+    public partial class SalesReportsPage : Page
+    {
+        private const int PageSize = 200;
+        private ObservableCollection<SaleSummaryRowUI> _reports = new();
+        private List<string> _allInvoiceIds = new();
+        private string? _currentPdfPath = null;
+        private PdfDocument? _currentPdfDocument = null;
+        private bool _isLoading;
+        private bool _isLoadingMore;
+        private bool _isUnloaded;
+        private int _currentPage;
+        private int _totalCount;
+        private int _loadGeneration;
+        private string _currentSearch = "";
+        private int _currentClientId;
+        private List<EntityPickerDialog.EntityItem> _clientItems = new();
+        private DateTime _currentFrom;
+        private DateTime _currentTo;
+        private readonly SemaphoreSlim _loadLock = new(1, 1);
+        private CancellationTokenSource? _searchCts;
+
+        public SalesReportsPage()
+        {
+            InitializeComponent();
+            System.Windows.FlowDirection dir = System.Windows.FlowDirection.LeftToRight;
+            Enum.TryParse<System.Windows.FlowDirection>(Strings.app_flow_direction, out dir);
+            FlowDirection = dir;
+            dgvSales.ItemsSource = _reports;
+            
+            // Initialize DatePickers
+            dpFrom.SelectedDate = DateTime.Now.AddMonths(-1);
+            dpFrom.DisplayDateEnd = DateTime.Today;
+            dpTo.SelectedDate = DateTime.Now;
+            dpTo.DisplayDateEnd = DateTime.Today;
+            EnforceDateConstraints();
+            
+            this.Loaded += SalesReportsPage_Loaded;
+            this.Unloaded += SalesReportsPage_Unloaded;
+        }
+
+        private async void SalesReportsPage_Loaded(object sender, RoutedEventArgs e)
+        {
+            txtShortcutsMarquee.Text = Models.DeveloperInfo.DevMarquee;
+            if (dpFrom.SelectedDate == null) dpFrom.SelectedDate = DateTime.Now.AddMonths(-1);
+            if (dpTo.SelectedDate == null) dpTo.SelectedDate = DateTime.Now;
+
+            await LoadClientsAsync();
+
+            dpFrom.SelectedDateChanged += OnDateChanged;
+            dpTo.SelectedDateChanged += OnDateChanged;
+
+            await LoadReportDataAsync();
+            if (txtSearchHint != null)
+                txtSearchHint.Visibility = Visibility.Visible;
+        }
+
+        private void DgvSales_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            bool hasSelection = dgvSales.SelectedItem is SaleSummaryRowUI;
+            btnPrintInvoice.IsEnabled = hasSelection;
+            btnViewInvoice.IsEnabled = hasSelection;
+            btnViewDetails.IsEnabled = hasSelection;
+        }
+
+        private void SalesReportsPage_Unloaded(object sender, RoutedEventArgs e)
+        {
+            this.Loaded -= SalesReportsPage_Loaded;
+            _isUnloaded = true;
+            dpFrom.SelectedDateChanged -= OnDateChanged;
+            dpTo.SelectedDateChanged -= OnDateChanged;
+            if (_currentPdfDocument != null)
+            {
+                pdfRenderer.Document = null;
+                _currentPdfDocument.Dispose();
+                _currentPdfDocument = null;
+            }
+            if (_currentPdfPath != null && File.Exists(_currentPdfPath))
+            {
+                try { File.Delete(_currentPdfPath); } catch { }
+                _currentPdfPath = null;
+            }
+            _searchCts?.Cancel();
+            _searchCts?.Dispose();
+            _loadLock?.Dispose();
+        }
+
+
+        private async Task LoadClientsAsync()
+        {
+            try
+            {
+                if (lblSelectedClient == null) return;
+
+                DataTable dt = await DatabaseService.QueryAsync("SELECT ID_Client, Nom_Client, Telephone FROM Clients WHERE (IsActive IS NULL OR IsActive = 1) ORDER BY Nom_Client");
+                _clientItems = new List<EntityPickerDialog.EntityItem>();
+                foreach (DataRow r in dt.Rows)
+                {
+                    _clientItems.Add(new EntityPickerDialog.EntityItem
+                    {
+                        Id = Convert.ToInt32(r["ID_Client"]),
+                        Name = r["Nom_Client"].ToString() ?? "",
+                        Detail = dt.Columns.Contains("Telephone") ? (r["Telephone"] == DBNull.Value ? "" : r["Telephone"].ToString() ?? "") : ""
+                    });
+                }
+                _clientItems.Add(new EntityPickerDialog.EntityItem
+                {
+                    Id = -1,
+                    Name = Strings.sales_report_client_none,
+                    Detail = ""
+                });
+                _currentClientId = 0;
+                lblSelectedClient.Text = Strings.report_filter_all;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.sales_report_error_load_clients, ex.Message));
+            }
+        }
+
+        private async void BtnPickClient_Click(object sender, RoutedEventArgs e)
+        {
+            if (_clientItems.Count == 0)
+                await LoadClientsAsync();
+
+            var dlg = new EntityPickerDialog(
+                Strings.wholesale_customer_picker_title,
+                _clientItems,
+                Strings.wholesale_customer_picker_empty,
+                confirmLabel: Strings.wholesale_customer_picker_select,
+                detailHeader: Strings.wholesale_col_phone,
+                searchHint: Strings.wholesale_customer_picker_search_hint,
+                selectHint: Strings.wholesale_customer_picker_select,
+                allowAll: true,
+                allLabel: Strings.report_filter_all)
+            { Owner = Window.GetWindow(this) };
+
+            if (dlg.ShowDialog() == true && dlg.SelectedItem != null)
+            {
+                _currentClientId = dlg.SelectedItem.Id;
+                lblSelectedClient.Text = dlg.SelectedItem.Name;
+                await LoadReportDataAsync();
+            }
+        }
+
+        private async void BtnSearch_Click(object sender, RoutedEventArgs e)
+        {
+            await LoadReportDataAsync();
+        }
+
+        private async void BtnExport_Click(object sender, RoutedEventArgs e)
+        {
+            if (_reports.Count == 0)
+            {
+                MessageBox.Show(Strings.purchase_report_nothing_print, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            try
+            {
+                pnlLoading.Visibility = Visibility.Visible;
+                try
+                {
+                    var invoiceNumbers = _allInvoiceIds;
+
+                    string formattedInvoices = string.Join("','", invoiceNumbers.Select(id => id.Replace("'", "''")));
+                    string sql = $@"SELECT vg.N_Facture, vg.Designation, vg.Reference, vg.Marque, vg.Unit, vg.Quant, vg.Prix_Gros, vg.Date_Vente, s.Code_barres, s.Category
+                       FROM VentesG vg
+                       LEFT JOIN Stock s ON s.ID_Article = COALESCE(vg.ID_Article, 0) OR s.Reference = vg.Reference
+                       WHERE vg.N_Facture IN ('{formattedInvoices}')";
+
+                    DataTable dt = await DatabaseService.QueryAsync(sql);
+
+                    var shop = await GetShopSettings();
+                    var fromDate = dpFrom.SelectedDate;
+                    var toDate = dpTo.SelectedDate;
+                    var searchText = txtSearch.Text;
+
+                    string uniqueId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                    string path = Path.Combine(Path.GetTempPath(), $"Rapport_Ventes_{uniqueId}.pdf");
+
+                    await Task.Run(() =>
+                    {
+                        var items = dt.Rows.Cast<DataRow>()
+                            .Select(r => new WholesaleSaleItem
+                            {
+                                Reference = ToStr(r["Reference"]),
+                                Designation = ToStr(r["Designation"]),
+                                Marque = ToStr(r["Marque"]),
+                                Unit = ToStr(r["Unit"]),
+                                CodeBarres = dt.Columns.Contains("Code_barres") ? ToStr(r["Code_barres"]) : "",
+                                Category = dt.Columns.Contains("Category") ? ToStr(r["Category"]) : "",
+                                Price = ToDec(r["Prix_Gros"]),
+                                Qty = ToDec(r["Quant"]),
+                                Date = ToDateTime(r["Date_Vente"])
+                            })
+                            .ToList();
+
+                        var doc = new WholesaleSummaryReport(items, shop,
+                            () => Strings.sales_report_title,
+                            () =>
+                            {
+                                var f = string.Format(Strings.purchase_report_period_footer, fromDate, toDate);
+                                if (!string.IsNullOrEmpty(searchText))
+                                    f += string.Format(Strings.purchase_report_filter_footer, searchText);
+                                return f;
+                            },
+                            false);
+                        doc.ShowInvoiceSummaryColumns = false;
+                        doc.GeneratePdf(path);
+                    });
+
+                    var printSettings = PrintSettingsManager.GetSettings();
+                    if (printSettings.SkipPrintDialog && !string.IsNullOrEmpty(printSettings.DefaultPrinter))
+                    {
+                        await PrintDirectly(path, printSettings);
+                    }
+                    else
+                    {
+                        var previewWnd = new PdfViewerWindow(path, Strings.sales_report_title);
+                        previewWnd.Owner = Window.GetWindow(this);
+                        previewWnd.ShowDialog();
+                    }
+                }
+                finally
+                {
+                    pnlLoading.Visibility = Visibility.Collapsed;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.purchase_report_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private async void BtnDeleteInvoice_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgvSales.SelectedItem is not SaleSummaryRowUI row)
+            {
+                MessageBox.Show(Strings.purchase_report_select_invoice, Strings.error_information,
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var confirm = MessageBox.Show(
+                string.Format(Strings.sales_report_confirm_delete, row.ID, row.Client, row.Montant) +
+                "\n\n? " + "\u0633\u064A\u062A\u0645 \u062D\u0630\u0641 \u062C\u0645\u064A\u0639 \u0627\u0644\u0645\u0628\u064A\u0639\u0627\u062A \u0648\u0627\u0633\u062A\u0631\u062C\u0627\u0639 \u0627\u0644\u0643\u0645\u064A\u0627\u062A \u0625\u0644\u0649 \u0627\u0644\u0645\u062E\u0632\u0646",
+                Strings.purchase_report_delete_title,
+                MessageBoxButton.YesNo, MessageBoxImage.Warning);
+
+            if (confirm != MessageBoxResult.Yes) return;
+
+            try
+            {
+                DataTable dtDetails = await DatabaseService.QueryAsync(
+                    "SELECT ID_Detail FROM VenteDetails WHERE N_Facture = @id",
+                    new[] { new FbParameter("@id", row.ID) });
+
+                List<int> detailIds = new List<int>();
+                foreach (DataRow dr in dtDetails.Rows)
+                    detailIds.Add(Convert.ToInt32(dr["ID_Detail"]));
+
+                await DatabaseService.ExecuteAsync(
+                    "DELETE FROM VenteDetails WHERE N_Facture = @id",
+                    new[] { new FbParameter("@id", row.ID) });
+
+                string invNo = row.ID;
+                foreach (int detailId in detailIds)
+                {
+                    await DatabaseService.ExecuteAsync(
+                        "INSERT INTO SystemLogs (TableName, OperationType, AffectedID, NewValue, UserID) VALUES (@table, @op, @affId, @newVal, @userId)",
+                        new[] {
+                            new FbParameter("@table", "VenteDetails"),
+                            new FbParameter("@op", "DELETE"),
+                            new FbParameter("@affId", detailId),
+                            new FbParameter("@newVal", invNo),
+                            new FbParameter("@userId", UserSession.UserID)
+                        });
+                }
+
+                await LoadReportDataAsync();
+                MessageBox.Show(Strings.purchase_report_deleted_success, Strings.error_success,
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.purchase_report_delete_error, ex.Message), Strings.error_generic,
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private async void BtnClearSearch_Click(object sender, RoutedEventArgs e)
+        {
+            txtSearch.Text = "";
+            if (txtSearchHint != null) txtSearchHint.Visibility = Visibility.Visible;
+            if (btnClearSearch != null) btnClearSearch.Visibility = Visibility.Collapsed;
+            await LoadReportDataAsync();
+        }
+
+        private async void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (txtSearchHint != null)
+                txtSearchHint.Visibility = string.IsNullOrWhiteSpace(txtSearch.Text) ? Visibility.Visible : Visibility.Collapsed;
+            if (btnClearSearch != null)
+                btnClearSearch.Visibility = string.IsNullOrWhiteSpace(txtSearch.Text) ? Visibility.Collapsed : Visibility.Visible;
+            
+            _searchCts?.Cancel();
+            _searchCts = new CancellationTokenSource();
+            var token = _searchCts.Token;
+            try { await Task.Delay(200, token); } catch (TaskCanceledException) { return; }
+            await LoadReportDataAsync();
+        }
+
+        private async void OnDateChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            EnforceDateConstraints();
+            await LoadReportDataAsync();
+        }
+
+        private void EnforceDateConstraints()
+        {
+            if (dpFrom != null && dpTo != null && dpFrom.SelectedDate.HasValue)
+            {
+                dpTo.DisplayDateStart = dpFrom.SelectedDate;
+                if (dpTo.SelectedDate.HasValue && dpTo.SelectedDate.Value < dpFrom.SelectedDate.Value)
+                    dpTo.SelectedDate = dpFrom.SelectedDate;
+            }
+        }
+
+        private async Task LoadReportDataAsync()
+        {
+            if (_isUnloaded) return;
+            if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) return;
+
+            EnforceDateConstraints();
+            if (dpFrom.SelectedDate.HasValue && dpTo.SelectedDate.HasValue && dpFrom.SelectedDate.Value > dpTo.SelectedDate.Value)
+                return;
+
+            _currentSearch = txtSearch.Text.Trim();
+            _currentFrom = dpFrom.SelectedDate ?? DateTime.Now.AddMonths(-1);
+            _currentTo = dpTo.SelectedDate ?? DateTime.Now;
+
+            await LoadPageAsync(0);
+        }
+
+        private async Task LoadPageAsync(int page, bool append = false)
+        {
+            int generation = ++_loadGeneration;
+            await _loadLock.WaitAsync();
+            try
+            {
+                if (_isUnloaded) return;
+                _isLoading = !append || _reports.Count == 0;
+                if (append) _isLoadingMore = true;
+                UpdateLoadingState();
+if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) return;
+
+                string search = _currentSearch;
+                int selectedClientId = _currentClientId;
+                DateTime fromDate = _currentFrom;
+                DateTime toDateExclusive = _currentTo.Date.AddDays(1);
+                DateTime displayTo = _currentTo;
+
+                bool hasClient = selectedClientId > 0;
+                bool filterNoClient = selectedClientId == -1;
+                bool hasSearch = !string.IsNullOrEmpty(search);
+
+                string where = "vd.Date_Vente >= @from AND vd.Date_Vente < @to";
+                if (filterNoClient)
+                    where += " AND vd.ID_Client IS NULL";
+                else if (hasClient)
+                    where += " AND vd.ID_Client = @client";
+                if (hasSearch)
+                    where += " AND (UPPER(vd.N_Facture) LIKE UPPER(@search) OR UPPER(c.Nom_Client) LIKE UPPER(@search))";
+
+                FbParameter[] BuildParms()
+                {
+                    var list = new List<FbParameter>
+                    {
+                        new FbParameter("@from", fromDate),
+                        new FbParameter("@to", toDateExclusive)
+                    };
+                    if (hasClient) list.Add(new FbParameter("@client", selectedClientId));
+                    if (hasSearch) list.Add(new FbParameter("@search", "%" + search + "%"));
+                    return list.ToArray();
+                }
+
+                if (!append)
+                {
+                    _reports.Clear();
+                    _currentPage = 0;
+                    _allInvoiceIds.Clear();
+                }
+                int skip = page * PageSize;
+
+                if (!append)
+                {
+                    string countSql = $@"SELECT COUNT(*), COALESCE(SUM(vd.Montant), 0)
+                        FROM VenteDetails vd
+                        LEFT JOIN Clients c ON vd.ID_Client = c.ID_Client
+                        WHERE {where}";
+                    DataTable countDt = await DatabaseService.QueryAsync(countSql, BuildParms());
+                    if (generation != _loadGeneration) return;
+                    if (countDt.Rows.Count > 0)
+                    {
+                        _totalCount = Convert.ToInt32(countDt.Rows[0][0]);
+                        decimal total = ToDec(countDt.Rows[0][1]);
+                        txtCount.Text = _totalCount.ToString();
+                        txtTotalAmount.Text = string.Format(Strings.currency_format, total);
+                        lblReportStatus.Text = string.Format(Strings.sales_report_status_format, _totalCount, fromDate, displayTo);
+                    }
+
+                    string idsSql = $@"SELECT vd.N_Facture FROM VenteDetails vd
+                        LEFT JOIN Clients c ON vd.ID_Client = c.ID_Client
+                        WHERE {where} ORDER BY vd.Date_Vente DESC, vd.N_Facture DESC";
+                    DataTable idsDt = await DatabaseService.QueryAsync(idsSql, BuildParms());
+                    if (generation != _loadGeneration) return;
+                    _allInvoiceIds.Clear();
+                    foreach (DataRow r in idsDt.Rows)
+                        _allInvoiceIds.Add(r[0]?.ToString() ?? "");
+                }
+
+                string sql = $@"SELECT FIRST {PageSize} SKIP {skip}
+                    vd.N_Facture as ID,
+                    vd.Date_Vente as SaleDate,
+                    c.Nom_Client as ClientName,
+                    vd.Montant as Montant,
+                    vd.ID_Client as ClientID
+                    FROM VenteDetails vd
+                    LEFT JOIN Clients c ON vd.ID_Client = c.ID_Client
+                    WHERE {where}
+                    ORDER BY vd.Date_Vente DESC, vd.N_Facture DESC";
+
+                DataTable dt = await DatabaseService.QueryAsync(sql, BuildParms());
+                if (generation != _loadGeneration) return;
+
+                foreach (DataRow r in dt.Rows)
+                {
+                    _reports.Add(new SaleSummaryRowUI
+                    {
+                        ID = r["ID"]?.ToString() ?? "",
+                        Date = ToDateTime(r["SaleDate"]),
+                        Client = r["ClientName"]?.ToString() ?? "",
+                        Type = Strings.report_type_wholesale,
+                        Montant = ToDec(r["Montant"])
+                    });
+                }
+
+                if (!append)
+                {
+                    dgvSales.ItemsSource = null;
+                    dgvSales.ItemsSource = _reports;
+                }
+
+                if (pnlEmptyState != null)
+                    pnlEmptyState.Visibility = _reports.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+                if (generation != _loadGeneration) return;
+                _currentPage = page;
+            }
+            catch (Exception ex)
+            {
+                if (generation == _loadGeneration)
+                    MessageBox.Show(string.Format(Strings.sales_report_error_load_data, ex.Message));
+            }
+            finally
+            {
+                _isLoading = false;
+                _isLoadingMore = false;
+                UpdateLoadingState();
+                _loadLock.Release();
+            }
+        }
+
+        private async void DgvSales_ScrollChanged(object sender, ScrollChangedEventArgs e)
+        {
+            if (_isLoading || _isLoadingMore) return;
+            if (e.VerticalChange <= 0) return;
+            if (_allInvoiceIds.Count == 0 || _reports.Count >= _allInvoiceIds.Count) return;
+
+            var sv = sender as ScrollViewer ?? FindScrollViewer(dgvSales);
+            if (sv == null) return;
+            if (sv.VerticalOffset >= sv.ScrollableHeight - 300)
+                await LoadPageAsync(_currentPage + 1, append: true);
+        }
+
+        private static ScrollViewer? FindScrollViewer(DependencyObject root)
+        {
+            if (root is ScrollViewer sv) return sv;
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                var found = FindScrollViewer(VisualTreeHelper.GetChild(root, i));
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        private async void BtnPrintReport_Click(object sender, RoutedEventArgs e)
+        {
+            if (_reports.Count == 0)
+            {
+                MessageBox.Show(Strings.purchase_report_nothing_print, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            try
+            {
+                pnlLoading.Visibility = Visibility.Visible;
+                try
+                {
+                    var invoiceNumbers = _allInvoiceIds;
+
+                    // Modification s�curit� et technique: utiliser PARAMETERS au lieu de JOIN STRING
+                    // Note: puisque IN n�cessite une liste, on la garde temporairement ainsi mais avec nettoyage des donn�es
+                    string formattedInvoices = string.Join("','", invoiceNumbers.Select(id => id.Replace("'", "''")));
+                    string sql = $@"SELECT vg.N_Facture, vg.Designation, vg.Reference, vg.Marque, vg.Unit, vg.Quant, vg.Prix_Gros, vg.Date_Vente, s.Code_barres, s.Category
+                       FROM VentesG vg
+                       LEFT JOIN Stock s ON s.ID_Article = COALESCE(vg.ID_Article, 0) OR s.Reference = vg.Reference
+                       WHERE vg.N_Facture IN ('{formattedInvoices}')";
+
+                    DataTable dt = await DatabaseService.QueryAsync(sql);
+
+                    var shop = await GetShopSettings();
+                    var fromDate = dpFrom.SelectedDate;
+                    var toDate = dpTo.SelectedDate;
+                    var searchText = txtSearch.Text;
+
+                    // Solution radicale au probl�me du fichier temporaire: nom unique pour chaque rapport
+                    string uniqueId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                    string path = Path.Combine(Path.GetTempPath(), $"Rapport_Ventes_{uniqueId}.pdf");
+
+                    await Task.Run(() =>
+                    {
+                        var items = dt.Rows.Cast<DataRow>()
+                            .Select(r => new WholesaleSaleItem
+                            {
+                                Reference = ToStr(r["Reference"]),
+                                Designation = ToStr(r["Designation"]),
+                                Marque = ToStr(r["Marque"]),
+                                Unit = ToStr(r["Unit"]),
+                                CodeBarres = dt.Columns.Contains("Code_barres") ? ToStr(r["Code_barres"]) : "",
+                                Category = dt.Columns.Contains("Category") ? ToStr(r["Category"]) : "",
+                                Price = ToDec(r["Prix_Gros"]),
+                                Qty = ToDec(r["Quant"]),
+                                Date = ToDateTime(r["Date_Vente"])
+                            })
+                            .ToList();
+
+                        var doc = new WholesaleSummaryReport(items, shop,
+                            () => Strings.sales_report_title,
+                            () =>
+                            {
+                                var f = string.Format(Strings.purchase_report_period_footer, fromDate, toDate);
+                                if (!string.IsNullOrEmpty(searchText))
+                                    f += string.Format(Strings.purchase_report_filter_footer, searchText);
+                                return f;
+                            },
+                            false);
+                        doc.ShowInvoiceSummaryColumns = false;
+                        doc.GeneratePdf(path);
+                    });
+
+                    DisplayPdfInPage(path);
+                }
+                finally
+                {
+                    pnlLoading.Visibility = Visibility.Collapsed;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.purchase_report_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private async Task PrintDirectly(string pdfPath, DatabaseService.PrintSettings settings)
+        {
+            try
+            {
+                await Task.Run(() =>
+                {
+                    using (var doc = PdfDocument.Load(pdfPath))
+                    {
+                        using (var printDoc = doc.CreatePrintDocument())
+                        {
+                            printDoc.PrinterSettings.PrinterName = settings.DefaultPrinter;
+                            printDoc.PrinterSettings.Copies = (short)settings.DefaultCopies;
+                            printDoc.DefaultPageSettings.Color = settings.DefaultColor == "Color";
+
+                            // Auto-detect thermal printer and apply thermal formatting
+                            string printerLower = settings.DefaultPrinter.ToLower();
+                            if (printerLower.Contains("thermal") || printerLower.Contains("pos") || printerLower.Contains("xprinter") || printerLower.Contains("80") || printerLower.Contains("receipt") || printerLower.Contains("58"))
+                            {
+                                PaperSize? thermalSize = null;
+                                foreach (PaperSize size in printDoc.PrinterSettings.PaperSizes)
+                                {
+                                    string nameLower = size.PaperName.ToLower();
+                                    if (nameLower.Contains("80") || nameLower.Contains("roll") || nameLower.Contains("receipt") || nameLower.Contains("ticket"))
+                                    {
+                                        thermalSize = size;
+                                        break;
+                                    }
+                                }
+
+                                if (thermalSize != null)
+                                {
+                                    printDoc.DefaultPageSettings.PaperSize = thermalSize;
+                                }
+
+                                printDoc.DefaultPageSettings.Margins = new Margins(0, 0, 0, 0);
+                            }
+
+                            printDoc.Print();
+                        }
+                    }
+
+                    // Clean up temp file
+                    try { File.Delete(pdfPath); } catch { }
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.purchase_report_direct_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void DisplayPdfInPage(string pdfPath)
+        {
+            try
+            {
+                // Nettoyer le document pr�c�dent s'il existe
+                if (_currentPdfDocument != null)
+                {
+                    pdfRenderer.Document = null;
+                    _currentPdfDocument.Dispose();
+                    _currentPdfDocument = null;
+                }
+
+                // Supprimer l'ancien fichier s'il existe
+                if (_currentPdfPath != null && File.Exists(_currentPdfPath))
+                {
+                    try { File.Delete(_currentPdfPath); } catch { }
+                }
+
+                // Charger le nouveau document
+                if (File.Exists(pdfPath))
+                {
+                    _currentPdfDocument = PdfDocument.Load(pdfPath);
+                    pdfRenderer.Document = _currentPdfDocument;
+                    _currentPdfPath = pdfPath;
+
+                    // Charger la liste des imprimantes
+                    LoadPrinters();
+
+                    // Masquer les autres �l�ments et afficher le PDF
+                    headerPanel.Visibility = Visibility.Collapsed;
+                    filtersPanel.Visibility = Visibility.Collapsed;
+                    dataGridPanel.Visibility = Visibility.Collapsed;
+                    footerPanel.Visibility = Visibility.Collapsed;
+                    pdfViewerPanel.Visibility = Visibility.Visible;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.purchase_report_pdf_display_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void BtnClosePdf_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                // Nettoyer le document
+                if (_currentPdfDocument != null)
+                {
+                    pdfRenderer.Document = null;
+                    _currentPdfDocument.Dispose();
+                    _currentPdfDocument = null;
+                }
+
+                // Supprimer le fichier temporaire
+                if (_currentPdfPath != null && File.Exists(_currentPdfPath))
+                {
+                    try { File.Delete(_currentPdfPath); } catch { }
+                    _currentPdfPath = null;
+                }
+
+                // Masquer le panneau PDF et afficher les autres �l�ments
+                pdfViewerPanel.Visibility = Visibility.Collapsed;
+                headerPanel.Visibility = Visibility.Visible;
+                filtersPanel.Visibility = Visibility.Visible;
+                dataGridPanel.Visibility = Visibility.Visible;
+                footerPanel.Visibility = Visibility.Visible;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.purchase_report_pdf_close_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private async void BtnPrintInvoice_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgvSales.SelectedItem is SaleSummaryRowUI row)
+            {
+                await PrintSpecificInvoiceAsync(row.ID);
+            }
+        }
+
+        private async Task PrintSpecificInvoiceAsync(string invoiceNumber)
+        {
+            try
+            {
+                pnlLoading.Visibility = Visibility.Visible;
+                try
+                {
+                    // Query details from VentesG for the selected invoice
+                    string sql = @"
+                        SELECT vg.*, c.Nom_Client as ClientName, c.NIF as ClientNIF, c.ICE as ClientICE, c.RC as ClientRC, c.NIS as ClientNIS, s.Code_barres, s.Category
+                        FROM VentesG vg 
+                        LEFT JOIN Clients c ON vg.ID_Client = c.ID_Client
+                        LEFT JOIN Stock s ON s.ID_Article = COALESCE(vg.ID_Article, 0) OR s.Reference = vg.Reference
+                        WHERE vg.N_Facture = @inv";
+                    
+                    DataTable dt = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@inv", invoiceNumber) });
+
+                    if (dt.Rows.Count == 0) return;
+
+                    var shop = await GetShopSettings();
+                    var invNo = invoiceNumber;
+
+                    string safeInv = string.Join("_", invoiceNumber.Split(Path.GetInvalidFileNameChars()));
+                    string path = Path.Combine(Path.GetTempPath(), $"Facture_{safeInv}.pdf");
+
+                    decimal ancienCredit = 0m, montantPaye = 0m, creditApres = 0m, montantRestant = 0m;
+                    var debt = await DatabaseService.GetInvoiceDebtAsync("VenteDetails", invoiceNumber);
+                    if (debt.HasValue)
+                    {
+                        ancienCredit = debt.Value.AncienCredit;
+                        montantPaye = debt.Value.MontantPaye;
+                        creditApres = debt.Value.CreditApres;
+                        montantRestant = debt.Value.MontantRestant;
+                    }
+                    List<WholesaleSaleItem> items = null!;
+                    await Task.Run(() =>
+                    {
+                        items = new List<WholesaleSaleItem>();
+                        foreach (DataRow r in dt.Rows)
+                        {
+                            items.Add(new WholesaleSaleItem
+                            {
+                                InvoiceNo = ToStr(r["N_Facture"]),
+                                Designation = ToStr(r["Designation"]),
+                                Reference = ToStr(r["Reference"]),
+                                Marque = ToStr(r["Marque"]),
+                                CodeBarres = dt.Columns.Contains("Code_barres") ? ToStr(r["Code_barres"]) : "",
+                                Category = dt.Columns.Contains("Category") ? ToStr(r["Category"]) : "",
+                                Client = ToStr(r["ClientName"]),
+                                NIF = ToStr(r["ClientNIF"]),
+                                ClientICE = ToStr(r["ClientICE"]),
+                                ClientRC = ToStr(r["ClientRC"]),
+                                ClientNIS = ToStr(r["ClientNIS"]),
+                                Qty = ToDec(r["Quant"]),
+                                Price = ToDec(r["Prix_Gros"]),
+                                PriceHT = ToColDec(dt, r, "Prix_HT", ToDec(r["Prix_Gros"])),
+                                TvaRate = ToColDec(dt, r, "TVA_TAUX", 0m),
+                                Unit = ToStr(r["Unit"]),
+                                Date = ToDateTime(r["Date_Vente"]),
+                                AncienCredit = ancienCredit,
+                                MontantPaye = montantPaye,
+                                CreditApres = creditApres,
+                                MontantRestant = montantRestant
+                            });
+                        }
+
+                        var invSettings = PrintSettingsManager.GetSettings();
+                        var doc = new WholesaleSummaryReport(items, shop,
+                            () => Strings.sales_report_invoice_title,
+                            () => string.Format(Strings.sales_report_invoice_detail_format, invNo),
+                            true);
+                        doc.ShowDebtSummary = true;
+                        doc.ShowPriceHtColumn = invSettings.InvoiceShowPriceHtColumn;
+                        doc.ShowTvaRateColumn = invSettings.InvoiceShowTvaRateColumn;
+                        doc.SaleTotalTtc = invSettings.InvoiceSaleTotalTtc;
+                        doc.GeneratePdf(path);
+                    });
+
+                    // Check if direct print is enabled
+                    var printSettings = PrintSettingsManager.GetSettings();
+                    if (printSettings.SkipPrintDialog && !string.IsNullOrEmpty(printSettings.DefaultPrinter))
+                    {
+                        await PrintDirectly(path, printSettings);
+                    }
+                    else
+                    {
+                        string ticketPath = await BuildThermalTicketFileAsync(items, shop, invoiceNumber,
+                            () => Strings.sales_report_invoice_title,
+                            () => string.Format(Strings.sales_report_invoice_detail_format, invNo));
+                        var pdfViewer = new PdfViewerWindow(path, string.Format(Strings.purchase_report_invoice_no_format, invoiceNumber), ticketPath,
+                            new PdfViewerWindow.SaleInvoiceContext
+                            {
+                                Items = items,
+                                Shop = shop,
+                                TitleFactory = () => Strings.sales_report_invoice_title,
+                                SubTitleFactory = () => string.Format(Strings.sales_report_invoice_detail_format, invNo),
+                                ShowDebtSummary = true
+                            });
+                        pdfViewer.Owner = Window.GetWindow(this);
+                        pdfViewer.ShowDialog();
+                    }
+                }
+                finally
+                {
+                    pnlLoading.Visibility = Visibility.Collapsed;
+                }
+            }
+            catch (Exception ex) { MessageBox.Show(string.Format(Strings.purchase_report_print_error, ex.Message)); }
+        }
+
+        private async Task<string> BuildThermalTicketFileAsync(List<WholesaleSaleItem> items, ShopInfo shop, string invoiceNumber, Func<string> titleFactory, Func<string> subtitleFactory)
+        {
+            if (items == null || items.Count == 0) return "";
+            try
+            {
+                var printSettings = PrintSettingsManager.GetSettings();
+                float pageWidth = printSettings.TicketWidth > 0
+                    ? printSettings.TicketWidth * 72f / 25.4f
+                    : 227f;
+                if (pageWidth < 0) pageWidth = 227f;
+                float qrSize = printSettings.QrSize;
+
+                string safeInv = string.Join("_", invoiceNumber.Split(Path.GetInvalidFileNameChars()));
+                string path = Path.Combine(Path.GetTempPath(), $"Ticket_{safeInv}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
+
+                await Task.Run(() =>
+                {
+                    var doc = new ThermalTicketReport(items, shop,
+                        titleFactory, subtitleFactory,
+                        pageWidth: pageWidth, qrSize: qrSize);
+                    doc.GeneratePdf(path);
+                });
+                return path;
+            }
+            catch
+            {
+                return "";
+            }
+        }
+
+        private async void BtnViewInvoice_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgvSales.SelectedItem is SaleSummaryRowUI row)
+            {
+                await ViewSpecificInvoiceInPageAsync(row.ID);
+            }
+        }
+
+        private async Task ViewSpecificInvoiceInPageAsync(string invoiceNumber)
+        {
+            try
+            {
+                pnlLoading.Visibility = Visibility.Visible;
+                try
+                {
+                    // Query details from VentesG for the selected invoice
+                    string sql = @"
+                        SELECT vg.*, c.Nom_Client as ClientName, c.NIF as ClientNIF, c.ICE as ClientICE, c.RC as ClientRC, c.NIS as ClientNIS, s.Code_barres, s.Category
+                        FROM VentesG vg 
+                        LEFT JOIN Clients c ON vg.ID_Client = c.ID_Client
+                        LEFT JOIN Stock s ON s.ID_Article = COALESCE(vg.ID_Article, 0) OR s.Reference = vg.Reference
+                        WHERE vg.N_Facture = @inv";
+                    
+                    DataTable dt = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@inv", invoiceNumber) });
+
+                    if (dt.Rows.Count == 0) return;
+
+                    var shop = await GetShopSettings();
+                    var invNo = invoiceNumber;
+
+                    string uniqueId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                    string safeInv = string.Join("_", invoiceNumber.Split(Path.GetInvalidFileNameChars()));
+                    string path = Path.Combine(Path.GetTempPath(), $"Facture_{safeInv}_{uniqueId}.pdf");
+
+                    decimal ancienCredit = 0m, montantPaye = 0m, creditApres = 0m, montantRestant = 0m;
+                    var debt = await DatabaseService.GetInvoiceDebtAsync("VenteDetails", invoiceNumber);
+                    if (debt.HasValue)
+                    {
+                        ancienCredit = debt.Value.AncienCredit;
+                        montantPaye = debt.Value.MontantPaye;
+                        creditApres = debt.Value.CreditApres;
+                        montantRestant = debt.Value.MontantRestant;
+                    }
+
+                    await Task.Run(() =>
+                    {
+                        var items = new List<WholesaleSaleItem>();
+                        foreach (DataRow r in dt.Rows)
+                        {
+                            items.Add(new WholesaleSaleItem
+                            {
+                                InvoiceNo = ToStr(r["N_Facture"]),
+                                Designation = ToStr(r["Designation"]),
+                                Reference = ToStr(r["Reference"]),
+                                Marque = ToStr(r["Marque"]),
+                                CodeBarres = dt.Columns.Contains("Code_barres") ? ToStr(r["Code_barres"]) : "",
+                                Category = dt.Columns.Contains("Category") ? ToStr(r["Category"]) : "",
+                                Client = ToStr(r["ClientName"]),
+                                NIF = ToStr(r["ClientNIF"]),
+                                ClientICE = ToStr(r["ClientICE"]),
+                                ClientRC = ToStr(r["ClientRC"]),
+                                ClientNIS = ToStr(r["ClientNIS"]),
+                                Qty = ToDec(r["Quant"]),
+                                Price = ToDec(r["Prix_Gros"]),
+                                PriceHT = ToColDec(dt, r, "Prix_HT", ToDec(r["Prix_Gros"])),
+                                TvaRate = ToColDec(dt, r, "TVA_TAUX", 0m),
+                                Unit = ToStr(r["Unit"]),
+                                Date = ToDateTime(r["Date_Vente"]),
+                                AncienCredit = ancienCredit,
+                                MontantPaye = montantPaye,
+                                CreditApres = creditApres,
+                                MontantRestant = montantRestant
+                            });
+                        }
+
+                        var invSettings = PrintSettingsManager.GetSettings();
+                        var doc = new WholesaleSummaryReport(items, shop,
+                            () => Strings.sales_report_invoice_title,
+                            () => string.Format(Strings.sales_report_invoice_detail_format, invNo),
+                            true);
+                        doc.ShowDebtSummary = true;
+                        doc.ShowPriceHtColumn = invSettings.InvoiceShowPriceHtColumn;
+                        doc.ShowTvaRateColumn = invSettings.InvoiceShowTvaRateColumn;
+                        doc.SaleTotalTtc = invSettings.InvoiceSaleTotalTtc;
+                        doc.GeneratePdf(path);
+                    });
+
+                    // Afficher le PDF dans la m�me page au lieu d'une nouvelle fen�tre (comme le bouton d'impression de la barre d'outils)
+                    DisplayPdfInPage(path);
+                }
+                finally
+                {
+                    pnlLoading.Visibility = Visibility.Collapsed;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.purchase_report_invoice_display_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private async void BtnViewDetails_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgvSales.SelectedItem is SaleSummaryRowUI row)
+            {
+                try
+                {
+                    // Query details from VentesG for the selected invoice
+                    string sql = @"
+                        SELECT vg.*, c.Nom_Client as ClientName 
+                        FROM VentesG vg 
+                        LEFT JOIN Clients c ON vg.ID_Client = c.ID_Client 
+                        WHERE vg.N_Facture = @inv";
+
+                    DataTable dt = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@inv", row.ID) });
+
+                    var items = new List<InvoiceDetailsDialog.InvoiceItem>();
+                    foreach (DataRow r in dt.Rows)
+                    {
+                        items.Add(new InvoiceDetailsDialog.InvoiceItem
+                        {
+                            Reference = ToStr(r["Reference"]),
+                            Designation = ToStr(r["Designation"]),
+                            Marque = ToStr(r["Marque"]),
+                            Unit = r.Table.Columns.Contains("Unit") ? ToStr(r["Unit"]) : "",
+                            Qty = ToDec(r["Quant"]),
+                            Price = ToDec(r["Prix_Gros"])
+                        });
+                    }
+
+                    if (items.Count == 0) return;
+
+                    var dialog = new InvoiceDetailsDialog(
+                        Strings.sales_report_detail_dialog_title,
+                        string.Format(Strings.purchase_report_invoice_no_format, row.ID),
+                        row.ID,
+                        row.Date,
+                        row.Client,
+                        row.Montant,
+                        items
+                    );
+                    dialog.Owner = Window.GetWindow(this);
+                    dialog.ShowDialog();
+                }
+                catch (Exception ex) { MessageBox.Show(string.Format(Strings.report_error_format, ex.Message)); }
+            }
+        }
+
+        private void BtnPrintPreviewPdf_Click(object sender, RoutedEventArgs e)
+        {
+            if (!string.IsNullOrEmpty(_currentPdfPath) && File.Exists(_currentPdfPath))
+            {
+                var pdfViewer = new PdfViewerWindow(_currentPdfPath, Strings.print);
+                pdfViewer.Owner = Window.GetWindow(this);
+                pdfViewer.ShowDialog();
+            }
+        }
+
+        private void BtnMinusCopy_Click(object sender, RoutedEventArgs e)
+        {
+            if (txtCopies != null && int.TryParse(txtCopies.Text, out int copies))
+            {
+                if (copies > 1)
+                    txtCopies.Text = (copies - 1).ToString();
+            }
+        }
+
+        private void BtnPlusCopy_Click(object sender, RoutedEventArgs e)
+        {
+            if (txtCopies != null && int.TryParse(txtCopies.Text, out int copies))
+            {
+                txtCopies.Text = (copies + 1).ToString();
+            }
+        }
+
+        private void LoadPrinters()
+        {
+            try
+            {
+                cbPrinters.Items.Clear();
+                foreach (string printer in System.Drawing.Printing.PrinterSettings.InstalledPrinters)
+                {
+                    cbPrinters.Items.Add(printer);
+                }
+
+                // Select default printer
+                System.Drawing.Printing.PrinterSettings settings = new System.Drawing.Printing.PrinterSettings();
+                string defaultPrinter = settings.PrinterName;
+                if (cbPrinters.Items.Contains(defaultPrinter))
+                {
+                    cbPrinters.SelectedItem = defaultPrinter;
+                }
+                else if (cbPrinters.Items.Count > 0)
+                {
+                    cbPrinters.SelectedIndex = 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.purchase_report_printer_load_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private async Task<ShopInfo> GetShopSettings()
+        {
+            return await DatabaseService.GetShopInfoAsync();
+        }
+
+        private void UpdateLoadingState()
+        {
+            if (pnlLoading == null) return;
+            pnlLoading.Visibility = _isLoading ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    public class SaleSummaryRowUI
+    {
+        public string ID { get; set; } = "";
+        public DateTime Date { get; set; }
+        public string Client { get; set; } = "";
+        public string Type { get; set; } = "";
+        public decimal Montant { get; set; }
+    }
+
+    // Helper Conversion Methods
+    public partial class SalesReportsPage
+    {
+        private static string ToStr(object? v) => v is null || v == DBNull.Value ? "" : v.ToString()!.Trim();
+        private static decimal ToDec(object? v) => v is null || v == DBNull.Value ? 0m : Convert.ToDecimal(v);
+        private static decimal ToColDec(System.Data.DataTable dt, System.Data.DataRow r, string name, decimal fallback)
+        {
+            foreach (System.Data.DataColumn c in dt.Columns)
+            {
+                if (string.Equals(c.ColumnName, name, StringComparison.OrdinalIgnoreCase))
+                    return ToDec(r[c]);
+            }
+            return fallback;
+        }
+        private static DateTime ToDateTime(object? v)
+        {
+            if (v is null || v == DBNull.Value) return DateTime.MinValue;
+            if (v is DateTime dt) return dt;
+            string s = v.ToString().Trim();
+            int spaceIdx = s.LastIndexOf(' ');
+            if (spaceIdx > 19 && s.IndexOf(':') > 0)
+                s = s.Substring(0, spaceIdx);
+            if (DateTime.TryParse(s, out DateTime res)) return res;
+            return DateTime.MinValue;
+        }
+    }
+}

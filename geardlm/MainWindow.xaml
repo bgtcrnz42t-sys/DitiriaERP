@@ -1,0 +1,259 @@
+<Window x:Class="Nexus.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fa="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.FontAwesome"
+        xmlns:res="clr-namespace:Nexus.Resources"
+        Title="Nexus"
+        Height="720" Width="1200"
+        MinWidth="1024" MinHeight="680"
+        WindowStartupLocation="CenterScreen"
+        WindowState="Maximized"
+        Background="#F5F6FA"
+        FontFamily="Segoe UI"
+        Icon="pack://application:,,,/Resources/Nexus26.ico"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <Grid x:Name="RootGrid">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar Navigation -->
+        <Border Grid.Column="0" Background="Transparent" BorderThickness="0" Padding="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/> <!-- Logo Area -->
+                    <RowDefinition Height="*"/>    <!-- Menu Area -->
+                    <RowDefinition Height="Auto"/> <!-- Footer Area -->
+                </Grid.RowDefinitions>
+
+                <!-- Logo at Top -->
+                <StackPanel Grid.Row="0" Margin="0,15,0,0" HorizontalAlignment="Center">
+                    <Image Source="pack://application:,,,/Resources/Nexus26.png" 
+       Width="70" Height="70" 
+       Stretch="Uniform" 
+       RenderOptions.BitmapScalingMode="HighQuality"/>
+                </StackPanel>
+
+                <Grid Grid.Row="1" x:Name="NavPanel" VerticalAlignment="Stretch" Margin="0,6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <!-- Dashboard -->
+                    <Button Grid.Row="0" x:Name="btnNavDashboard" Style="{StaticResource NavCardButtonStyle}" Click="NavDashboard_Click">
+                        <StackPanel Orientation="Vertical">
+                            <fa:PackIconFontAwesome Kind="TableCellsLargeSolid" Width="18" Height="18" Foreground="#3B82F6" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.nav_dashboard}" FontSize="9" FontWeight="SemiBold" Foreground="#334155" Margin="0,4,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Stock -->
+                    <Button Grid.Row="1" x:Name="btnNavStockGroup" Style="{StaticResource NavCardButtonStyle}" Click="NavStockMenu_Click">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="mnuStockManagement" Header="{x:Static res:Strings.nav_stock_management}" Click="NavInventory_Click">
+                                    <MenuItem.Icon><fa:PackIconFontAwesome Kind="BoxesStackedSolid" Width="12"/></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem x:Name="mnuStockInventaire" Header="{x:Static res:Strings.nav_stock_inventory}" Click="NavInventaire_Click">
+                                    <MenuItem.Icon><fa:PackIconFontAwesome Kind="ClipboardListSolid" Width="12"/></MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                        <Grid>
+                            <StackPanel Orientation="Vertical">
+                                <fa:PackIconFontAwesome Kind="BoxSolid" Width="18" Height="18" Foreground="#3B82F6" HorizontalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
+                                    <TextBlock Text="{x:Static res:Strings.nav_stock}" FontSize="9" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center"/>
+                                    <fa:PackIconFontAwesome Kind="ChevronDownSolid" Width="4" Height="4" Foreground="#94A3B8" Margin="2,1,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <Border x:Name="brdStockBadge" Style="{StaticResource NotificationBadgeStyle}" Margin="0,-2,-2,0">
+                                <TextBlock x:Name="txtStockBadge" Text="0" FontSize="8" Foreground="White" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                            </Border>
+                        </Grid>
+                    </Button>
+
+                    <!-- Sales -->
+                    <Button Grid.Row="2" x:Name="btnNavSales" Style="{StaticResource NavCardButtonStyle}" Click="NavSalesMenu_Click">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="mnuSalesWholesale" Header="{x:Static res:Strings.nav_sales_wholesale}" Click="NavWholesale_Click">
+                                    <MenuItem.Icon><fa:PackIconFontAwesome Kind="CashRegisterSolid" Width="12"/></MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                        <StackPanel Orientation="Vertical">
+                            <fa:PackIconFontAwesome Kind="CartShoppingSolid" Width="18" Height="18" Foreground="#3B82F6" HorizontalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
+                                <TextBlock Text="{x:Static res:Strings.nav_sales}" FontSize="9" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center"/>
+                                <fa:PackIconFontAwesome Kind="ChevronDownSolid" Width="4" Height="4" Foreground="#94A3B8" Margin="2,1,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Purchases -->
+                    <Button Grid.Row="3" x:Name="btnNavPurchGroup" Style="{StaticResource NavCardButtonStyle}" Click="NavPurchMenu_Click">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="mnuPurchSuppliers" Header="{x:Static res:Strings.nav_suppliers_list}" Click="NavSuppliers_Click">
+                                    <MenuItem.Icon><fa:PackIconFontAwesome Kind="TruckSolid" Width="12"/></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem x:Name="mnuPurchManagement" Header="{x:Static res:Strings.nav_purchases_management}" Click="NavPurchases_Click">
+                                    <MenuItem.Icon><fa:PackIconFontAwesome Kind="FileInvoiceDollarSolid" Width="12"/></MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                        <StackPanel Orientation="Vertical">
+                            <fa:PackIconFontAwesome Kind="TruckRampBoxSolid" Width="18" Height="18" Foreground="#3B82F6" HorizontalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
+                                <TextBlock Text="{x:Static res:Strings.nav_purchases}" FontSize="9" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center"/>
+                                <fa:PackIconFontAwesome Kind="ChevronDownSolid" Width="4" Height="4" Foreground="#94A3B8" Margin="2,1,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Customers -->
+                    <Button Grid.Row="4" x:Name="btnNavCustomers" Style="{StaticResource NavCardButtonStyle}" Click="NavCustomers_Click">
+                        <StackPanel Orientation="Vertical">
+                            <fa:PackIconFontAwesome Kind="UsersSolid" Width="18" Height="18" Foreground="#3B82F6" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.nav_clients}" FontSize="9" FontWeight="SemiBold" Foreground="#334155" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Reports -->
+                    <Button Grid.Row="5" x:Name="btnNavReports" Style="{StaticResource NavCardButtonStyle}" Click="NavReports_Click">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="mnuReportSuppliers" Header="{x:Static res:Strings.nav_reports_suppliers}" Click="NavSupplierReports_Click">
+                                    <MenuItem.Icon><fa:PackIconFontAwesome Kind="TruckSolid" Width="12"/></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem x:Name="mnuReportCustomers" Header="{x:Static res:Strings.nav_reports_clients}" Click="NavCustomerReports_Click">
+                                    <MenuItem.Icon><fa:PackIconFontAwesome Kind="UsersSolid" Width="12"/></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem x:Name="mnuReportStock" Header="{x:Static res:Strings.nav_reports_stock}" Click="NavStockReports_Click">
+                                    <MenuItem.Icon><fa:PackIconFontAwesome Kind="BoxesStackedSolid" Width="12"/></MenuItem.Icon>
+                                </MenuItem>
+                                <Separator/>
+                                <MenuItem x:Name="mnuReportSales" Header="{x:Static res:Strings.nav_reports_wholesale}" Click="NavSalesReports_Click">
+                                    <MenuItem.Icon><fa:PackIconFontAwesome Kind="CartShoppingSolid" Width="12"/></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem x:Name="mnuReportRetail" Header="{x:Static res:Strings.nav_reports_retail}" Click="NavRetailReports_Click">
+                                    <MenuItem.Icon><fa:PackIconFontAwesome Kind="StoreSolid" Width="12"/></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem x:Name="mnuReportPurchases" Header="{x:Static res:Strings.nav_reports_purchases}" Click="NavPurchaseReports_Click">
+                                    <MenuItem.Icon><fa:PackIconFontAwesome Kind="FileInvoiceDollarSolid" Width="12"/></MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                        <StackPanel Orientation="Vertical">
+                            <fa:PackIconFontAwesome Kind="ChartBarSolid" Width="18" Height="18" Foreground="#3B82F6" HorizontalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
+                                <TextBlock Text="{x:Static res:Strings.nav_reports}" FontSize="9" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center"/>
+                                <fa:PackIconFontAwesome Kind="ChevronDownSolid" Width="4" Height="4" Foreground="#94A3B8" Margin="2,1,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Settings -->
+                    <Button Grid.Row="6" x:Name="btnNavSettings" Style="{StaticResource NavCardButtonStyle}" Click="NavSettings_Click">
+                        <StackPanel Orientation="Vertical">
+                            <fa:PackIconFontAwesome Kind="GearSolid" Width="18" Height="18" Foreground="#3B82F6" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.nav_settings}" FontSize="9" FontWeight="SemiBold" Foreground="#334155" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                </Grid>
+
+                <!-- Logout at very bottom -->
+
+                <StackPanel Grid.Row="2" Margin="0,0,0,10">
+                    <Button x:Name="btnNavLogout" Style="{StaticResource NavCardButtonStyle}" Click="NavLogout_Click">
+                        <StackPanel Orientation="Vertical">
+                            <fa:PackIconFontAwesome Kind="ArrowRightFromBracketSolid" Width="18" Height="18" Foreground="#EF4444" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.nav_logout}" FontSize="8" FontWeight="Bold" Foreground="#EF4444" Margin="0,3,0,0" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Main Content Area -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Tab Bar -->
+            <Border Grid.Row="0" Background="#E2E8F0" BorderThickness="0,0,0,1" BorderBrush="#CBD5E1" Height="30">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    
+                    <!-- Scrollable Tab Container -->
+                    <ScrollViewer Grid.Column="0" x:Name="TabScrollViewer" 
+                                  HorizontalScrollBarVisibility="Hidden" 
+                                  VerticalScrollBarVisibility="Disabled"
+                                  Focusable="False"
+                                  VerticalAlignment="Bottom"
+                                  Margin="0,0,0,-1"
+                                  PreviewMouseWheel="TabScrollViewer_PreviewMouseWheel">
+                        <StackPanel x:Name="TabStrip" Orientation="Horizontal" VerticalAlignment="Bottom"/>
+                    </ScrollViewer>
+
+                    <!-- Shortcut Guide (compact & subtle) -->
+                    <Border Grid.Column="1" VerticalAlignment="Center" Margin="6,0,6,0" Padding="6,2" 
+                            Background="#F1F5F9" CornerRadius="4" BorderBrush="#E2E8F0" BorderThickness="1">
+                        <TextBlock FontSize="9" FontWeight="Medium" Foreground="#64748B" 
+                                   Text="Ctrl+Tab · Ctrl+1-9 · Ctrl+W"/>
+                    </Border>
+
+                    <!-- Add Tab Button -->
+                    <Button Grid.Column="2" x:Name="btnAddTab" Width="22" Height="22" Margin="0,0,6,0"
+                            Background="Transparent" BorderThickness="0" Cursor="Hand"
+                            ToolTip="{x:Static res:Strings.nav_add_tab}"
+                            Click="BtnAddTab_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="bdr" Background="{TemplateBinding Background}" CornerRadius="4">
+                                    <fa:PackIconFontAwesome x:Name="ico" Kind="PlusSolid" Width="10" Height="10" 
+                                                           Foreground="#64748B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="bdr" Property="Background" Value="#CBD5E1"/>
+                                        <Setter TargetName="ico" Property="Foreground" Value="#1E293B"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Tab Host -->
+            <Grid Grid.Row="1" x:Name="TabHost"/>
+
+            <!-- Floating License Badge -->
+            <StackPanel Grid.RowSpan="2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,28,15,0" Orientation="Horizontal">
+                <Border x:Name="brdLicenceBadge" Padding="12,6" CornerRadius="20" Background="#F1F5F9" BorderBrush="#E2E8F0" BorderThickness="1">
+                    <StackPanel Orientation="Horizontal">
+                        <fa:PackIconFontAwesome x:Name="icoLicenceBadge" Kind="ShieldHalvedSolid" Width="14" Height="14" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="txtLicenceBadge" Text="{x:Static res:Strings.nav_checking}" FontSize="12" FontWeight="Bold" Foreground="#1E293B" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

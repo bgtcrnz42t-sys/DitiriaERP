@@ -1,0 +1,351 @@
+<Window x:Class="Nexus.Views.PhoneConnectionDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:Nexus.Resources"
+        xmlns:fa="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.FontAwesome"
+        xmlns:qrcode="clr-namespace:QRCoder;assembly=QRCoder"
+        Title="{x:Static res:Strings.phone_config_title}" 
+        Height="600" Width="700"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="#F1F5F9"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <DropShadowEffect x:Key="CardShadow" Color="#000000" Direction="270" ShadowDepth="2" BlurRadius="12" Opacity="0.1"/>
+        
+        <!-- Spinner Rotation Animation -->
+        <Storyboard x:Key="SpinnerAnimation" RepeatBehavior="Forever">
+            <DoubleAnimation 
+                Storyboard.TargetName="spinnerRotate" 
+                Storyboard.TargetProperty="Angle" 
+                From="0" To="360" 
+                Duration="0:0:1"/>
+        </Storyboard>
+
+        <!-- Big Action Button -->
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Background" Value="#22C55E"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="Padding" Value="24,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#16A34A"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Background" Value="#9CA3AF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Compact Primary Button -->
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#0284C7"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="12,4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#0369A1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Compact Secondary Button -->
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#374151"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="BorderBrush" Value="#E5E7EB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="12,4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#F9FAFB"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Tab Button -->
+        <Style x:Key="TabButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#64748B"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="16,12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" 
+                                Background="{TemplateBinding Background}" 
+                                BorderBrush="#E5E7EB"
+                                BorderThickness="0,0,0,2"
+                                CornerRadius="0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Tag" Value="Active">
+                                <Setter Property="Foreground" Value="#0284C7"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="#0284C7"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,20">
+            <Border Background="#E0F2FE" CornerRadius="10" Padding="12" Margin="0,0,16,0">
+                <fa:PackIconFontAwesome Kind="MobileScreenButtonSolid" Width="28" Height="28" Foreground="#0284C7"/>
+            </Border>
+            <StackPanel>
+                <TextBlock Text="{x:Static res:Strings.phone_config_title}" FontSize="20" FontWeight="Bold" Foreground="#111827"/>
+                <TextBlock Text="{x:Static res:Strings.phone_config_desc}" FontSize="13" Foreground="#6B7280"/>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Content Area - Single Compact Page -->
+        <Border Grid.Row="1" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="12" Padding="16" Effect="{StaticResource CardShadow}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!-- Section 1: Connection Status -->
+                    <Border Background="#F9FAFB" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="État de la connexion:" FontSize="12" FontWeight="Bold" Foreground="#374151" Margin="0,0,0,8"/>
+                                
+                                <!-- SQL Server -->
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <fa:PackIconFontAwesome x:Name="iconSqlStatus" Kind="ServerSolid" Width="14" Height="14" Foreground="#9CA3AF" Margin="0,0,6,0"/>
+                                    <TextBlock Text="SQL Server:" FontSize="11" Foreground="#6B7280" Margin="0,0,4,0"/>
+                                    <TextBlock x:Name="txtSqlStatus" Text="Vérification..." FontSize="11" FontWeight="SemiBold" Foreground="#9CA3AF"/>
+                                </StackPanel>
+                                
+                                <!-- TCP/IP -->
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <fa:PackIconFontAwesome x:Name="iconTcpStatus" Kind="EthernetSolid" Width="14" Height="14" Foreground="#9CA3AF" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{x:Static res:Strings.phone_label_tcpip}" FontSize="11" Foreground="#6B7280" Margin="0,0,4,0"/>
+                                    <TextBlock x:Name="txtTcpStatus" Text="Vérification..." FontSize="11" FontWeight="SemiBold" Foreground="#9CA3AF"/>
+                                </StackPanel>
+                                
+                                <!-- IPAll Port 1433 -->
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <fa:PackIconFontAwesome x:Name="iconIpAllStatus" Kind="NetworkWiredSolid" Width="14" Height="14" Foreground="#9CA3AF" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{x:Static res:Strings.phone_label_ipall_port}" FontSize="11" Foreground="#6B7280" Margin="0,0,4,0"/>
+                                    <TextBlock x:Name="txtIpAllStatus" Text="Vérification..." FontSize="11" FontWeight="SemiBold" Foreground="#9CA3AF"/>
+                                </StackPanel>
+                                
+                                <!-- Port 1433 -->
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <fa:PackIconFontAwesome x:Name="iconPortStatus" Kind="NetworkWiredSolid" Width="14" Height="14" Foreground="#9CA3AF" Margin="0,0,6,0"/>
+                                    <TextBlock Text="Port 1433:" FontSize="11" Foreground="#6B7280" Margin="0,0,4,0"/>
+                                    <TextBlock x:Name="txtPortStatus" Text="Vérification..." FontSize="11" FontWeight="SemiBold" Foreground="#9CA3AF"/>
+                                </StackPanel>
+                                
+                                <!-- Firewall -->
+                                <StackPanel Orientation="Horizontal">
+                                    <fa:PackIconFontAwesome x:Name="iconFirewallStatus" Kind="ShieldHalvedSolid" Width="14" Height="14" Foreground="#9CA3AF" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{x:Static res:Strings.phone_label_firewall}" FontSize="11" Foreground="#6B7280" Margin="0,0,4,0"/>
+                                    <TextBlock x:Name="txtFirewallStatus" Text="Vérification..." FontSize="11" FontWeight="SemiBold" Foreground="#9CA3AF"/>
+                                </StackPanel>
+                            </StackPanel>
+                            
+                            <!-- Status Badge -->
+                            <Border x:Name="borderStatusBadge" Grid.Column="1" Background="#FEE2E2" CornerRadius="6" Padding="8,4" VerticalAlignment="Top">
+                                <TextBlock x:Name="txtStatusBadge" Text="{x:Static res:Strings.status_not_ready}" FontSize="10" FontWeight="Bold" Foreground="#DC2626"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Admin Warning -->
+                    <TextBlock x:Name="txtAdminWarning" Text="⚠️ Droits administrateur requis" 
+                               FontSize="11" Foreground="#DC2626" FontWeight="SemiBold"
+                               Margin="0,0,0,8" Visibility="Collapsed" TextWrapping="Wrap"/>
+
+                    <!-- Section 2: Start Server Button (Big) -->
+                    <Border x:Name="pnlStartServer" Background="#F0FDF4" BorderBrush="#86EFAC" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{x:Static res:Strings.phone_start_server}" FontSize="14" FontWeight="Bold" Foreground="#166534" Margin="0,0,0,4"/>
+                                <TextBlock Text="{x:Static res:Strings.phone_auto_activate_desc}" FontSize="11" Foreground="#22C55E"/>
+                            </StackPanel>
+                            
+                            <Button x:Name="btnShowStatus" Grid.Column="1" Content="📊 État" Style="{StaticResource SecondaryButton}" 
+                                    Click="BtnShowStatus_Click" Margin="0,0,8,0" ToolTip="Afficher l'état de la connexion"/>
+                            <Button x:Name="btnStartServer" Grid.Column="2" Content="▶ {x:Static res:Strings.phone_start_btn}" Style="{StaticResource ActionButton}" Click="BtnStartServer_Click"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Section 2b: Loading/ReStart Panel (Hidden by default) -->
+                    <Border x:Name="pnlRestarting" Background="#FEF3C7" BorderBrush="#FCD34D" BorderThickness="1" CornerRadius="8" Padding="20" Margin="0,0,0,12" Visibility="Collapsed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <!-- Rotating Spinner -->
+                            <ContentControl Style="{StaticResource RingSpinner}" Grid.Column="0"
+                                            Width="32" Height="32" Foreground="#F59E0B"
+                                            Margin="0,0,16,0" VerticalAlignment="Center"/>
+                            
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="⏳ Configuration en cours..." FontSize="14" FontWeight="Bold" Foreground="#92400E" Margin="0,0,0,6"/>
+                                <TextBlock x:Name="txtRestartCountdown" Text="{x:Static res:Strings.phone_status_restart_desc}" FontSize="12" Foreground="#B45309" FontWeight="SemiBold"/>
+                                <TextBlock Text="{x:Static res:Strings.phone_save_work_warning}" FontSize="11" Foreground="#D97706" Margin="0,4,0,0" FontStyle="Italic"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Section 3: Connection Info -->
+                    <Border Background="#E0F2FE" BorderBrush="#7DD3FC" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="Informations de connexion:" FontSize="12" FontWeight="Bold" Foreground="#0369A1" Margin="0,0,0,8"/>
+                            
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <RadioButton x:Name="rbHostname" Content="Nom du PC" IsChecked="True" FontSize="11" Click="RbConnectionType_Click" Margin="0,0,12,0"/>
+                                <RadioButton x:Name="rbIPAddress" Content="IP" FontSize="11" Click="RbConnectionType_Click"/>
+                            </StackPanel>
+                            
+                            <Grid Margin="0,0,0,4">
+                                <TextBlock Text="{x:Static res:Strings.phone_server_label}" FontSize="11" Foreground="#0369A1"/>
+                                <TextBlock x:Name="lblServerIP" Text="..." FontSize="11" FontWeight="Bold" Foreground="#0284C7" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <Grid Margin="0,0,0,4">
+                                <TextBlock Text="Base:" FontSize="11" Foreground="#0369A1"/>
+                                <TextBlock x:Name="lblDatabaseName" Text="..." FontSize="11" FontWeight="Bold" Foreground="#0284C7" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <Grid>
+                                <TextBlock Text="Port:" FontSize="11" Foreground="#0369A1"/>
+                                <TextBlock Text="1433" FontSize="11" FontWeight="Bold" Foreground="#0284C7" HorizontalAlignment="Right"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Section 4: QR Code for Connexion Mobile (When successful) -->
+                    <Border x:Name="pnlSuccess" Background="#DCFCE7" BorderBrush="#22C55E" BorderThickness="2" CornerRadius="8" Padding="12" Margin="0,0,0,12" Visibility="Collapsed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{x:Static res:Strings.phone_server_ready}" FontSize="14" FontWeight="Bold" Foreground="#166534" Margin="0,0,0,4"/>
+                                <TextBlock Text="Scannez ce QR Code avec l'application mobile Nexus:" FontSize="11" Foreground="#22C55E" Margin="0,0,0,8"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <fa:PackIconFontAwesome Kind="MobileScreenButtonSolid" Width="16" Height="16" Foreground="#22C55E" Margin="0,0,6,0"/>
+                                    <TextBlock x:Name="lblConnectionInfo" Text="En attente de connexion..." FontSize="11" Foreground="#16A34A"/>
+                                </StackPanel>
+                            </StackPanel>
+                            
+                            <Border Grid.Column="1" Background="White" BorderBrush="#86EFAC" BorderThickness="2" CornerRadius="6" Padding="8" Margin="12,0,0,0">
+                                <Grid Width="120" Height="120">
+                                    <Image x:Name="imgQRCode" Stretch="Uniform"/>
+                                    <TextBlock x:Name="txtQRPlaceholder" Text="QR" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#9CA3AF" FontSize="12"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Section 5: QR Support (Only when setup FAILED) -->
+                    <Border x:Name="pnlSupportQR" Background="#FEE2E2" BorderBrush="#FCA5A5" BorderThickness="2" CornerRadius="8" Padding="12" Margin="0,0,0,12" Visibility="Collapsed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="❌ Configuration échouée" FontSize="14" FontWeight="Bold" Foreground="#DC2626" Margin="0,0,0,4"/>
+                                <TextBlock Text="{x:Static res:Strings.phone_support_qr_desc}" FontSize="11" Foreground="#991B1B" Margin="0,0,0,8"/>
+                                <TextBlock x:Name="txtErrorDetails" Text="Diagnostic en cours..." FontSize="10" Foreground="#B91C1C" FontStyle="Italic"/>
+                            </StackPanel>
+                            
+                            <Border Grid.Column="1" Background="White" BorderBrush="#FCA5A5" BorderThickness="2" CornerRadius="6" Padding="8" Margin="12,0,0,0">
+                                <Grid Width="120" Height="120">
+                                    <!-- Reuse the same QR image from pnlSuccess -->
+                                    <Image x:Name="imgQRCodeError" Stretch="Uniform"/>
+                                    <TextBlock x:Name="txtQRPlaceholderError" Text="QR" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#9CA3AF" FontSize="12"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Footer -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Fermer" Style="{StaticResource SecondaryButton}" Width="80" Height="32" FontSize="12" Click="BtnClose_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>
+
+
+
+

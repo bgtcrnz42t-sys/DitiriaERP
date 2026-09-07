@@ -1,0 +1,377 @@
+﻿<Window x:Class="Nexus.Views.PdfViewerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:Nexus.Resources"
+        xmlns:wf="clr-namespace:System.Windows.Forms.Integration;assembly=WindowsFormsIntegration"
+        xmlns:pdf="clr-namespace:PdfiumViewer;assembly=PdfiumViewer"
+        xmlns:fa="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.FontAwesome"
+        Title="{x:Static res:Strings.pdf_default_title}" Height="620" Width="950"
+        WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
+        WindowStyle="None" AllowsTransparency="False" Background="#353639"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <!-- Chrome ComboBox Style -->
+        <Style x:Key="ChromeComboBox" TargetType="ComboBox">
+            <Setter Property="Background" Value="#303134"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#5F6368"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton Name="ToggleButton" 
+                                          Grid.Column="2" 
+                                          Focusable="false"
+                                          IsChecked="{Binding Path=IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}"
+                                          ClickMode="Press"
+                                          Background="{TemplateBinding Background}"
+                                          BorderBrush="{TemplateBinding BorderBrush}"
+                                          BorderThickness="{TemplateBinding BorderThickness}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Name="Border" 
+                                                Background="{TemplateBinding Background}"
+                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="{TemplateBinding BorderThickness}"
+                                                CornerRadius="4">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="30"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Path Grid.Column="1" 
+                                                      Name="Arrow"
+                                                      Fill="#E8EAED"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center"
+                                                      Data="M 0 0 L 4 4 L 8 0 Z"/>
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Border" Property="Background" Value="#3C4043"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter Name="ContentSite"
+                                              IsHitTestVisible="False" 
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                                              Margin="10,3,30,3"
+                                              VerticalAlignment="Center"
+                                              HorizontalAlignment="Left"/>
+                            <Popup Name="Popup"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True" 
+                                   Focusable="False"
+                                   PopupAnimation="Slide">
+                                <Grid Name="DropDown"
+                                      SnapsToDevicePixels="True"
+                                      MinWidth="{TemplateBinding ActualWidth}"
+                                      MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <Border Name="DropDownBorder"
+                                            Background="#303134"
+                                            BorderBrush="#5F6368"
+                                            BorderThickness="1"
+                                            CornerRadius="4"/>
+                                    <ScrollViewer Margin="4,6,4,6" SnapsToDevicePixels="True">
+                                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Grid>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ComboBoxItem Style -->
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#303134"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border Name="Border"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="#3C4043"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="#3C4043"/>
+                                <Setter Property="Foreground" Value="#8AB4F8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Textbox Style -->
+        <Style x:Key="ChromeTextBox" TargetType="TextBox">
+            <Setter Property="Background" Value="#303134"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#5F6368"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="6,2"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>         <!-- PDF Preview (Chrome Dark Background) -->
+            <ColumnDefinition Width="300"/>       <!-- Chrome-style Sidebar (Dark Background) -->
+        </Grid.ColumnDefinitions>
+
+        <!-- Left: PDF Preview Area (Chrome Dark Theme) -->
+        <Grid Grid.Column="0" Background="#353639" MouseDown="TitleBar_MouseDown">
+            <Border Margin="15,20,15,20" Background="#1E1E1E" BorderBrush="#202124" BorderThickness="1">
+                <WindowsFormsHost x:Name="pdfHost" Margin="0">
+                    <pdf:PdfViewer x:Name="pdfRenderer" ShowToolbar="False" />
+                </WindowsFormsHost>
+            </Border>
+        </Grid>
+
+        <!-- Right: Chrome-style Print Sidebar -->
+        <Border Grid.Column="1" Background="#202124" BorderBrush="#3C4043" BorderThickness="1,0,0,0">
+            <Grid Margin="20">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/> <!-- Title Header -->
+                    <RowDefinition Height="*"/>    <!-- Settings Form -->
+                    <RowDefinition Height="Auto"/> <!-- Action Buttons -->
+                </Grid.RowDefinitions>
+
+                <!-- Header (Print + Sheets label) -->
+                <Grid Grid.Row="0" Margin="0,5,0,5">
+                    <TextBlock Text="{x:Static res:Strings.pdf_default_title}" FontSize="18" Foreground="White" FontWeight="Normal" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="txtPagesLabel" Text="1 sheet of paper" FontSize="12" Foreground="#9AA0A6" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                </Grid>
+
+                <!-- Top Separator -->
+                <Border Grid.Row="0" VerticalAlignment="Bottom" Height="1" Background="#3C4043" Margin="0,0,0,0"/>
+
+                <!-- Settings Form -->
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,12,0,12">
+                    <StackPanel>
+                        <!-- {x:Static res:Strings.pdf_print_destination} (Printer Selection) -->
+                        <Grid Margin="0,0,0,20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="85"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Static res:Strings.pdf_print_destination}" Foreground="#E8EAED" FontSize="13" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Column="1" x:Name="cbPrinters" Style="{StaticResource ChromeComboBox}"/>
+                        </Grid>
+
+                        <!-- Pages Selection -->
+                        <Grid Margin="0,0,0,20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="85"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Static res:Strings.pdf_pages}" Foreground="#E8EAED" FontSize="13" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Column="1" x:Name="cbPages" Style="{StaticResource ChromeComboBox}" SelectionChanged="CbPages_SelectionChanged">
+                                <ComboBoxItem Content="{x:Static res:Strings.pdf_all_pages}" IsSelected="True"/>
+                                <ComboBoxItem Content="{x:Static res:Strings.pdf_custom_pages}"/>
+                            </ComboBox>
+                        </Grid>
+
+                        <!-- pdf_custom_pages Pages Input (Hidden by default) -->
+                        <Grid Grid.Row="0" x:Name="gridCustomPages" Margin="0,-10,0,20" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="85"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="1" x:Name="txtCustomPages" Style="{StaticResource ChromeTextBox}" Text="1"/>
+                            <!-- Hint below -->
+                            <TextBlock Grid.Column="1" x:Name="lblPagesHint" Text="{x:Static res:Strings.pdf_page_range_hint}" FontSize="11" Foreground="#9AA0A6" Margin="0,36,0,0"/>
+                        </Grid>
+
+                        <!-- Copies -->
+                        <Grid Margin="0,0,0,20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="85"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Static res:Strings.pdf_copies}" Foreground="#E8EAED" FontSize="13" VerticalAlignment="Center"/>
+                            <Grid Grid.Column="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="txtCopies" Style="{StaticResource ChromeTextBox}" Text="1" PreviewTextInput="TxtCopies_PreviewTextInput"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0,0,0">
+                                    <Button x:Name="btnMinusCopy" Content="-" Width="32" Height="32" Background="#303134" Foreground="White" BorderBrush="#5F6368" FontSize="16" Click="BtnMinusCopy_Click">
+                                        <Button.Style>
+                                            <Style TargetType="Button">
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="4">
+                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            </Border>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <Button x:Name="btnPlusCopy" Content="+" Width="32" Height="32" Margin="4,0,0,0" Background="#303134" Foreground="White" BorderBrush="#5F6368" FontSize="16" Click="BtnPlusCopy_Click">
+                                        <Button.Style>
+                                            <Style TargetType="Button">
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="4">
+                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            </Border>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+
+                        <!-- Color -->
+                        <Grid Margin="0,0,0,20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="85"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Static res:Strings.pdf_color}" Foreground="#E8EAED" FontSize="13" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Column="1" x:Name="cbColor" Style="{StaticResource ChromeComboBox}">
+                                <ComboBoxItem Content="{x:Static res:Strings.pdf_color}" IsSelected="True"/>
+                                <ComboBoxItem Content="{x:Static res:Strings.pdf_black_white}"/>
+                            </ComboBox>
+                        </Grid>
+
+<!-- Print Type (Invoice / Thermal Ticket) - only for sale invoices with a ticket file -->
+                        <Grid x:Name="gridPrintType" Margin="0,0,0,20" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="85"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Static res:Strings.pdf_print_type}" Foreground="#E8EAED" FontSize="13" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Column="1" x:Name="cbPrintType" Style="{StaticResource ChromeComboBox}">
+                                <ComboBoxItem Content="{x:Static res:Strings.pdf_print_type_invoice}"/>
+                                <ComboBoxItem Content="{x:Static res:Strings.pdf_print_type_ticket}"/>
+                            </ComboBox>
+                        </Grid>
+
+                        <!-- TVA toggles (sale invoices only) -->
+                        <StackPanel x:Name="gridTvaGroup" Margin="0,0,0,20" Visibility="Collapsed">
+                            <TextBlock Text="{x:Static res:Strings.settings_print_tva_title}" Foreground="#E8EAED" FontSize="13" Margin="0,0,0,8"/>
+                            <CheckBox x:Name="chkPriceHt" Content="{x:Static res:Strings.settings_print_tva_col_price_ht}" Foreground="#E8EAED" FontSize="12" Margin="0,4,0,0"/>
+                            <CheckBox x:Name="chkTvaRate" Content="{x:Static res:Strings.settings_print_tva_col_rate}" Foreground="#E8EAED" FontSize="12" Margin="0,10,0,0"/>
+                            <CheckBox x:Name="chkTotalTtc" Content="{x:Static res:Strings.settings_print_tva_total_ttc}" Foreground="#E8EAED" FontSize="12" Margin="0,10,0,0"/>
+                        </StackPanel>
+
+                        <!-- More settings accordion (subtle expander header) -->
+                        <Border BorderBrush="#3C4043" BorderThickness="0,1,0,0" Padding="0,12,0,0" Margin="0,5,0,0">
+                            <StackPanel>
+                                <Grid Cursor="Hand">
+                                    <TextBlock Text="{x:Static res:Strings.pdf_more_settings}" Foreground="#E8EAED" FontSize="13" VerticalAlignment="Center"/>
+                                    <Path Data="M 0 0 L 4 4 L 8 0 Z" Fill="#E8EAED" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+
+                                <!-- SkIP Print Dialog Checkbox -->
+                                <CheckBox x:Name="chkSkipPrintDialog" Content="{x:Static res:Strings.pdf_use_as_default}" 
+                                          Foreground="#E8EAED" FontSize="12" Margin="0,12,0,0"
+                                          IsChecked="False"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Bottom Action Buttons Footer -->
+                <Grid Grid.Row="2" Margin="0,5,0,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Print Button (Pill Shaped - Blue) -->
+                    <Button Grid.Column="1" Content="{x:Static res:Strings.pdf_print_btn}" Height="36" Width="80" Click="BtnPrint_Click" Margin="0,0,8,0"
+                            Background="#8AB4F8" Foreground="#202124" FontWeight="SemiBold" Cursor="Hand">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}" CornerRadius="18">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#A8C7FA"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+
+                    <!-- Annuler Button (Pill Shaped - Outline) -->
+                    <Button Grid.Column="2" Content="{x:Static res:Strings.pdf_cancel_btn}" Height="36" Width="80" Click="BtnCancel_Click"
+                            Background="Transparent" Foreground="#8AB4F8" BorderBrush="#5F6368" BorderThickness="1" FontWeight="SemiBold" Cursor="Hand">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="18">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#292A2D"/>
+                                        <Setter Property="BorderBrush" Value="#8AB4F8"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
+
+

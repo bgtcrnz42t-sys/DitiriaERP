@@ -1,0 +1,159 @@
+<Window x:Class="Nexus.Views.ImageSelectionDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fa="http://metro.mahapps.com/winfx/xaml/iconpacks"
+        xmlns:res="clr-namespace:Nexus.Resources"
+        Title="{x:Static res:Strings.stock_dialog_image_search_title}"
+        Height="580" Width="740"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="#F1F5F9"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="PrimaryColor" Color="#4F46E5"/>
+        <SolidColorBrush x:Key="PrimaryLight" Color="#EEF2FF"/>
+        <SolidColorBrush x:Key="BorderColor" Color="#E2E8F0"/>
+        <SolidColorBrush x:Key="TextSecondary" Color="#64748B"/>
+
+        <DropShadowEffect x:Key="CardShadow" Color="#000000" Direction="270" ShadowDepth="4" BlurRadius="16" Opacity="0.08"/>
+
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#4F46E5"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="20,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="16">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#4338CA"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Background" Value="#A5B4FC"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CloseButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#475569"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="18,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="16">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="White" BorderBrush="{StaticResource BorderColor}"
+            BorderThickness="1" CornerRadius="16" Margin="20" Effect="{StaticResource CardShadow}">
+        <Grid x:Name="gridRoot" Margin="24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{x:Static res:Strings.stock_dialog_image_search_header}" FontSize="18" FontWeight="Bold" Foreground="#0F172A"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Search bar -->
+            <Border Grid.Row="1" Background="#F8FAFC" CornerRadius="8" Padding="10" Margin="0,0,0,6"
+                    BorderBrush="{StaticResource BorderColor}" BorderThickness="1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="txtSearch" FontSize="12" Padding="6,4" VerticalAlignment="Center"
+                             BorderBrush="{StaticResource BorderColor}" BorderThickness="1"/>
+                    <Button Grid.Column="1" x:Name="btnOpenBrowser" Click="BtnOpenBrowser_Click" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="UpRightFromSquareSolid" Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="{x:Static res:Strings.stock_dialog_image_open_browser}" VerticalAlignment="Center" FontSize="11"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Paste URL bar -->
+            <Border Grid.Row="2" Background="#F8FAFC" CornerRadius="8" Padding="10" Margin="0,0,0,10"
+                    BorderBrush="{StaticResource BorderColor}" BorderThickness="1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{x:Static res:Strings.stock_dialog_image_url_label}" FontSize="12" FontWeight="SemiBold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBox x:Name="txtUrlPaste" Grid.Column="1" FontSize="12" Padding="6,4" VerticalAlignment="Center"
+                             BorderBrush="{StaticResource BorderColor}" BorderThickness="1"/>
+                    <Button Grid.Column="2" x:Name="btnPasteClipboard" Click="BtnPasteClipboard_Click" Style="{StaticResource CloseButton}" Margin="8,0,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="ClipboardRegular" Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="{x:Static res:Strings.stock_dialog_image_paste}" VerticalAlignment="Center" FontSize="11"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="3" x:Name="btnLoadUrl" Click="BtnLoadUrl_Click" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="DownloadSolid" Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="{x:Static res:Strings.stock_dialog_image_load}" VerticalAlignment="Center" FontSize="11"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Images Grid (scrollable) -->
+            <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          Margin="0,0,0,16">
+                <WrapPanel x:Name="imagesPanel" Orientation="Horizontal"
+                           ItemWidth="Auto" ItemHeight="Auto"/>
+            </ScrollViewer>
+
+            <!-- Buttons -->
+            <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="btnCancel" Click="BtnCancel_Click" Style="{StaticResource CloseButton}" Margin="0,0,12,0" IsCancel="True">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{x:Static res:Strings.stock_dialog_cancel}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <fa:PackIconFontAwesome Kind="CircleXmarkRegular" Width="14" Height="14" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="btnConfirm" Click="BtnConfirm_Click" Style="{StaticResource PrimaryButton}" IsDefault="True" IsEnabled="False">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{x:Static res:Strings.stock_dialog_confirm}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <fa:PackIconFontAwesome Kind="CircleCheckRegular" Width="14" Height="14" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

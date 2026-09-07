@@ -1,0 +1,417 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using FirebirdSql.Data.FirebirdClient;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Nexus;
+
+namespace Nexus.Services
+{
+    public static class ApiHostService
+    {
+        public static int ActivePort { get; private set; } = 5001;
+        private static readonly string PortFile = Path.Combine(DatabaseService.DataDir, "api_port.json");
+
+        public static int LoadSavedPort()
+        {
+            try
+            {
+                if (File.Exists(PortFile))
+                {
+                    string json = File.ReadAllText(PortFile);
+                    var data = System.Text.Json.JsonSerializer.Deserialize<PortData>(json);
+                    if (data != null && data.Port > 0)
+                        return data.Port;
+                }
+            }
+            catch { }
+            return 0;
+        }
+
+        public static void SavePort(int port)
+        {
+            try
+            {
+                var data = new PortData { Port = port };
+                File.WriteAllText(PortFile, System.Text.Json.JsonSerializer.Serialize(data));
+            }
+            catch { }
+        }
+
+        public static int FindAvailablePort(int startPort, int maxAttempts)
+        {
+            int saved = LoadSavedPort();
+            if (saved >= startPort)
+            {
+                try
+                {
+                    var listener = new TcpListener(IPAddress.Any, saved);
+                    listener.Start();
+                    listener.Stop();
+                    return saved;
+                }
+                catch { }
+            }
+
+            for (int port = startPort; port < startPort + maxAttempts; port++)
+            {
+                try
+                {
+                    var listener = new TcpListener(IPAddress.Any, port);
+                    listener.Start();
+                    listener.Stop();
+                    return port;
+                }
+                catch { continue; }
+            }
+            return startPort;
+        }
+
+        public static void SetActivePort(int port)
+        {
+            ActivePort = port;
+            SavePort(port);
+        }
+
+        private class PortData
+        {
+            public int Port { get; set; }
+        }
+
+        public static string GetLocalIpAddress()
+        {
+            try
+            {
+                var host = Dns.GetHostEntry(Dns.GetHostName());
+                var localIp = host.AddressList.FirstOrDefault(ip => ip.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(ip) && ip.ToString().StartsWith("192.168."));
+                if (localIp != null) return localIp.ToString();
+                localIp = host.AddressList.FirstOrDefault(ip => ip.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(ip));
+                return localIp?.ToString() ?? "0.0.0.0";
+            }
+            catch { return "0.0.0.0"; }
+        }
+
+        public static X509Certificate2 GenerateSelfSignedCertificate(string localIp)
+        {
+            using (RSA rsa = RSA.Create(2048))
+            {
+                var request = new CertificateRequest("CN=Nexus_Local_API", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+                var sanBuilder = new SubjectAlternativeNameBuilder();
+                sanBuilder.AddIpAddress(IPAddress.Parse(localIp));
+                sanBuilder.AddDnsName("localhost");
+                request.CertificateExtensions.Add(sanBuilder.Build());
+                var certificate = request.CreateSelfSigned(DateTimeOffset.Now, DateTimeOffset.Now.AddYears(10));
+                byte[] pfxData = certificate.Export(X509ContentType.Pfx, "password");
+                return X509CertificateLoader.LoadPkcs12(pfxData, "password", X509KeyStorageFlags.Exportable);
+            }
+        }
+
+        public static void EnsureFirewallPortOpen(int port)
+        {
+            try
+            {
+                string markerFile = Path.Combine(DatabaseService.DataDir, $".firewall_configured_{port}");
+                if (File.Exists(markerFile)) return;
+                string ruleName = $"Nexus_Mobile_API_Port_{port}";
+                ProcessStartInfo psi = new ProcessStartInfo
+                {
+                    FileName = "netsh",
+                    Arguments = $"advfirewall firewall add rule name=\"{ruleName}\" dir=in action=allow protocol=TCP localport={port}",
+                    UseShellExecute = true, Verb = "runas", CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden
+                };
+                Process.Start(psi)?.WaitForExit();
+                File.WriteAllText(markerFile, "Firewall configured successfully on: " + DateTime.Now.ToString());
+            }
+            catch { }
+        }
+
+        // ─────────────────────────────────────────────
+        // API Host Builder (endpoints & middleware)
+        // ─────────────────────────────────────────────
+
+        public static IHost BuildApiHost(int port, X509Certificate2 cert)
+        {
+            string baseUrl = $"https://{GetLocalIpAddress()}:{port}";
+
+            return Host.CreateDefaultBuilder()
+                .ConfigureWebHostDefaults(webBuilder =>
+                {
+                    webBuilder.ConfigureKestrel(serverOptions =>
+                    {
+                        serverOptions.ListenAnyIP(port, listenOptions =>
+                        {
+                            listenOptions.UseHttps(cert);
+                        });
+                    });
+
+                    webBuilder.ConfigureServices(services =>
+                    {
+                        services.AddCors(options =>
+                        {
+                            options.AddPolicy("AllowAll", policy =>
+                            {
+                                policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader();
+                            });
+                        });
+                    });
+
+                    webBuilder.Configure(app =>
+                    {
+                        app.UseCors("AllowAll");
+                        app.UseRouting();
+
+                        app.Use(async (context, next) =>
+                        {
+                            var path = context.Request.Path.Value ?? "";
+                            if (path == "/api/health" || path == "/api/mobile/connect")
+                            {
+                                await next();
+                                return;
+                            }
+
+                            if (!context.Request.Headers.TryGetValue("X-Api-Key", out var extractedApiKey) ||
+                                extractedApiKey != DatabaseService.GetMobileSecret())
+                            {
+                                context.Response.StatusCode = 401;
+                                await context.Response.WriteAsync("Accès non autorisé. Clé API manquante ou incorrecte.");
+                                return;
+                            }
+
+                            await next();
+                        });
+
+                        app.UseEndpoints(endpoints =>
+                        {
+                            endpoints.MapGet("/api/health", async context =>
+                            {
+                                await context.Response.WriteAsJsonAsync(new
+                                {
+                                    status = "OK",
+                                    time = DateTime.Now,
+                                    server = baseUrl
+                                });
+                            });
+
+                            endpoints.MapGet("/api/mobile/connect", async context =>
+                            {
+                                var key = context.Request.Query["key"].FirstOrDefault();
+                                var mobileSecret = DatabaseService.GetMobileSecret();
+                                if (string.IsNullOrEmpty(key) || key != mobileSecret)
+                                {
+                                    context.Response.StatusCode = 401;
+                                    await context.Response.WriteAsJsonAsync(new { success = false, error = "Invalid key" });
+                                    return;
+                                }
+
+                                string deviceId = context.Request.Query["deviceId"].FirstOrDefault() ?? "";
+                                string deviceName = context.Request.Query["deviceName"].FirstOrDefault() ?? "";
+                                if (!string.IsNullOrEmpty(deviceId))
+                                {
+                                    try
+                                    {
+                                        string ip = context.Connection.RemoteIpAddress?.ToString() ?? "";
+                                        if (ip.Contains("::ffff:")) ip = ip.Replace("::ffff:", "");
+                                        var now = DateTime.Now;
+                                        DatabaseService.Execute(
+                                            "UPDATE OR INSERT INTO MobileDevices (DeviceID, DeviceName, IpAddress, ConnectedAt, LastActivity, IsAuthorized) " +
+                                            "VALUES (@id, @name, @ip, @now, @now, 1) MATCHING (DeviceID)",
+                                            new FbParameter[] {
+                                                new FbParameter("@id", deviceId),
+                                                new FbParameter("@name", deviceName),
+                                                new FbParameter("@ip", ip),
+                                                new FbParameter("@now", now)
+                                            });
+                                    }
+                                    catch { }
+                                }
+
+                                await context.Response.WriteAsJsonAsync(new
+                                {
+                                    success = true,
+                                    message = "Connected successfully",
+                                    server = baseUrl
+                                });
+                            });
+
+                            endpoints.MapPost("/api/rpc", async context =>
+                            {
+                                try
+                                {
+                                    var mobileSecret = DatabaseService.GetMobileSecret();
+                                    if (string.IsNullOrEmpty(mobileSecret))
+                                    {
+                                        await WriteEncryptedResponse(context, new { success = false, error = "MobileSecret not configured" }, mobileSecret);
+                                        return;
+                                    }
+
+                                    string body;
+                                    using (var reader = new StreamReader(context.Request.Body))
+                                        body = await reader.ReadToEndAsync();
+                                    RpcRequest? rpcRequest;
+
+                                    var encryptedObj = TryDeserialize<EncryptedWrapper>(body);
+                                    if (encryptedObj != null && !string.IsNullOrEmpty(encryptedObj.data))
+                                    {
+                                        var decryptedJson = EncryptionService.Decrypt(encryptedObj.data, mobileSecret);
+                                        if (decryptedJson == null)
+                                        {
+                                            await WriteEncryptedResponse(context, new { success = false, error = "Decryption failed" }, mobileSecret);
+                                            return;
+                                        }
+                                        rpcRequest = DeserializeOrNull<RpcRequest>(decryptedJson);
+                                    }
+                                    else
+                                    {
+                                        rpcRequest = TryDeserialize<RpcRequest>(body);
+                                    }
+
+                                    if (rpcRequest == null || string.IsNullOrWhiteSpace(rpcRequest.Sql))
+                                    {
+                                        await WriteEncryptedResponse(context, new { success = false, error = "Invalid request: SQL required" }, mobileSecret);
+                                        return;
+                                    }
+
+                                    var sqlParams = BuildSqlParams(rpcRequest.Params);
+                                    var sqlTrimmed = rpcRequest.Sql.TrimStart().ToUpperInvariant();
+
+                                    if (sqlTrimmed.StartsWith("DROP") || sqlTrimmed.StartsWith("ALTER") || sqlTrimmed.StartsWith("TRUNCATE") || sqlTrimmed.StartsWith("CREATE") || sqlTrimmed.StartsWith("EXEC") || sqlTrimmed.StartsWith("EXECUTE"))
+                                    {
+                                        await WriteEncryptedResponse(context, new { success = false, error = "Operation not allowed" }, mobileSecret);
+                                        return;
+                                    }
+
+                                    if (sqlTrimmed.StartsWith("SELECT"))
+                                    {
+                                        var dt = DatabaseService.Query(rpcRequest.Sql, sqlParams);
+                                        var rows = new List<Dictionary<string, object?>>();
+                                        foreach (DataRow row in dt.Rows)
+                                        {
+                                            var dict = new Dictionary<string, object?>(dt.Columns.Count);
+                                            for (int i = 0; i < dt.Columns.Count; i++)
+                                                dict[dt.Columns[i].ColumnName] = row[i] == DBNull.Value ? null : row[i];
+                                            rows.Add(dict);
+                                        }
+                                        await WriteEncryptedResponse(context, new { success = true, type = "query", rows, count = rows.Count }, mobileSecret);
+                                    }
+                                    else if (sqlTrimmed.StartsWith("INSERT") || sqlTrimmed.StartsWith("UPDATE") || sqlTrimmed.StartsWith("DELETE") || sqlTrimmed.StartsWith("BEGIN"))
+                                    {
+                                        int rowsAffected = DatabaseService.Execute(rpcRequest.Sql, sqlParams);
+                                        await WriteEncryptedResponse(context, new { success = true, type = "execute", rowsAffected }, mobileSecret);
+                                    }
+                                    else
+                                    {
+                                        var scalarVal = DatabaseService.Scalar(rpcRequest.Sql, sqlParams);
+                                        string? strVal = (scalarVal == null || scalarVal == DBNull.Value) ? null : scalarVal.ToString();
+                                        await WriteEncryptedResponse(context, new { success = true, type = "scalar", value = strVal }, mobileSecret);
+                                    }
+                                }
+                                catch (Exception ex)
+                                {
+                                    await WriteEncryptedResponse(context, new { success = false, error = ex.Message }, DatabaseService.GetMobileSecret());
+                                }
+                            });
+
+                            endpoints.MapPost("/api/scanner/scan", async context =>
+                            {
+                                string body;
+                                using (var reader = new StreamReader(context.Request.Body))
+                                    body = await reader.ReadToEndAsync();
+                                var scanReq = TryDeserialize<ScannerScanRequest>(body);
+                                if (scanReq == null || string.IsNullOrWhiteSpace(scanReq.Barcode))
+                                {
+                                    await context.Response.WriteAsJsonAsync(new { success = false, error = "Missing barcode" });
+                                    return;
+                                }
+                                Debug.WriteLine("Scanner received: " + scanReq.Barcode);
+                                ScannerReceiver.FireBarcodeScanned(scanReq.Barcode);
+                                await context.Response.WriteAsJsonAsync(new { success = true, received = scanReq.Barcode });
+                            });
+                        });
+                    });
+                })
+                .Build();
+        }
+
+        // ─────────────────────────────────────────────
+        // Helpers
+        // ─────────────────────────────────────────────
+
+        private static async Task WriteEncryptedResponse(HttpContext context, object responseObj, string secret)
+        {
+            var json = JsonSerializer.Serialize(responseObj);
+            if (!string.IsNullOrEmpty(secret))
+            {
+                var encrypted = EncryptionService.Encrypt(json, secret);
+                await context.Response.WriteAsJsonAsync(new EncryptedWrapper { data = encrypted });
+            }
+            else
+            {
+                await context.Response.WriteAsJsonAsync(responseObj);
+            }
+        }
+
+        private static T? TryDeserialize<T>(string json) where T : class
+        {
+            try { return JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }); }
+            catch { return null; }
+        }
+
+        private static T? DeserializeOrNull<T>(string json) where T : class
+        {
+            try { return JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }); }
+            catch { return null; }
+        }
+
+        private static FbParameter[]? BuildSqlParams(List<DbParamDto>? dtoList)
+        {
+            if (dtoList == null || dtoList.Count == 0) return null;
+            return dtoList.Select(p => {
+                object sqlVal = DBNull.Value;
+                if (p.Value.HasValue) {
+                    var el = p.Value.Value;
+                        sqlVal = el.ValueKind switch {
+                            JsonValueKind.True => true, JsonValueKind.False => false,
+                            JsonValueKind.Number => el.GetDecimal(),
+                            JsonValueKind.Null => DBNull.Value, _ => el.GetString() ?? (object)DBNull.Value
+                        };
+                }
+                return new FbParameter(p.Name, sqlVal);
+            }).ToArray();
+        }
+    }
+
+    // ─────────────────────────────────────────────
+    // DTOs
+    // ─────────────────────────────────────────────
+
+    public class RpcRequest
+    {
+        public string Sql { get; set; } = "";
+        public List<DbParamDto>? Params { get; set; }
+    }
+
+    public class DbParamDto { public string Name { get; set; } = ""; public JsonElement? Value { get; set; } }
+
+    public class EncryptedWrapper
+    {
+        public string data { get; set; } = "";
+    }
+
+    public class ScannerScanRequest
+    {
+        public string Barcode { get; set; } = "";
+    }
+}
