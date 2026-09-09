@@ -305,57 +305,35 @@ namespace Nexus.Views
                     
                     DataTable dt = await DatabaseService.QueryAsync(sql);
 
-                    var shop = await GetShopSettings();
-                    var fromDateStr = dpFrom.SelectedDate?.ToString("dd/MM/yyyy");
-                    var toDateStr = dpTo.SelectedDate?.ToString("dd/MM/yyyy");
-                    var searchText = txtSearch.Text;
+                    var excelDt = new DataTable();
+                    excelDt.Columns.Add(Strings.stock_col_reference, typeof(string));
+                    excelDt.Columns.Add(Strings.stock_col_designation, typeof(string));
+                    excelDt.Columns.Add(Strings.stock_col_brand, typeof(string));
+                    excelDt.Columns.Add(Strings.stock_col_unit, typeof(string));
+                    excelDt.Columns.Add(Strings.excel_col_code, typeof(string));
+                    excelDt.Columns.Add(Strings.stock_col_category, typeof(string));
+                    excelDt.Columns.Add(Strings.stock_col_retail_price, typeof(decimal));
+                    excelDt.Columns.Add(Strings.report_col_qty, typeof(decimal));
+                    excelDt.Columns.Add(Strings.purchase_report_col_date, typeof(string));
 
-                    string uniqueId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-                    string path = Path.Combine(Path.GetTempPath(), $"Rapport_Ventes_Detail_{uniqueId}.pdf");
-
-                    await Task.Run(() =>
+                    foreach (DataRow r in dt.Rows)
                     {
-                        var items = dt.Rows.Cast<DataRow>()
-                            .Select(r => new WholesaleSaleItem
-                            {
-                                Reference = ToStr(r["Reference"]),
-                                Designation = ToStr(r["Designation"]),
-                                Marque = ToStr(r["Marque"]),
-                                Unit = ToStr(r["Unit"]),
-                                CodeBarres = dt.Columns.Contains("Code_barres") ? ToStr(r["Code_barres"]) : "",
-                                Category = dt.Columns.Contains("Category") ? ToStr(r["Category"]) : "",
-                                Price = ToDec(r["Price"]),
-                                Qty = ToDec(r["Quant"]),
-                                Date = ToDateTime(r["Date_Vente"])
-                            })
-                            .ToList();
-
-                        var doc = new WholesaleSummaryReport(items, shop,
-                            () => Strings.retail_report_print_title,
-                            () =>
-                            {
-                                var f = string.Format(Strings.purchase_report_period_footer, fromDateStr, toDateStr);
-                                if (!string.IsNullOrEmpty(searchText))
-                                    f += string.Format(Strings.purchase_report_filter_footer, searchText);
-                                return f;
-                            },
-                            false);
-                        doc.ShowInvoiceSummaryColumns = false;
-                        doc.ShowClientInfo = false;
-                        doc.GeneratePdf(path);
-                    });
-
-                    var printSettings = PrintSettingsManager.GetSettings();
-                    if (printSettings.SkipPrintDialog && !string.IsNullOrEmpty(printSettings.DefaultPrinter))
-                    {
-                        await PrintDirectly(path, printSettings);
+                        excelDt.Rows.Add(
+                            ToStr(r["Reference"]),
+                            ToStr(r["Designation"]),
+                            ToStr(r["Marque"]),
+                            ToStr(r["Unit"]),
+                            ToStr(r["Code_barres"]),
+                            ToStr(r["Category"]),
+                            ToDec(r["Price"]),
+                            ToDec(r["Quant"]),
+                            ToDateTime(r["Date_Vente"]).ToString("dd/MM/yyyy"));
                     }
-                    else
-                    {
-                        var pdfViewer = new PdfViewerWindow(path, Strings.retail_report_title);
-                        pdfViewer.Owner = Window.GetWindow(this);
-                        pdfViewer.ShowDialog();
-                    }
+
+                    string path = ExcelExportService.CreateTempPath("Rapport_Retail");
+                    ExcelExportService.Export(path, excelDt);
+                    ExcelExportService.OpenFile(path);
+                    MessageBox.Show(Strings.excel_export_success, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 finally
                 {

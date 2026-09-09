@@ -35,6 +35,12 @@ namespace Nexus.Views
             Unloaded += StockReportsPage_Unloaded;
         }
 
+        private void BtnBack_Click(object sender, RoutedEventArgs e)
+        {
+            if (NavigationService is { CanGoBack: true })
+                NavigationService.GoBack();
+        }
+
         private async void StockReportsPage_Loaded(object sender, RoutedEventArgs e)
         {
             txtShortcutsMarquee.Text = Models.DeveloperInfo.DevMarquee;
@@ -439,8 +445,6 @@ namespace Nexus.Views
             try
             {
                 pnlLoading.Visibility = Visibility.Visible;
-                var shop = await GetShopSettings();
-                var title = Strings.stock_reports_inventory_title;
                 var stateIndex = cbStockState.SelectedIndex;
                 string search = txtSearch?.Text?.Trim() ?? "";
                 var parms = new List<FbParameter>();
@@ -464,57 +468,40 @@ namespace Nexus.Views
                 sql += " ORDER BY Designation";
                 DataTable dt = await DatabaseService.QueryAsync(sql, parms.ToArray());
 
+                var excelDt = new DataTable();
+                excelDt.Columns.Add(Strings.stock_col_reference, typeof(string));
+                excelDt.Columns.Add(Strings.excel_col_code, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_designation, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_brand, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_category, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_unit, typeof(string));
+                excelDt.Columns.Add(Strings.report_col_qty, typeof(decimal));
+                excelDt.Columns.Add(Strings.stock_col_min_stock, typeof(decimal));
+                excelDt.Columns.Add(Strings.stock_col_purchase_price, typeof(decimal));
+                excelDt.Columns.Add(Strings.stock_col_wholesale_price, typeof(decimal));
+                excelDt.Columns.Add(Strings.stock_col_retail_price, typeof(decimal));
+
+                foreach (DataRow r in dt.Rows)
+                {
+                    excelDt.Rows.Add(
+                        ToStr(r["Reference"]),
+                        ToStr(r["Code_barres"]),
+                        ToStr(r["Designation"]),
+                        ToStr(r["Marque"]),
+                        ToStr(r["Category"]),
+                        ToStr(r["Unit"]),
+                        ToDec(r["Quant"]),
+                        ToDec(r["Stock_Min"]),
+                        ToDec(r["Prix_Achat"]),
+                        ToDec(r["Prix_Gros"]),
+                        ToDec(r["Prix_Detail"]));
+                }
+
                 string uniqueId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-                string path = Path.Combine(Path.GetTempPath(), $"Inventaire_Stock_{uniqueId}.pdf");
-
-                await Task.Run(() =>
-                {
-                    var items = new List<StockReportItem>();
-                    foreach (DataRow r in dt.Rows)
-                    {
-                        items.Add(new StockReportItem
-                        {
-                            Reference = ToStr(r["Reference"]),
-                            CodeBarres = ToStr(r["Code_barres"]),
-                            Designation = ToStr(r["Designation"]),
-                            Rayon = ToStr(r["Marque"]),
-                            Category = ToStr(r["Category"]),
-                            Unit = ToStr(r["Unit"]),
-                            Quant = ToDec(r["Quant"]),
-                            StockMin = ToDec(r["Stock_Min"]),
-                            PrixAchat = ToDec(r["Prix_Achat"]),
-                            PrixGros = ToDec(r["Prix_Gros"]),
-                            PrixVente = ToDec(r["Prix_Detail"])
-                        });
-                    }
-
-                    var report = new InventoryReport(shop,
-                        () => Strings.stock_reports_inventory_title,
-                        () => stateIndex switch
-                        {
-                            0 => Strings.stock_reports_status_all,
-                            1 => Strings.stock_reports_status_out_of_stock,
-                            2 => Strings.stock_reports_status_alert,
-                            3 => Strings.stock_reports_status_available,
-                            _ => ""
-                        },
-                        items);
-                    report.GeneratePdf(path);
-                });
-
-                pnlLoading.Visibility = Visibility.Collapsed;
-
-                var printSettings = PrintSettingsManager.GetSettings();
-                if (printSettings.SkipPrintDialog && !string.IsNullOrEmpty(printSettings.DefaultPrinter))
-                {
-                    await PrintDirectly(path, printSettings);
-                }
-                else
-                {
-                    var pdfViewer = new PdfViewerWindow(path, title);
-                    pdfViewer.Owner = Window.GetWindow(this);
-                    pdfViewer.ShowDialog();
-                }
+                string path = Path.Combine(Path.GetTempPath(), $"Inventaire_Stock_{uniqueId}.xlsx");
+                ExcelExportService.Export(path, excelDt);
+                ExcelExportService.OpenFile(path);
+                MessageBox.Show(Strings.excel_export_success, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex) { MessageBox.Show(string.Format(Strings.stock_reports_error_print, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error); }
         }

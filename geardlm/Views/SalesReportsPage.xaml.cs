@@ -180,77 +180,53 @@ namespace Nexus.Views
             try
             {
                 pnlLoading.Visibility = Visibility.Visible;
-                try
+
+                var invoiceNumbers = _allInvoiceIds;
+                string formattedInvoices = string.Join("','", invoiceNumbers.Select(id => id.Replace("'", "''")));
+                string sql = $@"SELECT vg.N_Facture, vg.Designation, vg.Reference, vg.Marque, vg.Unit, vg.Quant, vg.Prix_Gros, vg.Date_Vente, s.Code_barres, s.Category
+                   FROM VentesG vg
+                   LEFT JOIN Stock s ON s.ID_Article = COALESCE(vg.ID_Article, 0) OR s.Reference = vg.Reference
+                   WHERE vg.N_Facture IN ('{formattedInvoices}')";
+
+                DataTable dt = await DatabaseService.QueryAsync(sql);
+
+                var excelDt = new DataTable();
+                excelDt.Columns.Add(Strings.stock_col_reference, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_designation, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_brand, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_unit, typeof(string));
+                excelDt.Columns.Add(Strings.excel_col_code, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_category, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_wholesale_price, typeof(decimal));
+                excelDt.Columns.Add(Strings.report_col_qty, typeof(decimal));
+                excelDt.Columns.Add(Strings.purchase_report_col_date, typeof(string));
+
+                foreach (DataRow r in dt.Rows)
                 {
-                    var invoiceNumbers = _allInvoiceIds;
-
-                    string formattedInvoices = string.Join("','", invoiceNumbers.Select(id => id.Replace("'", "''")));
-                    string sql = $@"SELECT vg.N_Facture, vg.Designation, vg.Reference, vg.Marque, vg.Unit, vg.Quant, vg.Prix_Gros, vg.Date_Vente, s.Code_barres, s.Category
-                       FROM VentesG vg
-                       LEFT JOIN Stock s ON s.ID_Article = COALESCE(vg.ID_Article, 0) OR s.Reference = vg.Reference
-                       WHERE vg.N_Facture IN ('{formattedInvoices}')";
-
-                    DataTable dt = await DatabaseService.QueryAsync(sql);
-
-                    var shop = await GetShopSettings();
-                    var fromDate = dpFrom.SelectedDate;
-                    var toDate = dpTo.SelectedDate;
-                    var searchText = txtSearch.Text;
-
-                    string uniqueId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-                    string path = Path.Combine(Path.GetTempPath(), $"Rapport_Ventes_{uniqueId}.pdf");
-
-                    await Task.Run(() =>
-                    {
-                        var items = dt.Rows.Cast<DataRow>()
-                            .Select(r => new WholesaleSaleItem
-                            {
-                                Reference = ToStr(r["Reference"]),
-                                Designation = ToStr(r["Designation"]),
-                                Marque = ToStr(r["Marque"]),
-                                Unit = ToStr(r["Unit"]),
-                                CodeBarres = dt.Columns.Contains("Code_barres") ? ToStr(r["Code_barres"]) : "",
-                                Category = dt.Columns.Contains("Category") ? ToStr(r["Category"]) : "",
-                                Price = ToDec(r["Prix_Gros"]),
-                                Qty = ToDec(r["Quant"]),
-                                Date = ToDateTime(r["Date_Vente"])
-                            })
-                            .ToList();
-
-                        var doc = new WholesaleSummaryReport(items, shop,
-                            () => Strings.sales_report_title,
-                            () =>
-                            {
-                                var f = string.Format(Strings.purchase_report_period_footer, fromDate, toDate);
-                                if (!string.IsNullOrEmpty(searchText))
-                                    f += string.Format(Strings.purchase_report_filter_footer, searchText);
-                                return f;
-                            },
-                            false);
-                        doc.ShowInvoiceSummaryColumns = false;
-                        doc.GeneratePdf(path);
-                    });
-
-                    var printSettings = PrintSettingsManager.GetSettings();
-                    if (printSettings.SkipPrintDialog && !string.IsNullOrEmpty(printSettings.DefaultPrinter))
-                    {
-                        await PrintDirectly(path, printSettings);
-                    }
-                    else
-                    {
-                        var previewWnd = new PdfViewerWindow(path, Strings.sales_report_title);
-                        previewWnd.Owner = Window.GetWindow(this);
-                        previewWnd.ShowDialog();
-                    }
+                    excelDt.Rows.Add(
+                        ToStr(r["Reference"]),
+                        ToStr(r["Designation"]),
+                        ToStr(r["Marque"]),
+                        ToStr(r["Unit"]),
+                        ToStr(r["Code_barres"]),
+                        ToStr(r["Category"]),
+                        ToDec(r["Prix_Gros"]),
+                        ToDec(r["Quant"]),
+                        ToDateTime(r["Date_Vente"]).ToString("dd/MM/yyyy"));
                 }
-                finally
-                {
-                    pnlLoading.Visibility = Visibility.Collapsed;
-                }
+
+                string path = ExcelExportService.CreateTempPath("Rapport_Ventes");
+                ExcelExportService.Export(path, excelDt);
+                ExcelExportService.OpenFile(path);
+                MessageBox.Show(Strings.excel_export_success, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
                 MessageBox.Show(string.Format(Strings.purchase_report_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                pnlLoading.Visibility = Visibility.Collapsed;
             }
         }
 
@@ -265,7 +241,7 @@ namespace Nexus.Views
 
             var confirm = MessageBox.Show(
                 string.Format(Strings.sales_report_confirm_delete, row.ID, row.Client, row.Montant) +
-                "\n\n? " + "\u0633\u064A\u062A\u0645 \u062D\u0630\u0641 \u062C\u0645\u064A\u0639 \u0627\u0644\u0645\u0628\u064A\u0639\u0627\u062A \u0648\u0627\u0633\u062A\u0631\u062C\u0627\u0639 \u0627\u0644\u0643\u0645\u064A\u0627\u062A \u0625\u0644\u0649 \u0627\u0644\u0645\u062E\u0632\u0646",
+                "\n\n" + Strings.sales_report_delete_details,
                 Strings.purchase_report_delete_title,
                 MessageBoxButton.YesNo, MessageBoxImage.Warning);
 
@@ -461,7 +437,7 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
                     {
                         ID = r["ID"]?.ToString() ?? "",
                         Date = ToDateTime(r["SaleDate"]),
-                        Client = r["ClientName"]?.ToString() ?? "",
+                        Client = string.IsNullOrEmpty(ToStr(r["ClientName"])) ? Strings.report_sale_no_customer : ToStr(r["ClientName"]),
                         Type = Strings.report_type_wholesale,
                         Montant = ToDec(r["Montant"])
                     });

@@ -376,34 +376,39 @@ namespace Nexus.Views
             return items;
         }
 
-        private async void ExportToPdf(string title, List<PurchaseSummaryRow> rows)
+        private void ExportToExcel(string title, List<PurchaseSummaryRow> rows)
         {
             var saveDialog = new Microsoft.Win32.SaveFileDialog
             {
-                Filter = "PDF Files (*.pdf)|*.pdf",
-                DefaultExt = ".pdf",
-                FileName = $"{title}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf"
+                Filter = "Excel Files (*.xlsx)|*.xlsx",
+                DefaultExt = ".xlsx",
+                FileName = $"{title}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx"
             };
 
             if (saveDialog.ShowDialog() != true) return;
-
-            var shop = await DatabaseService.GetShopInfoAsync();
-            string fileName = saveDialog.FileName;
 
             pnlLoading.Visibility = Visibility.Visible;
 
             try
             {
-                var items = await LoadInvoiceItemsAsync(rows.Select(r => r.ID).ToList());
-                await Task.Run(() =>
+                var headers = new List<string>
                 {
-                    var report = new Reports.PurchaseSummaryReport(items, shop,
-                        () => Strings.purchase_export_title,
-                        () => string.Format(Strings.purchase_details_pdf_subtitle, items.Count, DateTime.Now));
-                    Document.Create(report.Compose).GeneratePdf(fileName);
-                });
+                    Strings.purchase_col_invoice_no,
+                    Strings.purchase_report_col_date,
+                    Strings.purchase_col_supplier,
+                    Strings.purchase_col_amount
+                };
 
-                MessageBox.Show(Strings.purchase_export_success, Strings.error_success,
+                var dataRows = rows.Select(r => (IReadOnlyList<object>)new object[]
+                {
+                    r.ID,
+                    r.Date.ToString("dd/MM/yyyy"),
+                    r.Supplier,
+                    r.Montant
+                }).ToList();
+
+                ExcelExportService.Export(saveDialog.FileName, headers, dataRows);
+                MessageBox.Show(Strings.excel_export_success, Strings.error_success,
                     MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
@@ -469,7 +474,7 @@ namespace Nexus.Views
                 return;
             }
 
-            ExportToPdf(Strings.purchase_export_title, filtered);
+            ExportToExcel(Strings.purchase_export_title, filtered);
         }
 
         private async void BtnRefresh_Click(object sender, RoutedEventArgs e)

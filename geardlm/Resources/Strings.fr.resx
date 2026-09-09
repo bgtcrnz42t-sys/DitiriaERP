@@ -1,33 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
 
-<root xmlns:msprop="urn:schemas-microsoft-com:xml-msprop" xmlns:ns1="urn:schemas-microsoft-com:xml-msdata" xmlns:xs="http://www.w3.org/2001/XMLSchema">
-  <xs:schema id="root">
-    <xs:element name="root" ns1:IsDataSet="true">
-      <xs:complexType>
-        <xs:choice maxOccurs="unbounded">
-          <xs:element name="data">
-            <xs:complexType>
-              <xs:sequence>
-                <xs:element name="value" type="xs:string" minOccurs="0" msprop:Generator_UserAssignedValue="Localized" />
-                <xs:element name="comment" type="xs:string" minOccurs="0" />
-              </xs:sequence>
-              <xs:attribute name="name" type="xs:string" use="required" msprop:Generator_UserAdded="Localized" />
-              <xs:attribute name="type" type="xs:string" />
-              <xs:attribute name="mimetype" type="xs:string" />
-              <xs:attribute ref="xml:space" />
-            </xs:complexType>
-          </xs:element>
-          <xs:element name="resheader">
-            <xs:complexType>
-              <xs:sequence>
-                <xs:element name="value" type="xs:string" minOccurs="0" msprop:Generator_UserAssignedValue="Localized" />
-              </xs:sequence>
-              <xs:attribute name="name" type="xs:string" use="required" />
-            </xs:complexType>
-          </xs:element>
-        </xs:choice>
-      </xs:complexType>
-    </xs:element>
-  </xs:schema>
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
   </resheader>
@@ -494,8 +571,8 @@
     <value>Attention</value>
   </data>
   <data name="inv_close" xml:space="preserve">
-        <value>Fermer</value>
-    </data>
+    <value>Fermer</value>
+  </data>
   <data name="inv_col_designation" xml:space="preserve">
     <value>Désignation</value>
   </data>
@@ -512,17 +589,17 @@
     <value>Référence</value>
   </data>
   <data name="inv_col_status" xml:space="preserve">
-        <value>Statut</value>
-    </data>
+    <value>Statut</value>
+  </data>
   <data name="inv_col_system_stock" xml:space="preserve">
     <value>Stock Système</value>
   </data>
   <data name="inv_col_user" xml:space="preserve">
-        <value>Utilisateur</value>
-    </data>
+    <value>Utilisateur</value>
+  </data>
   <data name="inv_col_time" xml:space="preserve">
-        <value>Heure</value>
-    </data>
+    <value>Heure</value>
+  </data>
   <data name="inv_confirm_new_session" xml:space="preserve">
     <value>Démarrer une nouvelle session d'inventaire?\n\nLes données modifiées ne seront pas conservées après la fermeture de la session.</value>
   </data>
@@ -536,22 +613,22 @@
     <value>Erreur</value>
   </data>
   <data name="inv_error_critical" xml:space="preserve">
-        <value>ERREUR CRITIQUE: {0}
+    <value>ERREUR CRITIQUE: {0}
 
 {1}</value>
-    </data>
+  </data>
   <data name="inv_error_format" xml:space="preserve">
-        <value>Erreur: {0}</value>
-    </data>
+    <value>Erreur: {0}</value>
+  </data>
   <data name="inv_error_title" xml:space="preserve">
-        <value>Erreur</value>
-    </data>
+    <value>Erreur</value>
+  </data>
   <data name="inv_filter_all" xml:space="preserve">
-        <value>Tous les statuts</value>
-    </data>
+    <value>Tous les statuts</value>
+  </data>
   <data name="inv_grid_header" xml:space="preserve">
-        <value>Articles à inventorier</value>
-    </data>
+    <value>Articles à inventorier</value>
+  </data>
   <data name="inv_info_accept" xml:space="preserve">
     <value>Accepter</value>
   </data>
@@ -589,14 +666,14 @@
     <value>[Echap]: Fermer</value>
   </data>
   <data name="inv_info_status_pending" xml:space="preserve">
-        <value>EN ATTENTE</value>
-    </data>
+    <value>EN ATTENTE</value>
+  </data>
   <data name="inv_info_status_rejected" xml:space="preserve">
-        <value>REJETE</value>
-    </data>
+    <value>REJETE</value>
+  </data>
   <data name="inv_info_status_validated" xml:space="preserve">
-        <value>VALIDE</value>
-    </data>
+    <value>VALIDE</value>
+  </data>
   <data name="inv_info_system" xml:space="preserve">
     <value>SYSTEME</value>
   </data>
@@ -607,34 +684,34 @@
     <value>Utilisateur inconnu</value>
   </data>
   <data name="inv_load_error" xml:space="preserve">
-        <value>Erreur lors du chargement: {0}</value>
-    </data>
+    <value>Erreur lors du chargement: {0}</value>
+  </data>
   <data name="inv_matched" xml:space="preserve">
     <value>{0} conformes</value>
   </data>
   <data name="inv_new" xml:space="preserve">
-        <value>Nouveau</value>
-    </data>
+    <value>Nouveau</value>
+  </data>
   <data name="inv_new_session_confirm" xml:space="preserve">
-        <value>Démarrer une nouvelle session d'inventaire?
+    <value>Démarrer une nouvelle session d'inventaire?
 
 Les données modifiées ne seront pas conservées après la fermeture de la session.</value>
-    </data>
+  </data>
   <data name="inv_new_session_title" xml:space="preserve">
-        <value>Nouvelle Session</value>
-    </data>
+    <value>Nouvelle Session</value>
+  </data>
   <data name="inv_no_active_session" xml:space="preserve">
     <value>Aucune session active.</value>
   </data>
   <data name="inv_no_active_session_msg" xml:space="preserve">
-        <value>Aucune session active.</value>
-    </data>
+    <value>Aucune session active.</value>
+  </data>
   <data name="inv_no_articles" xml:space="preserve">
     <value>Aucun article trouvé dans le stock. Veuillez vérifier la base de données.</value>
   </data>
   <data name="inv_no_articles_msg" xml:space="preserve">
-        <value>Aucun article trouvé dans le stock. Veuillez vérifier la base de données.</value>
-    </data>
+    <value>Aucun article trouvé dans le stock. Veuillez vérifier la base de données.</value>
+  </data>
   <data name="inv_no_session" xml:space="preserve">
     <value>Aucune session active</value>
   </data>
@@ -657,11 +734,11 @@ Les données modifiées ne seront pas conservées après la fermeture de la sess
     <value>Quantité Physique Réelle</value>
   </data>
   <data name="inv_qty_counted_at" xml:space="preserve">
-        <value>Compté le: {0}</value>
-    </data>
+    <value>Compté le: {0}</value>
+  </data>
   <data name="inv_qty_ref_prefix" xml:space="preserve">
-        <value>Référence: {0}</value>
-    </data>
+    <value>Référence: {0}</value>
+  </data>
   <data name="inv_qty_shortcut" xml:space="preserve">
     <value>[Entrée]: Valider  |  [Echap]: Annuler</value>
   </data>
@@ -675,14 +752,14 @@ Les données modifiées ne seront pas conservées après la fermeture de la sess
     <value>Valider</value>
   </data>
   <data name="inv_readonly_preview" xml:space="preserve">
-        <value>Aperçu (Lecture seule)</value>
-    </data>
+    <value>Aperçu (Lecture seule)</value>
+  </data>
   <data name="inv_refresh" xml:space="preserve">
-        <value>Actualiser</value>
-    </data>
+    <value>Actualiser</value>
+  </data>
   <data name="inv_search_hint" xml:space="preserve">
-        <value>Scannez ou recherchez...</value>
-    </data>
+    <value>Scannez ou recherchez...</value>
+  </data>
   <data name="inv_session_active" xml:space="preserve">
     <value>Session Active</value>
   </data>
@@ -693,30 +770,30 @@ Les données modifiées ne seront pas conservées après la fermeture de la sess
     <value>Session d'inventaire démarrée.\nScannez les articles et entrez les quantités physiques.</value>
   </data>
   <data name="inv_session_started_msg" xml:space="preserve">
-        <value>Session d'inventaire démarrée.
+    <value>Session d'inventaire démarrée.
 Scannez les articles et entrez les quantités physiques.</value>
-    </data>
+  </data>
   <data name="inv_session_started_title" xml:space="preserve">
-        <value>Session Active</value>
-    </data>
+    <value>Session Active</value>
+  </data>
   <data name="inv_shortcut_new" xml:space="preserve">
-        <value>[F2: Nouveau]</value>
-    </data>
+    <value>[F2: Nouveau]</value>
+  </data>
   <data name="inv_shortcut_refresh" xml:space="preserve">
-        <value>[F5: Actualiser]</value>
-    </data>
+    <value>[F5: Actualiser]</value>
+  </data>
   <data name="inv_shortcut_search" xml:space="preserve">
-        <value>[Ctrl+F: Recherche]</value>
-    </data>
+    <value>[Ctrl+F: Recherche]</value>
+  </data>
   <data name="inv_status_conforme" xml:space="preserve">
-        <value>Conforme</value>
-    </data>
+    <value>Conforme</value>
+  </data>
   <data name="inv_status_pending" xml:space="preserve">
     <value>En attente</value>
   </data>
   <data name="inv_status_ready" xml:space="preserve">
-        <value>Prêt</value>
-    </data>
+    <value>Prêt</value>
+  </data>
   <data name="inv_status_rejected" xml:space="preserve">
     <value>Rejeté</value>
   </data>
@@ -990,7 +1067,7 @@ Scannez les articles et entrez les quantités physiques.</value>
   <data name="login_trial_expired" xml:space="preserve">
     <value>Essai expiré</value>
   </data>
-<data name="login_trial_title" xml:space="preserve">
+  <data name="login_trial_title" xml:space="preserve">
     <value>Essai gratuit</value>
   </data>
   <data name="login_trial_need_internet" xml:space="preserve">
@@ -1050,6 +1127,9 @@ Scannez les articles et entrez les quantités physiques.</value>
   <data name="nav_dashboard" xml:space="preserve">
     <value>Tableau de Bord</value>
   </data>
+  <data name="nav_back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
   <data name="nav_logout" xml:space="preserve">
     <value>Déconnexion</value>
   </data>
@@ -1092,12 +1172,12 @@ Scannez les articles et entrez les quantités physiques.</value>
   <data name="nav_sales_wholesale" xml:space="preserve">
     <value>Point de Vente</value>
   </data>
-<data name="nav_settings" xml:space="preserve">
-        <value>Paramètres</value>
-    </data>
+  <data name="nav_settings" xml:space="preserve">
+    <value>Paramètres</value>
+  </data>
   <data name="nav_add_tab" xml:space="preserve">
-        <value>Nouvel onglet</value>
-    </data>
+    <value>Nouvel onglet</value>
+  </data>
   <data name="nav_stock" xml:space="preserve">
     <value>Stock</value>
   </data>
@@ -1117,20 +1197,110 @@ Scannez les articles et entrez les quantités physiques.</value>
     <value>Non</value>
   </data>
   <data name="notif_retail_insert" xml:space="preserve">
-        <value>{0} a ajouté la transaction {1} pour {2} DA</value>
-    </data>
+    <value>{0} a ajouté la transaction {1} pour {2} DA</value>
+  </data>
   <data name="notif_update_invoice" xml:space="preserve">
-        <value>{0} a mis à jour la facture {1} à {2} DA</value>
-    </data>
+    <value>{0} a mis à jour la facture {1} à {2} DA</value>
+  </data>
   <data name="notif_update_transaction" xml:space="preserve">
-        <value>{0} a mis à jour la transaction {1} à {2} DA</value>
-    </data>
+    <value>{0} a mis à jour la transaction {1} à {2} DA</value>
+  </data>
   <data name="notif_updated_table" xml:space="preserve">
-        <value>{0} a mis à jour {1}</value>
-    </data>
+    <value>{0} a mis à jour {1}</value>
+  </data>
   <data name="notif_wholesale_insert" xml:space="preserve">
-        <value>{0} a ajouté la facture {1} pour {2} DA</value>
-    </data>
+    <value>{0} a ajouté la facture {1} pour {2} DA</value>
+  </data>
+  <data name="notif_purchase_insert" xml:space="preserve">
+    <value>Facture d'achat {0} - {1} créée pour {2}</value>
+  </data>
+  <data name="notif_purchase_delete" xml:space="preserve">
+    <value>Facture d'achat {0} - {1} supprimée</value>
+  </data>
+  <data name="notif_purchase_update" xml:space="preserve">
+    <value>Facture d'achat {0} - {1} mise à jour à {2}</value>
+  </data>
+  <data name="notif_sale_wholesale_insert" xml:space="preserve">
+    <value>Facture de vente {0} - {1} créée pour {2}</value>
+  </data>
+  <data name="notif_sale_wholesale_delete" xml:space="preserve">
+    <value>Facture de vente {0} - {1} supprimée</value>
+  </data>
+  <data name="notif_sale_wholesale_update" xml:space="preserve">
+    <value>Facture de vente {0} - {1} mise à jour à {2}</value>
+  </data>
+  <data name="notif_sale_retail_insert" xml:space="preserve">
+    <value>Transaction {0} créée pour {1}</value>
+  </data>
+  <data name="notif_sale_retail_delete" xml:space="preserve">
+    <value>Transaction {0} supprimée</value>
+  </data>
+  <data name="notif_sale_retail_update" xml:space="preserve">
+    <value>Transaction {0} mise à jour à {1}</value>
+  </data>
+  <data name="notif_client_insert" xml:space="preserve">
+    <value>Nouveau client: {0}</value>
+  </data>
+  <data name="notif_client_delete" xml:space="preserve">
+    <value>Client {0} supprimé</value>
+  </data>
+  <data name="notif_client_update" xml:space="preserve">
+    <value>Client {0} modifié</value>
+  </data>
+  <data name="notif_supplier_insert" xml:space="preserve">
+    <value>Nouveau fournisseur: {0}</value>
+  </data>
+  <data name="notif_supplier_delete" xml:space="preserve">
+    <value>Fournisseur {0} supprimé</value>
+  </data>
+  <data name="notif_supplier_update" xml:space="preserve">
+    <value>Fournisseur {0} modifié</value>
+  </data>
+  <data name="notif_payment_customer" xml:space="preserve">
+    <value>Paiement de {0} reçu de {1}</value>
+  </data>
+  <data name="notif_payment_supplier" xml:space="preserve">
+    <value>Paiement de {0} versé à {1}</value>
+  </data>
+  <data name="notif_inventory_title" xml:space="preserve">
+    <value>Inventaire</value>
+  </data>
+  <data name="notif_field_name" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="notif_field_phone" xml:space="preserve">
+    <value>Téléphone</value>
+  </data>
+  <data name="notif_field_address" xml:space="preserve">
+    <value>Adresse</value>
+  </data>
+  <data name="notif_field_nif" xml:space="preserve">
+    <value>NIF</value>
+  </data>
+  <data name="notif_field_ice" xml:space="preserve">
+    <value>ICE</value>
+  </data>
+  <data name="notif_field_rc" xml:space="preserve">
+    <value>RC</value>
+  </data>
+  <data name="notif_field_nis" xml:space="preserve">
+    <value>NIS</value>
+  </data>
+  <data name="notif_field_credit" xml:space="preserve">
+    <value>Crédit</value>
+  </data>
+  <data name="notif_field_versement" xml:space="preserve">
+    <value>Versement</value>
+  </data>
+  <data name="notif_stock_insert" xml:space="preserve">
+    <value>Produit {0} ajouté - quantité {1}</value>
+  </data>
+  <data name="notif_stock_delete" xml:space="preserve">
+    <value>Produit {0} supprimé</value>
+  </data>
+  <data name="notif_stock_update" xml:space="preserve">
+    <value>{0} - mis à jour</value>
+  </data>
   <data name="phone_activate_tcp" xml:space="preserve">
     <value>Activér TCP/IP pour SQL Server?\n\n?? Nécessite les droits administrateur.</value>
   </data>
@@ -1237,20 +1407,20 @@ Scannez les articles et entrez les quantités physiques.</value>
     <value>Imprimer</value>
   </data>
   <data name="purchase_col_amount" xml:space="preserve">
-        <value>Montant</value>
-    </data>
+    <value>Montant</value>
+  </data>
   <data name="purchase_col_expiry" xml:space="preserve">
-        <value>Date Péremption</value>
-    </data>
+    <value>Date Péremption</value>
+  </data>
   <data name="purchase_col_invoice_no" xml:space="preserve">
-        <value>N° Facture</value>
-    </data>
+    <value>N° Facture</value>
+  </data>
   <data name="purchase_col_supplier" xml:space="preserve">
-        <value>Fournisseur</value>
-    </data>
+    <value>Fournisseur</value>
+  </data>
   <data name="purchase_col_total" xml:space="preserve">
-        <value>Total</value>
-    </data>
+    <value>Total</value>
+  </data>
   <data name="purchase_db_unavailable" xml:space="preserve">
     <value>Connexion base de données indisponible.</value>
   </data>
@@ -1261,62 +1431,62 @@ Scannez les articles et entrez les quantités physiques.</value>
     <value>Détail des Achats</value>
   </data>
   <data name="purchase_details_all_suppliers" xml:space="preserve">
-        <value>Tous les fournisseurs</value>
-    </data>
+    <value>Tous les fournisseurs</value>
+  </data>
   <data name="purchase_details_all_suppliers_short" xml:space="preserve">
-        <value>Tous Fournisseurs</value>
-    </data>
+    <value>Tous Fournisseurs</value>
+  </data>
   <data name="purchase_details_amount_format" xml:space="preserve">
-        <value>{0:N0} DA</value>
-    </data>
+    <value>{0:N0} DA</value>
+  </data>
   <data name="purchase_details_confirm_delete" xml:space="preserve">
-        <value>Supprimer {0} ligne(s) d'achat?</value>
-    </data>
+    <value>Supprimer {0} ligne(s) d'achat?</value>
+  </data>
   <data name="purchase_details_edit" xml:space="preserve">
-        <value>Modifier</value>
-    </data>
+    <value>Modifier</value>
+  </data>
   <data name="purchase_details_empty_desc" xml:space="preserve">
-        <value>Sélectionnez un autre fournisseur ou ajoutez un nouvel achat</value>
-    </data>
+    <value>Sélectionnez un autre fournisseur ou ajoutez un nouvel achat</value>
+  </data>
   <data name="purchase_details_export_error" xml:space="preserve">
-        <value>Erreur Export: {0}</value>
-    </data>
+    <value>Erreur Export: {0}</value>
+  </data>
   <data name="purchase_details_history" xml:space="preserve">
-        <value>Historique des achats</value>
-    </data>
+    <value>Historique des achats</value>
+  </data>
   <data name="purchase_details_item_count" xml:space="preserve">
-        <value>{0} article(s)</value>
-    </data>
+    <value>{0} article(s)</value>
+  </data>
   <data name="purchase_details_marquee" xml:space="preserve">
-        <value>Contact: 0556 09 42 64  |  @Ima_Di54</value>
-    </data>
+    <value>Contact: 0556 09 42 64  |  @Ima_Di54</value>
+  </data>
   <data name="purchase_details_new" xml:space="preserve">
-        <value>Nouveau</value>
-    </data>
+    <value>Nouveau</value>
+  </data>
   <data name="purchase_details_pdf_subtitle" xml:space="preserve">
-        <value>Total: {0} ligne(s) — {1:dd/MM/yyyy HH:mm}</value>
-    </data>
+    <value>Total: {0} ligne(s) — {1:dd/MM/yyyy HH:mm}</value>
+  </data>
   <data name="purchase_details_print_error" xml:space="preserve">
-        <value>Erreur d'impression: {0}</value>
-    </data>
+    <value>Erreur d'impression: {0}</value>
+  </data>
   <data name="purchase_details_purchase_count" xml:space="preserve">
-        <value>{0} achat(s)</value>
-    </data>
+    <value>{0} achat(s)</value>
+  </data>
   <data name="purchase_details_search_placeholder" xml:space="preserve">
-        <value>Rechercher...</value>
-    </data>
+    <value>Rechercher...</value>
+  </data>
   <data name="purchase_details_select_edit_msg" xml:space="preserve">
-        <value>Veuillez sélectionner un achat à modifier.</value>
-    </data>
+    <value>Veuillez sélectionner un achat à modifier.</value>
+  </data>
   <data name="purchase_details_status_purchases" xml:space="preserve">
-        <value>{0} Achat(s)</value>
-    </data>
+    <value>{0} Achat(s)</value>
+  </data>
   <data name="purchase_details_status_ready" xml:space="preserve">
-        <value>Prêt</value>
-    </data>
+    <value>Prêt</value>
+  </data>
   <data name="purchase_details_title" xml:space="preserve">
-        <value>Détail des Achats</value>
-    </data>
+    <value>Détail des Achats</value>
+  </data>
   <data name="purchase_dialog_add" xml:space="preserve">
     <value>Ajouter</value>
   </data>
@@ -1434,11 +1604,11 @@ Scannez les articles et entrez les quantités physiques.</value>
   <data name="purchase_dialog_title" xml:space="preserve">
     <value>Gestion Achat</value>
   </data>
-  <data name="purchase_dialog_next" xml:space="preserve">
-    <value>Suivant</value>
-  </data>
   <data name="purchase_dialog_total_invoice" xml:space="preserve">
     <value>TOTAL FACTURE</value>
+  </data>
+  <data name="purchase_dialog_next" xml:space="preserve">
+    <value>Suivant</value>
   </data>
   <data name="purchase_edit_enter_designation" xml:space="preserve">
     <value>Veuillez entrer une désignation.</value>
@@ -1453,65 +1623,65 @@ Scannez les articles et entrez les quantités physiques.</value>
     <value>Erreur: {0}</value>
   </data>
   <data name="purchase_entry_add_item" xml:space="preserve">
-        <value>Ajouter</value>
-    </data>
+    <value>Ajouter</value>
+  </data>
   <data name="purchase_entry_all_suppliers" xml:space="preserve">
-        <value>Tous les fournisseurs</value>
-    </data>
+    <value>Tous les fournisseurs</value>
+  </data>
   <data name="purchase_entry_col_action" xml:space="preserve">
-        <value>Action</value>
-    </data>
+    <value>Action</value>
+  </data>
   <data name="purchase_entry_confirm" xml:space="preserve">
-        <value>Confirmer</value>
-    </data>
+    <value>Confirmer</value>
+  </data>
   <data name="purchase_entry_draft" xml:space="preserve">
-        <value>Brouillon</value>
-    </data>
+    <value>Brouillon</value>
+  </data>
   <data name="purchase_entry_field_date" xml:space="preserve">
-        <value>DATE *</value>
-    </data>
+    <value>DATE *</value>
+  </data>
   <data name="purchase_entry_field_invoice_no" xml:space="preserve">
-        <value>N° FACTURE *</value>
-    </data>
+    <value>N° FACTURE *</value>
+  </data>
   <data name="purchase_entry_field_supplier" xml:space="preserve">
-        <value>FOURNISSEUR *</value>
-    </data>
+    <value>FOURNISSEUR *</value>
+  </data>
   <data name="purchase_entry_notes" xml:space="preserve">
-        <value>NOTES</value>
-    </data>
+    <value>NOTES</value>
+  </data>
   <data name="purchase_entry_payment_card" xml:space="preserve">
-        <value>Carte Bancaire</value>
-    </data>
+    <value>Carte Bancaire</value>
+  </data>
   <data name="purchase_entry_payment_cash" xml:space="preserve">
-        <value>Espèces</value>
-    </data>
+    <value>Espèces</value>
+  </data>
   <data name="purchase_entry_payment_check" xml:space="preserve">
-        <value>Chèque</value>
-    </data>
+    <value>Chèque</value>
+  </data>
   <data name="purchase_entry_payment_method" xml:space="preserve">
-        <value>MODE DE PAIEMENT</value>
-    </data>
+    <value>MODE DE PAIEMENT</value>
+  </data>
   <data name="purchase_entry_payment_transfer" xml:space="preserve">
-        <value>Virement</value>
-    </data>
+    <value>Virement</value>
+  </data>
   <data name="purchase_entry_print" xml:space="preserve">
-        <value>Imprimer</value>
-    </data>
+    <value>Imprimer</value>
+  </data>
   <data name="purchase_entry_search_hint" xml:space="preserve">
-        <value>Rechercher un produit...</value>
-    </data>
+    <value>Rechercher un produit...</value>
+  </data>
   <data name="purchase_entry_subtotal" xml:space="preserve">
-        <value>Sous-total</value>
-    </data>
+    <value>Sous-total</value>
+  </data>
   <data name="purchase_entry_summary" xml:space="preserve">
-        <value>Résumé Achat</value>
-    </data>
+    <value>Résumé Achat</value>
+  </data>
   <data name="purchase_entry_vat" xml:space="preserve">
-        <value>TVA (19%)</value>
-    </data>
+    <value>TVA (19%)</value>
+  </data>
   <data name="purchase_error_load_suppliers" xml:space="preserve">
-        <value>Erreur chargement fournisseurs: {0}</value>
-    </data>
+    <value>Erreur chargement fournisseurs: {0}</value>
+  </data>
   <data name="purchase_export_success" xml:space="preserve">
     <value>Rapport exporté avec succès.</value>
   </data>
@@ -1663,26 +1833,26 @@ Cette action est irréversible.</value>
     <value>Veuillez sélectionner une ou plusieurs lignes à supprimer.</value>
   </data>
   <data name="purchase_shortcut_ctrl_e" xml:space="preserve">
-        <value>[Ctrl+E: Exporter]</value>
-    </data>
+    <value>[Ctrl+E: Exporter]</value>
+  </data>
   <data name="purchase_shortcut_ctrl_f" xml:space="preserve">
-        <value>[Ctrl+F: Recherche]</value>
-    </data>
+    <value>[Ctrl+F: Recherche]</value>
+  </data>
   <data name="purchase_shortcut_ctrl_p" xml:space="preserve">
-        <value>[Ctrl+P: Imprimer]</value>
-    </data>
+    <value>[Ctrl+P: Imprimer]</value>
+  </data>
   <data name="purchase_shortcut_del" xml:space="preserve">
-        <value>[Del: Supprimer]</value>
-    </data>
+    <value>[Del: Supprimer]</value>
+  </data>
   <data name="purchase_shortcut_f2" xml:space="preserve">
-        <value>[F2: Nouveau]</value>
-    </data>
+    <value>[F2: Nouveau]</value>
+  </data>
   <data name="purchase_shortcut_f3" xml:space="preserve">
-        <value>[F3: Modifier]</value>
-    </data>
+    <value>[F3: Modifier]</value>
+  </data>
   <data name="purchase_shortcut_f5" xml:space="preserve">
-        <value>[F5: Actualiser]</value>
-    </data>
+    <value>[F5: Actualiser]</value>
+  </data>
   <data name="purchase_title" xml:space="preserve">
     <value>Gestion des Achats</value>
   </data>
@@ -1719,6 +1889,21 @@ Cette action est irréversible.</value>
   <data name="report_export_success" xml:space="preserve">
     <value>Rapport exporté avec succès.</value>
   </data>
+  <data name="excel_export_success" xml:space="preserve">
+    <value>Fichier Excel exporté avec succès.</value>
+  </data>
+  <data name="excel_col_balance" xml:space="preserve">
+    <value>Solde</value>
+  </data>
+  <data name="excel_col_code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="excel_col_discount" xml:space="preserve">
+    <value>Remise</value>
+  </data>
+  <data name="excel_col_retail_price" xml:space="preserve">
+    <value>Prix Détail</value>
+  </data>
   <data name="report_printed_on" xml:space="preserve">
     <value>Imprimé le: {0}</value>
   </data>
@@ -1726,32 +1911,32 @@ Cette action est irréversible.</value>
     <value>Ventes</value>
   </data>
   <data name="retail_breadcrumb" xml:space="preserve">
-        <value>Accueil › Ventes › Détail</value>
-    </data>
+    <value>Accueil › Ventes › Détail</value>
+  </data>
   <data name="retail_change" xml:space="preserve">
     <value>Monnaie</value>
   </data>
   <data name="retail_dialog_article" xml:space="preserve">
-        <value>ARTICLE</value>
-    </data>
+    <value>ARTICLE</value>
+  </data>
   <data name="retail_dialog_title" xml:space="preserve">
-        <value>VENTE DETAIL</value>
-    </data>
+    <value>VENTE DETAIL</value>
+  </data>
   <data name="retail_dialog_total" xml:space="preserve">
-        <value>TOTAL A PAYER</value>
-    </data>
+    <value>TOTAL A PAYER</value>
+  </data>
   <data name="retail_dialog_total_col" xml:space="preserve">
-        <value>TOTAL</value>
-    </data>
+    <value>TOTAL</value>
+  </data>
   <data name="retail_dialog_unit_price" xml:space="preserve">
-        <value>PRIX U.</value>
-    </data>
+    <value>PRIX U.</value>
+  </data>
   <data name="retail_heading" xml:space="preserve">
-        <value>Vente au Détail</value>
-    </data>
+    <value>Vente au Détail</value>
+  </data>
   <data name="retail_invoice_no" xml:space="preserve">
-        <value>N° TRANSACTION</value>
-    </data>
+    <value>N° TRANSACTION</value>
+  </data>
   <data name="retail_title" xml:space="preserve">
     <value>Ventes au Détail</value>
   </data>
@@ -2073,9 +2258,6 @@ Cette action est irréversible.</value>
   <data name="settings_enter_api_key" xml:space="preserve">
     <value>Veuillez d'abord entrer votre clé API Gemini.</value>
   </data>
-  <data name="settings_enter_key" xml:space="preserve">
-    <value>Saisir la clé</value>
-  </data>
   <data name="settings_columns_ref_barcode_rule" xml:space="preserve">
     <value>Au moins une des colonnes Référence ou Code-barres doit rester visible.</value>
   </data>
@@ -2093,6 +2275,9 @@ Cette action est irréversible.</value>
   </data>
   <data name="settings_columns_visibility_title" xml:space="preserve">
     <value>Visibilité des colonnes</value>
+  </data>
+  <data name="settings_enter_key" xml:space="preserve">
+    <value>Saisir la clé</value>
   </data>
   <data name="settings_establishment_info" xml:space="preserve">
     <value>Informations de l'établissement</value>
@@ -2191,11 +2376,11 @@ Cette action est irréversible.</value>
     <value>English</value>
   </data>
   <data name="settings_lang_fr" xml:space="preserve">
-        <value>Français</value>
-    </data>
+    <value>Français</value>
+  </data>
   <data name="settings_lang_changed" xml:space="preserve">
-        <value>La langue a été changée. L'écran de connexion va maintenant apparaître.</value>
-    </data>
+    <value>La langue a été changée. L'écran de connexion va maintenant apparaître.</value>
+  </data>
   <data name="settings_latest_version" xml:space="preserve">
     <value>Dernière version</value>
   </data>
@@ -2321,7 +2506,7 @@ Version actuelle: {0}</value>
   <data name="settings_password_updated" xml:space="preserve">
     <value>Mot de passe mis à jour.</value>
   </data>
-<data name="settings_passwords_not_match" xml:space="preserve">
+  <data name="settings_passwords_not_match" xml:space="preserve">
     <value>Les mots de passe ne correspondent pas.</value>
   </data>
   <data name="settings_password_update_failed" xml:space="preserve">
@@ -2351,21 +2536,21 @@ Version actuelle: {0}</value>
   <data name="settings_print_saved" xml:space="preserve">
     <value>Paramètres d'impression enregistrés avec succès.</value>
   </data>
-<data name="settings_print_title" xml:space="preserve">
-        <value>Paramètres d'Impression</value>
-    </data>
+  <data name="settings_print_title" xml:space="preserve">
+    <value>Paramètres d'Impression</value>
+  </data>
   <data name="settings_print_columns_title" xml:space="preserve">
-        <value>Colonnes d'Impression du Stock</value>
-    </data>
+    <value>Colonnes d'Impression du Stock</value>
+  </data>
   <data name="settings_print_columns_desc" xml:space="preserve">
-        <value>Choisissez les colonnes affichées sur les états de stock imprimés. La désignation est toujours imprimée.</value>
-    </data>
+    <value>Choisissez les colonnes affichées sur les états de stock imprimés. La désignation est toujours imprimée.</value>
+  </data>
   <data name="settings_print_columns_identifier" xml:space="preserve">
-        <value>Colonne d'identifiant (une doit être sélectionnée)</value>
-    </data>
+    <value>Colonne d'identifiant (une doit être sélectionnée)</value>
+  </data>
   <data name="settings_print_columns_designation_note" xml:space="preserve">
-        <value>La colonne désignation est toujours imprimée et ne peut pas être désactivée.</value>
-    </data>
+    <value>La colonne désignation est toujours imprimée et ne peut pas être désactivée.</value>
+  </data>
   <data name="settings_products_updated" xml:space="preserve">
     <value>{0} produits ont été mis à jour.</value>
   </data>
@@ -2666,8 +2851,8 @@ Appuyez sur le bouton 'Installer' pour appliquer la mise à jour.</value>
     <value>Vente en Gros (Wholesale)</value>
   </data>
   <data name="stock_add" xml:space="preserve">
-        <value>Ajouter</value>
-    </data>
+    <value>Ajouter</value>
+  </data>
   <data name="stock_add_product" xml:space="preserve">
     <value>Ajouter Produit</value>
   </data>
@@ -2687,116 +2872,116 @@ Appuyez sur le bouton 'Installer' pour appliquer la mise à jour.</value>
     <value>Code-barres</value>
   </data>
   <data name="stock_barcode_actions" xml:space="preserve">
-        <value>Actions</value>
-    </data>
+    <value>Actions</value>
+  </data>
   <data name="stock_barcode_attention" xml:space="preserve">
-        <value>Attention</value>
-    </data>
+    <value>Attention</value>
+  </data>
   <data name="stock_barcode_copies" xml:space="preserve">
-        <value>Nombre de Copies</value>
-    </data>
+    <value>Nombre de Copies</value>
+  </data>
   <data name="stock_barcode_error" xml:space="preserve">
-        <value>Erreur</value>
-    </data>
+    <value>Erreur</value>
+  </data>
   <data name="stock_barcode_exists" xml:space="preserve">
-        <value>Ce code existe déjà.</value>
-    </data>
+    <value>Ce code existe déjà.</value>
+  </data>
   <data name="stock_barcode_exit" xml:space="preserve">
-        <value>Quitter</value>
-    </data>
+    <value>Quitter</value>
+  </data>
   <data name="stock_barcode_format_a4" xml:space="preserve">
-        <value>Standard A4</value>
-    </data>
+    <value>Standard A4</value>
+  </data>
   <data name="stock_barcode_format_info" xml:space="preserve">
-        <value>Format: 38mm x 25mm (Thermique)</value>
-    </data>
+    <value>Format: 38mm x 25mm (Thermique)</value>
+  </data>
   <data name="stock_barcode_format_label" xml:space="preserve">
-        <value>Format</value>
-    </data>
+    <value>Format</value>
+  </data>
   <data name="stock_barcode_format_thermal" xml:space="preserve">
-        <value>Thermique</value>
-    </data>
+    <value>Thermique</value>
+  </data>
   <data name="stock_barcode_generate_new" xml:space="preserve">
-        <value>Générer Nouveau</value>
-    </data>
+    <value>Générer Nouveau</value>
+  </data>
   <data name="stock_barcode_info" xml:space="preserve">
-        <value>Info</value>
-    </data>
+    <value>Info</value>
+  </data>
   <data name="stock_barcode_mode" xml:space="preserve">
-        <value>Mode</value>
-    </data>
+    <value>Mode</value>
+  </data>
   <data name="stock_barcode_no_barcode" xml:space="preserve">
-        <value>Aucun code-barres</value>
-    </data>
+    <value>Aucun code-barres</value>
+  </data>
   <data name="stock_barcode_pdf_unavailable" xml:space="preserve">
-        <value>L'export PDF est en cours de développement.</value>
-    </data>
+    <value>L'export PDF est en cours de développement.</value>
+  </data>
   <data name="stock_barcode_pdf_success" xml:space="preserve">
-        <value>PDF exporté avec succès.</value>
-    </data>
+    <value>PDF exporté avec succès.</value>
+  </data>
   <data name="stock_barcode_preview" xml:space="preserve">
-        <value>Aperçu avant Impression</value>
-    </data>
+    <value>Aperçu avant Impression</value>
+  </data>
   <data name="stock_barcode_price_detail" xml:space="preserve">
-        <value>Prix Détail</value>
-    </data>
+    <value>Prix Détail</value>
+  </data>
   <data name="stock_barcode_price_sale" xml:space="preserve">
-        <value>Prix Vente</value>
-    </data>
+    <value>Prix Vente</value>
+  </data>
   <data name="stock_barcode_price_wholesale" xml:space="preserve">
-        <value>Prix Gros</value>
-    </data>
+    <value>Prix Gros</value>
+  </data>
   <data name="stock_barcode_print_btn" xml:space="preserve">
-        <value>Lancer l'impression</value>
-    </data>
+    <value>Lancer l'impression</value>
+  </data>
   <data name="stock_barcode_print_direct" xml:space="preserve">
-        <value>Direct</value>
-    </data>
+    <value>Direct</value>
+  </data>
   <data name="stock_barcode_print_error" xml:space="preserve">
-        <value>Erreur d'impression: {0}</value>
-    </data>
+    <value>Erreur d'impression: {0}</value>
+  </data>
   <data name="stock_barcode_print_pdf" xml:space="preserve">
-        <value>PDF</value>
-    </data>
+    <value>PDF</value>
+  </data>
   <data name="stock_barcode_print_preview" xml:space="preserve">
-        <value>Aperçu</value>
-    </data>
+    <value>Aperçu</value>
+  </data>
   <data name="stock_barcode_save_btn" xml:space="preserve">
-        <value>Enregistrer</value>
-    </data>
+    <value>Enregistrer</value>
+  </data>
   <data name="stock_barcode_save_success" xml:space="preserve">
-        <value>Enregistré avec Succès!</value>
-    </data>
+    <value>Enregistré avec Succès!</value>
+  </data>
   <data name="stock_barcode_save_success_title" xml:space="preserve">
-        <value>Succès</value>
-    </data>
+    <value>Succès</value>
+  </data>
   <data name="stock_barcode_select_printer" xml:space="preserve">
-        <value>Sélectionner l'imprimante</value>
-    </data>
+    <value>Sélectionner l'imprimante</value>
+  </data>
   <data name="stock_barcode_settings" xml:space="preserve">
-        <value>Paramètres</value>
-    </data>
+    <value>Paramètres</value>
+  </data>
   <data name="stock_barcode_show_description" xml:space="preserve">
-        <value>Afficher Description Produit</value>
-    </data>
+    <value>Afficher Description Produit</value>
+  </data>
   <data name="stock_barcode_show_price" xml:space="preserve">
-        <value>Afficher le Prix</value>
-    </data>
+    <value>Afficher le Prix</value>
+  </data>
   <data name="stock_barcode_title" xml:space="preserve">
-        <value>Impression Barcode</value>
-    </data>
+    <value>Impression Barcode</value>
+  </data>
   <data name="stock_barcode_type" xml:space="preserve">
-        <value>Type de Code</value>
-    </data>
+    <value>Type de Code</value>
+  </data>
   <data name="stock_barcode_type_code128" xml:space="preserve">
-        <value>Code 128 (Texte)</value>
-    </data>
+    <value>Code 128 (Texte)</value>
+  </data>
   <data name="stock_barcode_type_ean13" xml:space="preserve">
-        <value>EAN-13 (Standard)</value>
-    </data>
+    <value>EAN-13 (Standard)</value>
+  </data>
   <data name="stock_barcode_type_qrcode" xml:space="preserve">
-        <value>QR Code</value>
-    </data>
+    <value>QR Code</value>
+  </data>
   <data name="stock_barcodes_generated" xml:space="preserve">
     <value>{0} codes-barres générés avec succès!</value>
   </data>
@@ -2864,8 +3049,8 @@ Appuyez sur le bouton 'Installer' pour appliquer la mise à jour.</value>
     <value>Connexion base de données indisponible.</value>
   </data>
   <data name="stock_delete" xml:space="preserve">
-        <value>Supprimer</value>
-    </data>
+    <value>Supprimer</value>
+  </data>
   <data name="stock_delete_product" xml:space="preserve">
     <value>Supprimer Produit</value>
   </data>
@@ -2879,178 +3064,181 @@ Appuyez sur le bouton 'Installer' pour appliquer la mise à jour.</value>
     <value>{0} produit(s) supprimé(s) avec succès, mais {1} produit(s) n'ont pas pu être supprimés car ils sont liés à des ventes.</value>
   </data>
   <data name="stock_dialog_auto" xml:space="preserve">
-        <value>Auto</value>
-    </data>
+    <value>Auto</value>
+  </data>
   <data name="stock_dialog_barcode_exists_dialog" xml:space="preserve">
-        <value>Le code-barres existe déjà. Veuillez en choisir un autre.</value>
-    </data>
+    <value>Le code-barres existe déjà. Veuillez en choisir un autre.</value>
+  </data>
   <data name="stock_dialog_bulk_edit_title" xml:space="preserve">
-        <value>Modification en Masse</value>
-    </data>
+    <value>Modification en Masse</value>
+  </data>
   <data name="stock_dialog_bulk_edit_warning" xml:space="preserve">
-        <value>Attention: Cette action mettra à jour l'unité pour tous les produits sélectionnés simultanément.</value>
-    </data>
+    <value>Attention: Cette action mettra à jour l'unité pour tous les produits sélectionnés simultanément.</value>
+  </data>
   <data name="stock_dialog_bulk_unit_title" xml:space="preserve">
-        <value>Modifier l'Unité</value>
-    </data>
+    <value>Modifier l'Unité</value>
+  </data>
   <data name="stock_dialog_cancel" xml:space="preserve">
-        <value>Annuler</value>
-    </data>
+    <value>Annuler</value>
+  </data>
   <data name="stock_dialog_choose" xml:space="preserve">
-        <value>Choisir</value>
-    </data>
+    <value>Choisir</value>
+  </data>
   <data name="stock_dialog_choose_image" xml:space="preserve">
-        <value>Choisir une image produit</value>
-    </data>
+    <value>Choisir une image produit</value>
+  </data>
   <data name="stock_dialog_close_btn" xml:space="preserve">
-        <value>Fermer</value>
-    </data>
+    <value>Fermer</value>
+  </data>
   <data name="stock_dialog_confirm" xml:space="preserve">
-        <value>Confirmer</value>
-    </data>
+    <value>Confirmer</value>
+  </data>
   <data name="stock_dialog_designation_required" xml:space="preserve">
-        <value>La Désignation est obligatoire.</value>
-    </data>
+    <value>La Désignation est obligatoire.</value>
+  </data>
   <data name="stock_dialog_download_error" xml:space="preserve">
-        <value>Erreur lors du téléchargement de l'image.</value>
-    </data>
+    <value>Erreur lors du téléchargement de l'image.</value>
+  </data>
   <data name="stock_dialog_downloading" xml:space="preserve">
-        <value>Téléchargement...</value>
-    </data>
+    <value>Téléchargement...</value>
+  </data>
   <data name="stock_dialog_error" xml:space="preserve">
-        <value>Erreur</value>
-    </data>
+    <value>Erreur</value>
+  </data>
   <data name="stock_dialog_error_fetch_title" xml:space="preserve">
-        <value>Erreur</value>
-    </data>
+    <value>Erreur</value>
+  </data>
   <data name="stock_dialog_error_prefix" xml:space="preserve">
-        <value>Erreur : {0}</value>
-    </data>
+    <value>Erreur : {0}</value>
+  </data>
   <data name="stock_dialog_fetch_error" xml:space="preserve">
-        <value>Erreur lors du téléchargement.</value>
-    </data>
+    <value>Erreur lors du téléchargement.</value>
+  </data>
   <data name="stock_dialog_fetch_missing" xml:space="preserve">
-        <value>Veuillez saisir une Référence ou une Désignation avant de lancer la recherche.</value>
-    </data>
+    <value>Veuillez saisir une Référence ou une Désignation avant de lancer la recherche.</value>
+  </data>
   <data name="stock_dialog_fetch_open" xml:space="preserve">
-        <value>Ouverture du sélecteur…</value>
-    </data>
+    <value>Ouverture du sélecteur…</value>
+  </data>
   <data name="stock_dialog_fetch_success" xml:space="preserve">
-        <value>Image téléchargée avec succès !</value>
-    </data>
+    <value>Image téléchargée avec succès !</value>
+  </data>
   <data name="stock_dialog_field_required_title" xml:space="preserve">
-        <value>Champ requis</value>
-    </data>
+    <value>Champ requis</value>
+  </data>
   <data name="stock_dialog_general_info" xml:space="preserve">
-        <value>Informations Générales</value>
-    </data>
+    <value>Informations Générales</value>
+  </data>
   <data name="stock_dialog_generate" xml:space="preserve">
-        <value>Générer</value>
-    </data>
+    <value>Générer</value>
+  </data>
   <data name="stock_dialog_image_search_header" xml:space="preserve">
-        <value>Recherche d'images</value>
-    </data>
+    <value>Recherche d'images</value>
+  </data>
   <data name="stock_dialog_image_search_title" xml:space="preserve">
-        <value>Recherche d'image automatique</value>
-    </data>
+    <value>Recherche d'image automatique</value>
+  </data>
   <data name="stock_dialog_image_section" xml:space="preserve">
-        <value>Image du Produit</value>
-    </data>
+    <value>Image du Produit</value>
+  </data>
   <data name="stock_dialog_image_selected" xml:space="preserve">
-        <value>Image {0} sélectionnée</value>
-    </data>
+    <value>Image {0} sélectionnée</value>
+  </data>
   <data name="stock_dialog_images_found" xml:space="preserve">
-        <value>{0} image(s) trouvée(s)</value>
-    </data>
+    <value>{0} image(s) trouvée(s)</value>
+  </data>
   <data name="stock_dialog_information" xml:space="preserve">
-        <value>Information</value>
-    </data>
+    <value>Information</value>
+  </data>
   <data name="stock_dialog_min_stock_negative" xml:space="preserve">
-        <value>Le stock minimum ne peut pas être négatif.</value>
-    </data>
+    <value>Le stock minimum ne peut pas être négatif.</value>
+  </data>
   <data name="stock_dialog_navigation" xml:space="preserve">
-        <value>Navigation</value>
-    </data>
+    <value>Navigation</value>
+  </data>
   <data name="stock_dialog_new_unit" xml:space="preserve">
-        <value>Nouvelle Unité de Mesure</value>
-    </data>
+    <value>Nouvelle Unité de Mesure</value>
+  </data>
   <data name="stock_dialog_no_image" xml:space="preserve">
-        <value>Pas d'image</value>
-    </data>
+    <value>Pas d'image</value>
+  </data>
   <data name="stock_dialog_no_images_found" xml:space="preserve">
-        <value>Aucune image trouvée.</value>
-    </data>
+    <value>Aucune image trouvée.</value>
+  </data>
   <data name="stock_dialog_pricing" xml:space="preserve">
-        <value>Tarification</value>
-    </data>
+    <value>Tarification</value>
+  </data>
   <data name="stock_dialog_products_selected" xml:space="preserve">
-        <value>{0} produit(s) sélectionné(s)</value>
-    </data>
+    <value>{0} produit(s) sélectionné(s)</value>
+  </data>
   <data name="stock_dialog_purchase_price_negative" xml:space="preserve">
-        <value>Le prix d'achat ne peut pas être négatif.</value>
-    </data>
+    <value>Le prix d'achat ne peut pas être négatif.</value>
+  </data>
   <data name="stock_dialog_qty_negative" xml:space="preserve">
-        <value>La quantité ne peut pas être négative.</value>
-    </data>
+    <value>La quantité ne peut pas être négative.</value>
+  </data>
   <data name="stock_dialog_tva_negative" xml:space="preserve">
-        <value>Le taux de TVA ne peut pas être négatif.</value>
-    </data>
+    <value>Le taux de TVA ne peut pas être négatif.</value>
+  </data>
   <data name="stock_dialog_ref_exists" xml:space="preserve">
-        <value>La Référence existe déjà. Veuillez en choisir une autre.</value>
-    </data>
+    <value>La Référence existe déjà. Veuillez en choisir une autre.</value>
+  </data>
   <data name="stock_dialog_ref_required" xml:space="preserve">
-        <value>La Référence est obligatoire.</value>
-    </data>
+    <value>La Référence est obligatoire.</value>
+  </data>
   <data name="stock_dialog_ref_auto_barcode" xml:space="preserve">
-        <value>La colonne Référence est masquée : elle sera remplie automatiquement à partir du code-barres.</value>
-    </data>
+    <value>La colonne Référence est masquée : elle sera remplie automatiquement à partir du code-barres.</value>
+  </data>
   <data name="stock_dialog_ref_or_barcode_required" xml:space="preserve">
-        <value>La Référence (ou un code-barres à utiliser comme référence) est obligatoire.</value>
-    </data>
+    <value>La Référence (ou un code-barres à utiliser comme référence) est obligatoire.</value>
+  </data>
   <data name="stock_dialog_required_field" xml:space="preserve">
-        <value>Champ requis</value>
-    </data>
+    <value>Champ requis</value>
+  </data>
   <data name="stock_dialog_retail_price_negative" xml:space="preserve">
-        <value>Le prix de détail ne peut pas être négatif.</value>
-    </data>
+    <value>Le prix de détail ne peut pas être négatif.</value>
+  </data>
   <data name="stock_dialog_sale_price_negative" xml:space="preserve">
-        <value>Le prix de vente ne peut pas être négatif.</value>
-    </data>
+    <value>Le prix de vente ne peut pas être négatif.</value>
+  </data>
   <data name="stock_dialog_save" xml:space="preserve">
-        <value>Enregistrer</value>
-    </data>
+    <value>Enregistrer</value>
+  </data>
   <data name="stock_dialog_search_error" xml:space="preserve">
-        <value>Erreur lors de la recherche: {0}</value>
-    </data>
+    <value>Erreur lors de la recherche: {0}</value>
+  </data>
   <data name="stock_dialog_search_results" xml:space="preserve">
-        <value>Recherche: {0}</value>
-    </data>
+    <value>Recherche: {0}</value>
+  </data>
   <data name="stock_dialog_searching" xml:space="preserve">
-        <value>Recherche d'images...</value>
-    </data>
+    <value>Recherche d'images...</value>
+  </data>
   <data name="stock_dialog_select_image" xml:space="preserve">
-        <value>Sélectionnez une image</value>
-    </data>
+    <value>Sélectionnez une image</value>
+  </data>
   <data name="stock_dialog_stock_unit" xml:space="preserve">
-        <value>Stock &amp; Unité</value>
-    </data>
+    <value>Stock &amp; Unité</value>
+  </data>
   <data name="stock_dialog_title_product" xml:space="preserve">
-        <value>Gestion Produit</value>
-    </data>
+    <value>Gestion Produit</value>
+  </data>
   <data name="stock_dialog_update" xml:space="preserve">
-        <value>Mettre à jour</value>
-    </data>
+    <value>Mettre à jour</value>
+  </data>
   <data name="stock_dialog_validation" xml:space="preserve">
-        <value>Validation</value>
-    </data>
+    <value>Validation</value>
+  </data>
   <data name="stock_dialog_validation_title" xml:space="preserve">
-        <value>Validation</value>
-    </data>
+    <value>Validation</value>
+  </data>
   <data name="stock_dialog_wholesale_price_negative" xml:space="preserve">
-        <value>Le prix de gros ne peut pas être négatif.</value>
-    </data>
+    <value>Le prix de gros ne peut pas être négatif.</value>
+  </data>
   <data name="stock_edit_product" xml:space="preserve">
     <value>Modifier Produit</value>
+  </data>
+  <data name="stock_edit" xml:space="preserve">
+    <value>Modifier</value>
   </data>
   <data name="stock_empty_desc" xml:space="preserve">
     <value>Essayez de modifier votre recherche ou le filtre par marque.</value>
@@ -3083,8 +3271,8 @@ Appuyez sur le bouton 'Installer' pour appliquer la mise à jour.</value>
     <value>Inventaire du Stock</value>
   </data>
   <data name="stock_label_cb" xml:space="preserve">
-        <value>CB:</value>
-    </data>
+    <value>CB:</value>
+  </data>
   <data name="stock_low_stock_alerts" xml:space="preserve">
     <value>{0} alertes</value>
   </data>
@@ -3245,7 +3433,7 @@ Appuyez sur le bouton 'Installer' pour appliquer la mise à jour.</value>
     <value>[Del: Supprimer]</value>
   </data>
   <data name="stock_shortcut_edit" xml:space="preserve">
-    <value>[F3: Modifier]</value>
+    <value>[F2: Modifier]</value>
   </data>
   <data name="stock_shortcut_export" xml:space="preserve">
     <value>[Ctrl+E: Exporter]</value>
@@ -3253,8 +3441,11 @@ Appuyez sur le bouton 'Installer' pour appliquer la mise à jour.</value>
   <data name="stock_shortcut_filter" xml:space="preserve">
     <value>[F6: Filtre]</value>
   </data>
+  <data name="stock_shortcut_history" xml:space="preserve">
+    <value>[F7: Historique]</value>
+  </data>
   <data name="stock_shortcut_new" xml:space="preserve">
-    <value>[F2: Nouveau]</value>
+    <value>[F3: Nouveau]</value>
   </data>
   <data name="stock_shortcut_print" xml:space="preserve">
     <value>[Ctrl+P: Imprimer]</value>
@@ -3607,7 +3798,7 @@ Appuyez sur le bouton 'Installer' pour appliquer la mise à jour.</value>
   <data name="supplier_shortcut_f5" xml:space="preserve">
     <value>[F5: Actualiser]</value>
   </data>
-<data name="supplier_shortcut_f6" xml:space="preserve">
+  <data name="supplier_shortcut_f6" xml:space="preserve">
     <value>[F6: Paiement]</value>
   </data>
   <data name="supplier_shortcut_f8" xml:space="preserve">
@@ -3653,29 +3844,29 @@ Appuyez sur le bouton 'Installer' pour appliquer la mise à jour.</value>
     <value>Gramme</value>
   </data>
   <data name="wholesale_associated_client" xml:space="preserve">
-        <value>CLIENT ASSOCIE</value>
-    </data>
+    <value>CLIENT ASSOCIE</value>
+  </data>
   <data name="wholesale_breadcrumb" xml:space="preserve">
-        <value>Accueil › Ventes › Gros</value>
-    </data>
+    <value>Accueil › Ventes › Gros</value>
+  </data>
   <data name="wholesale_cancel" xml:space="preserve">
-        <value>Annuler (F2)</value>
-    </data>
+    <value>Annuler (F2)</value>
+  </data>
   <data name="wholesale_cancel_tooltip" xml:space="preserve">
-        <value>Annuler (F2)</value>
-    </data>
+    <value>Annuler (F2)</value>
+  </data>
   <data name="wholesale_cart_count" xml:space="preserve">
-        <value>{0} produit(s)</value>
-    </data>
+    <value>{0} produit(s)</value>
+  </data>
   <data name="wholesale_cart_empty" xml:space="preserve">
-        <value>Le panier est vide!</value>
-    </data>
+    <value>Le panier est vide!</value>
+  </data>
   <data name="wholesale_cart_title" xml:space="preserve">
-        <value>Panier de vente</value>
-    </data>
+    <value>Panier de vente</value>
+  </data>
   <data name="wholesale_clear_search" xml:space="preserve">
-        <value>Effacer la recherche</value>
-    </data>
+    <value>Effacer la recherche</value>
+  </data>
   <data name="wholesale_col_address" xml:space="preserve">
     <value>Adresse</value>
   </data>
@@ -3683,152 +3874,152 @@ Appuyez sur le bouton 'Installer' pour appliquer la mise à jour.</value>
     <value>Téléphone</value>
   </data>
   <data name="wholesale_confirm_cancel" xml:space="preserve">
-        <value>Voulez-vous vraiment annuler cette vente?</value>
-    </data>
+    <value>Voulez-vous vraiment annuler cette vente?</value>
+  </data>
   <data name="wholesale_date_time" xml:space="preserve">
-        <value>DATE &amp; HEURE</value>
-    </data>
+    <value>DATE &amp; HEURE</value>
+  </data>
   <data name="wholesale_delete" xml:space="preserve">
-        <value>Supprimer</value>
-    </data>
+    <value>Supprimer</value>
+  </data>
   <data name="wholesale_dialog_add" xml:space="preserve">
-        <value>Ajouter</value>
-    </data>
+    <value>Ajouter</value>
+  </data>
   <data name="wholesale_dialog_cancel" xml:space="preserve">
-        <value>Annuler</value>
-    </data>
+    <value>Annuler</value>
+  </data>
   <data name="wholesale_dialog_client" xml:space="preserve">
-        <value>Client:</value>
-    </data>
+    <value>Client:</value>
+  </data>
   <data name="wholesale_dialog_confirm_delete" xml:space="preserve">
-        <value>Supprimer {0} de la liste?</value>
-    </data>
+    <value>Supprimer {0} de la liste?</value>
+  </data>
   <data name="wholesale_dialog_insufficient_stock" xml:space="preserve">
-        <value>Stock insuffisant. Disponible: {0}</value>
-    </data>
+    <value>Stock insuffisant. Disponible: {0}</value>
+  </data>
   <data name="wholesale_dialog_invalid_qty" xml:space="preserve">
-        <value>Veuillez entrer une quantité valide</value>
-    </data>
+    <value>Veuillez entrer une quantité valide</value>
+  </data>
   <data name="wholesale_dialog_invoice_no" xml:space="preserve">
-        <value>N° Facture:</value>
-    </data>
+    <value>N° Facture:</value>
+  </data>
   <data name="wholesale_dialog_no_products" xml:space="preserve">
-        <value>Aucun produit à enregistrer</value>
-    </data>
+    <value>Aucun produit à enregistrer</value>
+  </data>
   <data name="wholesale_dialog_qty" xml:space="preserve">
-        <value>Qté</value>
-    </data>
+    <value>Qté</value>
+  </data>
   <data name="wholesale_dialog_qty_available" xml:space="preserve">
-        <value>Qté Dispo</value>
-    </data>
+    <value>Qté Dispo</value>
+  </data>
   <data name="wholesale_dialog_selected_product" xml:space="preserve">
-        <value>Produit sélectionné</value>
-    </data>
+    <value>Produit sélectionné</value>
+  </data>
   <data name="wholesale_dialog_shortcut_close" xml:space="preserve">
-        <value>Fermer</value>
-    </data>
+    <value>Fermer</value>
+  </data>
   <data name="wholesale_dialog_shortcut_esc" xml:space="preserve">
-        <value>Esc</value>
-    </data>
+    <value>Esc</value>
+  </data>
   <data name="wholesale_dialog_shortcut_nav" xml:space="preserve">
-        <value>Navigation</value>
-    </data>
+    <value>Navigation</value>
+  </data>
   <data name="wholesale_dialog_sold_success" xml:space="preserve">
-        <value>{0} produit(s) vendu(s) avec Succès</value>
-    </data>
+    <value>{0} produit(s) vendu(s) avec Succès</value>
+  </data>
   <data name="wholesale_dialog_success_title" xml:space="preserve">
-        <value>Succès</value>
-    </data>
+    <value>Succès</value>
+  </data>
   <data name="wholesale_dialog_title" xml:space="preserve">
-        <value>Nouvelle Vente Gros</value>
-    </data>
+    <value>Nouvelle Vente Gros</value>
+  </data>
   <data name="wholesale_dialog_validate" xml:space="preserve">
-        <value>Valider</value>
-    </data>
+    <value>Valider</value>
+  </data>
   <data name="wholesale_dialog_wholesale_price" xml:space="preserve">
-        <value>Prix Gros</value>
-    </data>
+    <value>Prix Gros</value>
+  </data>
   <data name="wholesale_filter_brand" xml:space="preserve">
-        <value>Filtrer par marque (F6)</value>
-    </data>
+    <value>Filtrer par marque (F6)</value>
+  </data>
   <data name="wholesale_filter_category" xml:space="preserve">
-        <value>Filtrer par catégorie (F8)</value>
-    </data>
+    <value>Filtrer par catégorie (F8)</value>
+  </data>
   <data name="wholesale_heading" xml:space="preserve">
-        <value>Vente en Gros</value>
-    </data>
+    <value>Vente en Gros</value>
+  </data>
   <data name="wholesale_invoice_no" xml:space="preserve">
-        <value>N° FACTURE</value>
-    </data>
+    <value>N° FACTURE</value>
+  </data>
   <data name="wholesale_item_count" xml:space="preserve">
-        <value>{0} Produits</value>
-    </data>
+    <value>{0} Produits</value>
+  </data>
   <data name="wholesale_load_error" xml:space="preserve">
-        <value>Erreur de chargement: {0}</value>
-    </data>
+    <value>Erreur de chargement: {0}</value>
+  </data>
   <data name="wholesale_piece_count" xml:space="preserve">
-        <value>{0} Pièces</value>
-    </data>
+    <value>{0} Pièces</value>
+  </data>
   <data name="wholesale_printer" xml:space="preserve">
-        <value>Imprimante</value>
-    </data>
+    <value>Imprimante</value>
+  </data>
   <data name="wholesale_save_error" xml:space="preserve">
-        <value>Erreur lors de la sauvegarde: {0}</value>
-    </data>
+    <value>Erreur lors de la sauvegarde: {0}</value>
+  </data>
   <data name="wholesale_scanner_disabled" xml:space="preserve">
-        <value>Mode Scanner désactivé (recherche normale)</value>
-    </data>
+    <value>Mode Scanner désactivé (recherche normale)</value>
+  </data>
   <data name="wholesale_search_placeholder" xml:space="preserve">
-        <value>Entrez référence ou nom...</value>
-    </data>
+    <value>Entrez référence ou nom...</value>
+  </data>
   <data name="wholesale_refresh" xml:space="preserve">
-        <value>Actualiser</value>
-    </data>
+    <value>Actualiser</value>
+  </data>
   <data name="wholesale_shortcut_ctrl_f" xml:space="preserve">
-        <value>[Ctrl+F: Recherche]</value>
-    </data>
+    <value>[Ctrl+F: Recherche]</value>
+  </data>
   <data name="wholesale_shortcut_ctrl_p" xml:space="preserve">
-        <value>[Ctrl+P: Imprimante]</value>
-    </data>
+    <value>[Ctrl+P: Imprimante]</value>
+  </data>
   <data name="wholesale_shortcut_ctrl_t" xml:space="preserve">
-        <value>[Ctrl+T: Ticket]</value>
-    </data>
+    <value>[Ctrl+T: Ticket]</value>
+  </data>
   <data name="wholesale_shortcut_f2" xml:space="preserve">
-        <value>[F2: Annuler]</value>
-    </data>
+    <value>[F2: Annuler]</value>
+  </data>
   <data name="wholesale_shortcut_f3" xml:space="preserve">
-        <value>[F3: Imprimer]</value>
-    </data>
+    <value>[F3: Imprimer]</value>
+  </data>
   <data name="wholesale_shortcut_f4" xml:space="preserve">
-        <value>[F4: Scanner]</value>
-    </data>
+    <value>[F4: Scanner]</value>
+  </data>
   <data name="wholesale_shortcut_f5" xml:space="preserve">
-        <value>[F5: Valider]</value>
-    </data>
-<data name="wholesale_shortcut_f6" xml:space="preserve">
-        <value>[F6: Filtre]</value>
-    </data>
+    <value>[F5: Valider]</value>
+  </data>
+  <data name="wholesale_shortcut_f6" xml:space="preserve">
+    <value>[F6: Filtre]</value>
+  </data>
   <data name="wholesale_shortcut_f7" xml:space="preserve">
-        <value>[F7: Client]</value>
-    </data>
+    <value>[F7: Client]</value>
+  </data>
   <data name="wholesale_shortcut_f8" xml:space="preserve">
-        <value>[F8: Catégorie]</value>
-    </data>
+    <value>[F8: Catégorie]</value>
+  </data>
   <data name="wholesale_shortcut_f9" xml:space="preserve">
-        <value>[F9: Actualiser]</value>
-    </data>
+    <value>[F9: Actualiser]</value>
+  </data>
   <data name="wholesale_customer_picker_title" xml:space="preserve">
-        <value>Sélectionner un client</value>
-    </data>
+    <value>Sélectionner un client</value>
+  </data>
   <data name="wholesale_customer_picker_search_hint" xml:space="preserve">
-        <value>Rechercher des clients...</value>
-    </data>
+    <value>Rechercher des clients...</value>
+  </data>
   <data name="wholesale_customer_picker_empty" xml:space="preserve">
-        <value>Aucun client trouvé</value>
-    </data>
+    <value>Aucun client trouvé</value>
+  </data>
   <data name="wholesale_customer_picker_select" xml:space="preserve">
-        <value>Sélectionner</value>
-    </data>
+    <value>Sélectionner</value>
+  </data>
   <data name="wholesale_customer_picker_add" xml:space="preserve">
     <value>Ajouter un client</value>
   </data>
@@ -3836,110 +4027,119 @@ Appuyez sur le bouton 'Installer' pour appliquer la mise à jour.</value>
     <value>Ajouter un fournisseur</value>
   </data>
   <data name="wholesale_status_ready" xml:space="preserve">
-        <value>Prêt</value>
-    </data>
+    <value>Prêt</value>
+  </data>
   <data name="wholesale_stock_max" xml:space="preserve">
-        <value>Stock maximum atteint!</value>
-    </data>
+    <value>Stock maximum atteint!</value>
+  </data>
   <data name="wholesale_ticket" xml:space="preserve">
-        <value>Ticket</value>
-    </data>
+    <value>Ticket</value>
+  </data>
   <data name="wholesale_title" xml:space="preserve">
-        <value>Vente en Gros</value>
-    </data>
+    <value>Vente en Gros</value>
+  </data>
   <data name="wholesale_title_print" xml:space="preserve">
-        <value>Impression</value>
-    </data>
+    <value>Impression</value>
+  </data>
   <data name="wholesale_title_stock" xml:space="preserve">
-        <value>Stock</value>
-    </data>
+    <value>Stock</value>
+  </data>
   <data name="wholesale_total" xml:space="preserve">
-        <value>Total:</value>
-    </data>
+    <value>Total:</value>
+  </data>
   <data name="wholesale_validate" xml:space="preserve">
-        <value>Valider (F5)</value>
-    </data>
+    <value>Valider (F5)</value>
+  </data>
   <data name="wholesale_validate_tooltip" xml:space="preserve">
-        <value>Valider la vente (F5)</value>
-    </data>
+    <value>Valider la vente (F5)</value>
+  </data>
   <data name="yes" xml:space="preserve">
     <value>Oui</value>
   </data>
   <data name="report_apply" xml:space="preserve">
-        <value>Appliquer</value>
-    </data>
+    <value>Appliquer</value>
+  </data>
   <data name="report_col_amount" xml:space="preserve">
-        <value>Montant</value>
-    </data>
+    <value>Montant</value>
+  </data>
   <data name="report_col_client_supplier" xml:space="preserve">
-        <value>(N° au Nom) Client au Fournisseur</value>
-    </data>
+    <value>(N° au Nom) Client au Fournisseur</value>
+  </data>
   <data name="report_col_date" xml:space="preserve">
-        <value>Date</value>
-    </data>
+    <value>Date</value>
+  </data>
   <data name="report_col_invoice" xml:space="preserve">
-        <value>Facture</value>
-    </data>
+    <value>Vente</value>
+  </data>
   <data name="report_col_type" xml:space="preserve">
-        <value>Type</value>
-    </data>
+    <value>Type</value>
+  </data>
   <data name="report_empty" xml:space="preserve">
-        <value>Aucune transaction</value>
-    </data>
+    <value>Aucune transaction</value>
+  </data>
   <data name="report_error_format" xml:space="preserve">
-        <value>Erreur: {0}</value>
-    </data>
+    <value>Erreur: {0}</value>
+  </data>
   <data name="report_filter_all" xml:space="preserve">
-        <value>Tous</value>
-    </data>
+    <value>Tous</value>
+  </data>
   <data name="report_filter_from" xml:space="preserve">
-        <value>Du:</value>
-    </data>
+    <value>Du:</value>
+  </data>
   <data name="sales_report_client_none" xml:space="preserve">
-        <value>Sans client</value>
-    </data>
+    <value>Sans client</value>
+  </data>
   <data name="report_filter_retail" xml:space="preserve">
-        <value>Reçus</value>
-    </data>
+    <value>Reçus</value>
+  </data>
   <data name="report_filter_to" xml:space="preserve">
-        <value>Au:</value>
-    </data>
+    <value>Au:</value>
+  </data>
   <data name="report_date_from_after_to" xml:space="preserve">
-        <value>La date de début ne peut pas être postérieure à la date de fin.</value>
-    </data>
+    <value>La date de début ne peut pas être postérieure à la date de fin.</value>
+  </data>
   <data name="report_filter_type" xml:space="preserve">
-        <value>Type:</value>
-    </data>
+    <value>Type:</value>
+  </data>
   <data name="report_filter_wholesale" xml:space="preserve">
-        <value>Factures</value>
-    </data>
+    <value>Factures</value>
+  </data>
   <data name="report_header" xml:space="preserve">
-        <value>Rapports</value>
-    </data>
+    <value>Rapports</value>
+  </data>
   <data name="report_purchase" xml:space="preserve">
-        <value>Achat</value>
-    </data>
+    <value>Achat</value>
+  </data>
+  <data name="report_purchase_evolution" xml:space="preserve">
+    <value>Évolution des achats</value>
+  </data>
+  <data name="report_sale_no_customer" xml:space="preserve">
+    <value>Sans client</value>
+  </data>
   <data name="report_ready" xml:space="preserve">
-        <value>Prêt</value>
-    </data>
+    <value>Prêt</value>
+  </data>
   <data name="report_refresh" xml:space="preserve">
-        <value>Rafraîchir</value>
-    </data>
+    <value>Rafraîchir</value>
+  </data>
   <data name="report_sales_evolution" xml:space="preserve">
-        <value>Evolution des Ventes</value>
-    </data>
+    <value>Evolution des Ventes</value>
+  </data>
   <data name="report_status" xml:space="preserve">
-        <value>Rapports &amp; Analyses</value>
-    </data>
+    <value>Rapports &amp; Analyses</value>
+  </data>
   <data name="report_title" xml:space="preserve">
-        <value>Rapports</value>
-    </data>
+    <value>Rapports</value>
+  </data>
   <data name="report_top_products" xml:space="preserve">
-        <value>Top 10 Produits</value>
-    </data>
+    <value>Top 10 Produits</value>
+  </data>
+  <data name="report_top_purchases" xml:space="preserve">
+    <value>Top 10 Achats</value>
+  </data>
   <data name="report_transactions" xml:space="preserve">
-        <value>Transactions</value>
-    </data>
+    <value>Transactions</value>
+  </data>
   <data name="report_kpi_profit" xml:space="preserve">
     <value>Bénéfice</value>
   </data>
@@ -3992,7 +4192,7 @@ Appuyez sur le bouton 'Installer' pour appliquer la mise à jour.</value>
     <value>Reçu</value>
   </data>
   <data name="report_type_wholesale" xml:space="preserve">
-    <value>Facture</value>
+    <value>Vente</value>
   </data>
   <data name="restore_format" xml:space="preserve">
     <value>{0}  —  {1}  (NIF: {2})</value>
@@ -4017,6 +4217,12 @@ Montant: {2:N2} DA
 
 Toutes les opérations liées à cette facture seront supprimées définitivement.
 Cette action est irréversible.</value>
+  </data>
+  <data name="sales_report_delete_details" xml:space="preserve">
+    <value>Toutes les ventes seront supprimées et les quantités seront restaurées dans le stock.</value>
+  </data>
+  <data name="sales_report_actions" xml:space="preserve">
+    <value>Actions :</value>
   </data>
   <data name="sales_report_detail_dialog_title" xml:space="preserve">
     <value>Détails Facture Vente (Gros)</value>
@@ -5074,96 +5280,6 @@ Enregistrer quand même ?</value>
   <data name="unit_new_desc" xml:space="preserve">
     <value>Entrez le nom de la nouvelle unité</value>
   </data>
-  <data name="notif_purchase_insert" xml:space="preserve">
-    <value>Facture d'achat {0} - {1} créée pour {2}</value>
-  </data>
-  <data name="notif_purchase_delete" xml:space="preserve">
-    <value>Facture d'achat {0} - {1} supprimée</value>
-  </data>
-  <data name="notif_purchase_update" xml:space="preserve">
-    <value>Facture d'achat {0} - {1} mise à jour à {2}</value>
-  </data>
-  <data name="notif_sale_wholesale_insert" xml:space="preserve">
-    <value>Facture de vente {0} - {1} créée pour {2}</value>
-  </data>
-  <data name="notif_sale_wholesale_delete" xml:space="preserve">
-    <value>Facture de vente {0} - {1} supprimée</value>
-  </data>
-  <data name="notif_sale_wholesale_update" xml:space="preserve">
-    <value>Facture de vente {0} - {1} mise à jour à {2}</value>
-  </data>
-  <data name="notif_sale_retail_insert" xml:space="preserve">
-    <value>Transaction {0} créée pour {1}</value>
-  </data>
-  <data name="notif_sale_retail_delete" xml:space="preserve">
-    <value>Transaction {0} supprimée</value>
-  </data>
-  <data name="notif_sale_retail_update" xml:space="preserve">
-    <value>Transaction {0} mise à jour à {1}</value>
-  </data>
-  <data name="notif_client_insert" xml:space="preserve">
-    <value>Nouveau client: {0}</value>
-  </data>
-  <data name="notif_client_delete" xml:space="preserve">
-    <value>Client {0} supprimé</value>
-  </data>
-  <data name="notif_client_update" xml:space="preserve">
-    <value>Client {0} modifié</value>
-  </data>
-  <data name="notif_supplier_insert" xml:space="preserve">
-    <value>Nouveau fournisseur: {0}</value>
-  </data>
-  <data name="notif_supplier_delete" xml:space="preserve">
-    <value>Fournisseur {0} supprimé</value>
-  </data>
-  <data name="notif_supplier_update" xml:space="preserve">
-    <value>Fournisseur {0} modifié</value>
-  </data>
-  <data name="notif_payment_customer" xml:space="preserve">
-    <value>Paiement de {0} reçu de {1}</value>
-  </data>
-  <data name="notif_payment_supplier" xml:space="preserve">
-    <value>Paiement de {0} versé à {1}</value>
-  </data>
-  <data name="notif_inventory_title" xml:space="preserve">
-    <value>Inventaire</value>
-  </data>
-  <data name="notif_field_name" xml:space="preserve">
-    <value>Nom</value>
-  </data>
-  <data name="notif_field_phone" xml:space="preserve">
-    <value>Téléphone</value>
-  </data>
-  <data name="notif_field_address" xml:space="preserve">
-    <value>Adresse</value>
-  </data>
-  <data name="notif_field_nif" xml:space="preserve">
-    <value>NIF</value>
-  </data>
-  <data name="notif_field_ice" xml:space="preserve">
-    <value>ICE</value>
-  </data>
-  <data name="notif_field_rc" xml:space="preserve">
-    <value>RC</value>
-  </data>
-  <data name="notif_field_nis" xml:space="preserve">
-    <value>NIS</value>
-  </data>
-  <data name="notif_field_credit" xml:space="preserve">
-    <value>Crédit</value>
-  </data>
-  <data name="notif_field_versement" xml:space="preserve">
-    <value>Versement</value>
-  </data>
-  <data name="notif_stock_insert" xml:space="preserve">
-    <value>Produit {0} ajouté - quantité {1}</value>
-  </data>
-  <data name="notif_stock_delete" xml:space="preserve">
-    <value>Produit {0} supprimé</value>
-  </data>
-  <data name="notif_stock_update" xml:space="preserve">
-    <value>{0} - mis à jour</value>
-  </data>
   <data name="unit_new_title" xml:space="preserve">
     <value>Nouvelle Unité</value>
   </data>
@@ -5428,7 +5544,7 @@ Enregistrer quand même ?</value>
   <data name="contact_phone" xml:space="preserve">
     <value>0556 09 42 64</value>
   </data>
-<data name="contact_handle" xml:space="preserve">
+  <data name="contact_handle" xml:space="preserve">
     <value>@Ima_Di54</value>
   </data>
   <data name="contact_rustdesk" xml:space="preserve">
@@ -5458,7 +5574,7 @@ Enregistrer quand même ?</value>
   <data name="settings_inv_lang_fr" xml:space="preserve">
     <value>Français</value>
   </data>
-<data name="settings_inv_lang_en" xml:space="preserve">
+  <data name="settings_inv_lang_en" xml:space="preserve">
     <value>English</value>
   </data>
   <data name="settings_print_type_label" xml:space="preserve">
@@ -5755,6 +5871,15 @@ Message : {0}</value>
   <data name="sale_brand_filter" xml:space="preserve">
     <value>Marque : {0}</value>
   </data>
+  <data name="product_history" xml:space="preserve">
+    <value>Article Historique</value>
+  </data>
+  <data name="product_history_empty" xml:space="preserve">
+    <value>Aucun historique d'achat trouvé pour ce produit</value>
+  </data>
+  <data name="product_history_error" xml:space="preserve">
+    <value>Erreur lors du chargement de l'historique : {0}</value>
+  </data>
   <data name="sale_category_filter" xml:space="preserve">
     <value>Catégorie : {0}</value>
   </data>
@@ -5848,48 +5973,15 @@ Message : {0}</value>
   <data name="settings_price4_margin" xml:space="preserve">
     <value>Marge Prix 4 (%)</value>
   </data>
-  <data name="settings_show_price3_field" xml:space="preserve">
-    <value>Afficher Prix 3 dans le dialogue produit</value>
-  </data>
   <data name="settings_show_price_fields" xml:space="preserve">
     <value>Visibilité des champs de prix dans le dialogue produit</value>
+  </data>
+  <data name="settings_show_price3_field" xml:space="preserve">
+    <value>Afficher Prix 3 dans le dialogue produit</value>
   </data>
   <data name="settings_show_price4_field" xml:space="preserve">
     <value>Afficher Prix 4 dans le dialogue produit</value>
   </data>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
   <data name="register_window_title" xml:space="preserve">
     <value>Créer un compte site</value>
   </data>
@@ -5956,7 +6048,7 @@ Message : {0}</value>
   <data name="register_password_min" xml:space="preserve">
     <value>Le mot de passe doit contenir au moins 6 caractères.</value>
   </data>
-<data name="register_generic_failed" xml:space="preserve">
+  <data name="register_generic_failed" xml:space="preserve">
     <value>L'inscription a échoué. Veuillez réessayer.</value>
   </data>
   <data name="supplier_picker_title" xml:space="preserve">
@@ -6004,10 +6096,10 @@ Message : {0}</value>
   <data name="settings_print_tva_col_rate" xml:space="preserve">
     <value>Afficher la colonne taux TVA</value>
   </data>
-  <data name="stock_history" xml:space="preserve">
-    <value>Historique</value>
-  </data>
   <data name="settings_print_tva_total_ttc" xml:space="preserve">
     <value>Afficher le total TTC (taxes incluses)</value>
+  </data>
+  <data name="stock_history" xml:space="preserve">
+    <value>Historique</value>
   </data>
 </root>

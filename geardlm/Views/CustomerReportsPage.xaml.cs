@@ -32,6 +32,12 @@ namespace Nexus.Views
             this.Unloaded += CustomerReportsPage_Unloaded;
         }
 
+        private void BtnBack_Click(object sender, RoutedEventArgs e)
+        {
+            if (NavigationService is { CanGoBack: true })
+                NavigationService.GoBack();
+        }
+
         private async void CustomerReportsPage_Loaded(object sender, RoutedEventArgs e)
         {
             txtShortcutsMarquee.Text = Models.DeveloperInfo.DevMarquee;
@@ -457,8 +463,6 @@ namespace Nexus.Views
                 int? clientID = null;
                 if (_currentClientId > 0) clientID = _currentClientId;
 
-                var shop = await GetShopSettings();
-
                 string search = txtSearch?.Text?.Trim() ?? "";
                 var parms = new List<FbParameter>();
                 string sql = "SELECT ID_Client, Nom_Client, Telephone, Credit, Versement, Remise FROM Clients";
@@ -488,43 +492,37 @@ namespace Nexus.Views
                     totalGlobalCredit = dtG.Rows.Count > 0 && dtG.Rows[0][0] != DBNull.Value ? ToDec(dtG.Rows[0][0]) : 0m;
                 }
 
+                var excelDt = new DataTable();
+                excelDt.Columns.Add(Strings.settings_col_id, typeof(int));
+                excelDt.Columns.Add(Strings.client_col_name, typeof(string));
+                excelDt.Columns.Add(Strings.wholesale_col_phone, typeof(string));
+                excelDt.Columns.Add(Strings.excel_col_code, typeof(string));
+                excelDt.Columns.Add(Strings.supplier_col_credit, typeof(decimal));
+                excelDt.Columns.Add(Strings.supplier_col_versement, typeof(decimal));
+                excelDt.Columns.Add(Strings.excel_col_discount, typeof(decimal));
+                excelDt.Columns.Add(Strings.excel_col_balance, typeof(decimal));
+
+                foreach (DataRow r in dt.Rows)
+                {
+                    var credit = ToDec(r["Credit"]);
+                    var versement = ToDec(r["Versement"]);
+                    var remise = ToDec(r["Remise"]);
+                    excelDt.Rows.Add(
+                        ToInt(r["ID_Client"]),
+                        ToStr(r["Nom_Client"]),
+                        ToStr(r["Telephone"]),
+                        totalGlobalCredit,
+                        credit,
+                        versement,
+                        remise,
+                        credit - versement - remise);
+                }
+
                 string uniqueId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-                string path = Path.Combine(Path.GetTempPath(), $"Summary_Customers_{uniqueId}.pdf");
-
-                await Task.Run(() =>
-                {
-                    var items = new List<SupplierSummaryItem>();
-                    foreach (DataRow r in dt.Rows)
-                    {
-                        items.Add(new SupplierSummaryItem
-                        {
-                            ID = ToInt(r["ID_Client"]),
-                            Name = ToStr(r["Nom_Client"]),
-                            Phone = ToStr(r["Telephone"]),
-                            Credit = ToDec(r["Credit"]),
-                            Versement = ToDec(r["Versement"]),
-                            Remise = ToDec(r["Remise"])
-                        });
-                    }
-                    var report = new CustomerAccountReport(shop, () => Strings.client_report_debt_table_title, () => Strings.client_report_statement_full);
-                    report.SummaryItems = items;
-                    report.TotalGlobalCredit = totalGlobalCredit;
-                    report.GeneratePdf(path);
-                });
-
-                pnlLoading.Visibility = Visibility.Collapsed;
-
-                var printSettings = PrintSettingsManager.GetSettings();
-                if (printSettings.SkipPrintDialog && !string.IsNullOrEmpty(printSettings.DefaultPrinter))
-                {
-                    await PrintDirectly(path, printSettings);
-                }
-                else
-                {
-                    var pdfViewer = new PdfViewerWindow(path, Strings.client_report_debt_table_title);
-                    pdfViewer.Owner = Window.GetWindow(this);
-                    pdfViewer.ShowDialog();
-                }
+                string path = Path.Combine(Path.GetTempPath(), $"Summary_Customers_{uniqueId}.xlsx");
+                ExcelExportService.Export(path, excelDt);
+                ExcelExportService.OpenFile(path);
+                MessageBox.Show(Strings.excel_export_success, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex) { MessageBox.Show(string.Format(Strings.client_report_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error); }
         }

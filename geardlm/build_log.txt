@@ -1,0 +1,84 @@
+  Determining projects to restore...
+C:\D\myproject\geardlm\geardlm\Nexus.csproj : warning NU1900: Error occurred while getting package vulnerability data: Unable to load the service index for source https://api.nuget.org/v3/index.json.
+  All projects are up-to-date for restore.
+C:\D\myproject\geardlm\geardlm\Nexus.csproj : warning NU1900: Error occurred while getting package vulnerability data: Unable to load the service index for source https://api.nuget.org/v3/index.json.
+C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj : warning NU1900: Error occurred while getting package vulnerability data: Unable to load the service index for source https://api.nuget.org/v3/index.json.
+C:\D\myproject\geardlm\geardlm\Reports\ThermalTicketReport.cs(45,173): warning CS8625: Cannot convert null literal to non-nullable reference type. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Converters\StockConverters.cs(97,20): warning CS8603: Possible null reference return. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\DatabaseService.cs(957,55): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\ViewModels\DashboardVm.cs(620,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\CustomerReportsPage.xaml.cs(655,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PaymentListDialog.xaml.cs(131,20): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\ProductDialog.xaml.cs(327,76): warning CS8604: Possible null reference argument for parameter 'imageUrl' in 'Task<byte[]?> ImageSearchService.DownloadImageAsync(string imageUrl, IProgress<string>? progress = null)'. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseEditDialog.xaml.cs(239,25): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseEditDialog.xaml.cs(241,25): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseEditDialog.xaml.cs(277,21): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\ProductDialog.xaml.cs(614,21): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\ProductDialog.xaml.cs(709,29): warning CS0618: 'FormattedText.FormattedText(string, CultureInfo, FlowDirection, Typeface, double, Brush)' is obsolete: 'Use the PixelsPerDip override' [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseDialog.xaml.cs(585,17): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\SupplierReportsPage.xaml.cs(615,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseReportsPage.xaml.cs(944,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\RetailReportsPage.xaml.cs(909,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\SalesReportsPage.xaml.cs(1088,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Reports\ThermalTicketReport.cs(45,173): warning CS8625: Cannot convert null literal to non-nullable reference type. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Converters\StockConverters.cs(97,20): warning CS8603: Possible null reference return. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\DatabaseService.cs(957,55): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\ViewModels\DashboardVm.cs(620,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\CustomerReportsPage.xaml.cs(655,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PaymentListDialog.xaml.cs(131,20): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\ProductDialog.xaml.cs(327,76): warning CS8604: Possible null reference argument for parameter 'imageUrl' in 'Task<byte[]?> ImageSearchService.DownloadImageAsync(string imageUrl, IProgress<string>? progress = null)'. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseEditDialog.xaml.cs(239,25): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseEditDialog.xaml.cs(241,25): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseEditDialog.xaml.cs(277,21): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\ProductDialog.xaml.cs(614,21): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\ProductDialog.xaml.cs(709,29): warning CS0618: 'FormattedText.FormattedText(string, CultureInfo, FlowDirection, Typeface, double, Brush)' is obsolete: 'Use the PixelsPerDip override' [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseDialog.xaml.cs(585,17): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseReportsPage.xaml.cs(944,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\SalesReportsPage.xaml.cs(1088,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\RetailReportsPage.xaml.cs(909,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\SupplierReportsPage.xaml.cs(615,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+  Nexus -> C:\D\myproject\geardlm\geardlm\bin\Debug\net10.0-windows\Nexus.dll
+
+Build succeeded.
+
+C:\D\myproject\geardlm\geardlm\Nexus.csproj : warning NU1900: Error occurred while getting package vulnerability data: Unable to load the service index for source https://api.nuget.org/v3/index.json.
+C:\D\myproject\geardlm\geardlm\Nexus.csproj : warning NU1900: Error occurred while getting package vulnerability data: Unable to load the service index for source https://api.nuget.org/v3/index.json.
+C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj : warning NU1900: Error occurred while getting package vulnerability data: Unable to load the service index for source https://api.nuget.org/v3/index.json.
+C:\D\myproject\geardlm\geardlm\Reports\ThermalTicketReport.cs(45,173): warning CS8625: Cannot convert null literal to non-nullable reference type. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Converters\StockConverters.cs(97,20): warning CS8603: Possible null reference return. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\DatabaseService.cs(957,55): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\ViewModels\DashboardVm.cs(620,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\CustomerReportsPage.xaml.cs(655,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PaymentListDialog.xaml.cs(131,20): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\ProductDialog.xaml.cs(327,76): warning CS8604: Possible null reference argument for parameter 'imageUrl' in 'Task<byte[]?> ImageSearchService.DownloadImageAsync(string imageUrl, IProgress<string>? progress = null)'. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseEditDialog.xaml.cs(239,25): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseEditDialog.xaml.cs(241,25): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseEditDialog.xaml.cs(277,21): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\ProductDialog.xaml.cs(614,21): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\ProductDialog.xaml.cs(709,29): warning CS0618: 'FormattedText.FormattedText(string, CultureInfo, FlowDirection, Typeface, double, Brush)' is obsolete: 'Use the PixelsPerDip override' [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseDialog.xaml.cs(585,17): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\SupplierReportsPage.xaml.cs(615,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseReportsPage.xaml.cs(944,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\RetailReportsPage.xaml.cs(909,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Views\SalesReportsPage.xaml.cs(1088,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus_0rwbyq2r_wpftmp.csproj]
+C:\D\myproject\geardlm\geardlm\Reports\ThermalTicketReport.cs(45,173): warning CS8625: Cannot convert null literal to non-nullable reference type. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Converters\StockConverters.cs(97,20): warning CS8603: Possible null reference return. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\DatabaseService.cs(957,55): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\ViewModels\DashboardVm.cs(620,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\CustomerReportsPage.xaml.cs(655,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PaymentListDialog.xaml.cs(131,20): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\ProductDialog.xaml.cs(327,76): warning CS8604: Possible null reference argument for parameter 'imageUrl' in 'Task<byte[]?> ImageSearchService.DownloadImageAsync(string imageUrl, IProgress<string>? progress = null)'. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseEditDialog.xaml.cs(239,25): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseEditDialog.xaml.cs(241,25): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseEditDialog.xaml.cs(277,21): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\ProductDialog.xaml.cs(614,21): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\ProductDialog.xaml.cs(709,29): warning CS0618: 'FormattedText.FormattedText(string, CultureInfo, FlowDirection, Typeface, double, Brush)' is obsolete: 'Use the PixelsPerDip override' [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseDialog.xaml.cs(585,17): warning CS8601: Possible null reference assignment. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\PurchaseReportsPage.xaml.cs(944,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\SalesReportsPage.xaml.cs(1088,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\RetailReportsPage.xaml.cs(909,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+C:\D\myproject\geardlm\geardlm\Views\SupplierReportsPage.xaml.cs(615,24): warning CS8602: Dereference of a possibly null reference. [C:\D\myproject\geardlm\geardlm\Nexus.csproj]
+    37 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:56.99

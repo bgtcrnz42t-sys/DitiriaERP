@@ -1056,6 +1056,9 @@ Scan items and enter physical quantities.</value>
   <data name="nav_dashboard" xml:space="preserve">
     <value>Dashboard</value>
   </data>
+  <data name="nav_back" xml:space="preserve">
+    <value>Back</value>
+  </data>
   <data name="nav_logout" xml:space="preserve">
     <value>Logout</value>
   </data>
@@ -1817,6 +1820,21 @@ This action is irreversible.</value>
   </data>
   <data name="report_export_success" xml:space="preserve">
     <value>Report exported successfully.</value>
+  </data>
+  <data name="excel_export_success" xml:space="preserve">
+    <value>Excel file exported successfully.</value>
+  </data>
+  <data name="excel_col_balance" xml:space="preserve">
+    <value>Balance</value>
+  </data>
+  <data name="excel_col_code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="excel_col_discount" xml:space="preserve">
+    <value>Discount</value>
+  </data>
+  <data name="excel_col_retail_price" xml:space="preserve">
+    <value>Retail Price</value>
   </data>
   <data name="report_printed_on" xml:space="preserve">
     <value>Printed on: {0}</value>
@@ -3181,6 +3199,9 @@ Press 'Install' to apply the update.</value>
   <data name="stock_edit_product" xml:space="preserve">
     <value>Edit Product</value>
   </data>
+  <data name="stock_edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
   <data name="stock_empty_desc" xml:space="preserve">
     <value>Try adjusting your search or brand filter.</value>
   </data>
@@ -3374,7 +3395,7 @@ Press 'Install' to apply the update.</value>
     <value>[Del: Delete]</value>
   </data>
   <data name="stock_shortcut_edit" xml:space="preserve">
-    <value>[F3: Edit]</value>
+    <value>[F2: Edit]</value>
   </data>
   <data name="stock_shortcut_export" xml:space="preserve">
     <value>[Ctrl+E: Export]</value>
@@ -3382,8 +3403,11 @@ Press 'Install' to apply the update.</value>
   <data name="stock_shortcut_filter" xml:space="preserve">
     <value>[F6: Filter]</value>
   </data>
+  <data name="stock_shortcut_history" xml:space="preserve">
+    <value>[F7: History]</value>
+  </data>
   <data name="stock_shortcut_new" xml:space="preserve">
-    <value>[F2: New]</value>
+    <value>[F3: New]</value>
   </data>
   <data name="stock_shortcut_print" xml:space="preserve">
     <value>[Ctrl+P: Print]</value>
@@ -4007,7 +4031,7 @@ Press 'Install' to apply the update.</value>
         <value>Date</value>
     </data>
   <data name="report_col_invoice" xml:space="preserve">
-        <value>Invoice</value>
+        <value>Sale</value>
     </data>
   <data name="report_col_type" xml:space="preserve">
         <value>Type</value>
@@ -4048,6 +4072,12 @@ Press 'Install' to apply the update.</value>
   <data name="report_purchase" xml:space="preserve">
         <value>Purchase</value>
     </data>
+  <data name="report_purchase_evolution" xml:space="preserve">
+        <value>Purchase Evolution</value>
+    </data>
+  <data name="report_sale_no_customer" xml:space="preserve">
+        <value>Without customer</value>
+    </data>
   <data name="report_ready" xml:space="preserve">
         <value>Ready</value>
     </data>
@@ -4065,6 +4095,9 @@ Press 'Install' to apply the update.</value>
     </data>
   <data name="report_top_products" xml:space="preserve">
         <value>Top 10 Products</value>
+    </data>
+  <data name="report_top_purchases" xml:space="preserve">
+        <value>Top 10 Purchases</value>
     </data>
   <data name="report_transactions" xml:space="preserve">
         <value>Transactions</value>
@@ -4121,7 +4154,7 @@ Press 'Install' to apply the update.</value>
     <value>Receipt</value>
   </data>
   <data name="report_type_wholesale" xml:space="preserve">
-    <value>Invoice</value>
+    <value>Sale</value>
   </data>
   <data name="restore_format" xml:space="preserve">
     <value>{0}  ?  {1}  (NIF: {2})</value>
@@ -4146,6 +4179,12 @@ Amount: {2:N2} DA
 
 All operations related to this invoice will be permanently deleted.
 This action is irreversible.</value>
+  </data>
+  <data name="sales_report_delete_details" xml:space="preserve">
+    <value>All sales will be deleted and quantities will be restored to stock.</value>
+  </data>
+  <data name="sales_report_actions" xml:space="preserve">
+    <value>Actions:</value>
   </data>
   <data name="sales_report_detail_dialog_title" xml:space="preserve">
     <value>Sales Invoice Details (Wholesale)</value>
@@ -5804,6 +5843,15 @@ Message: {0}</value>
   <data name="product_history" xml:space="preserve">
     <value>Product History</value>
   </data>
+  <data name="product_history_empty" xml:space="preserve">
+    <value>No purchase history found for this product</value>
+  </data>
+  <data name="product_history_col_qty" xml:space="preserve">
+    <value>Quant</value>
+  </data>
+  <data name="product_history_error" xml:space="preserve">
+    <value>Error loading product history: {0}</value>
+  </data>
   <data name="sale_category_filter" xml:space="preserve">
     <value>Category: {0}</value>
   </data>
@@ -6077,8 +6125,9 @@ Message: {0}</value>
   <data name="settings_print_tva_col_price_ht" xml:space="preserve">
     <value>Show column: price excl. tax</value>
   </data>
-  <data name="settings_print_tva_col_rate" xml:space="preserve">
+	<data name="settings_print_tva_col_rate" xml:space="preserve">
     <value>Show column: TVA rate</value>
+	</data>  
   <data name="settings_print_tva_total_ttc" xml:space="preserve">
     <value>Show total including tax (TTC)</value>
   </data>

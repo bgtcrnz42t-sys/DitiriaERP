@@ -153,77 +153,53 @@ namespace Nexus.Views
             try
             {
                 pnlLoading.Visibility = Visibility.Visible;
-                try
+
+                var invoiceNumbers = _allInvoiceIds;
+                string sql = @"
+                    SELECT a.Designation, a.Reference, a.Marque, a.Unit, a.Quant, a.Prix_Achat, a.Date_Achat, s.Code_barres, s.Category
+                    FROM Achats a 
+                    LEFT JOIN Stock s ON a.Reference = s.Reference
+                    WHERE a.N_Facture IN ('" + string.Join("','", invoiceNumbers) + "')";
+
+                DataTable dt = await DatabaseService.QueryAsync(sql);
+
+                var excelDt = new DataTable();
+                excelDt.Columns.Add(Strings.stock_col_reference, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_designation, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_brand, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_unit, typeof(string));
+                excelDt.Columns.Add(Strings.excel_col_code, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_category, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_purchase_price, typeof(decimal));
+                excelDt.Columns.Add(Strings.report_col_qty, typeof(decimal));
+                excelDt.Columns.Add(Strings.purchase_report_col_date, typeof(string));
+
+                foreach (DataRow r in dt.Rows)
                 {
-                    var invoiceNumbers = _allInvoiceIds;
-
-                    string sql = @"
-                        SELECT a.Designation, a.Reference, a.Marque, a.Unit, a.Quant, a.Prix_Achat, a.Date_Achat, s.Code_barres, s.Category
-                        FROM Achats a 
-                        LEFT JOIN Stock s ON a.Reference = s.Reference
-                        WHERE a.N_Facture IN ('" + string.Join("','", invoiceNumbers) + "')";
-
-                    DataTable dt = await DatabaseService.QueryAsync(sql);
-
-                    var shop = await GetShopSettings();
-                    var fromDate = dpFrom.SelectedDate;
-                    var toDate = dpTo.SelectedDate;
-                    var searchText = txtSearch.Text;
-
-                    string uniqueId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-                    string path = Path.Combine(Path.GetTempPath(), $"Rapport_Achats_{uniqueId}.pdf");
-
-                    await Task.Run(() =>
-                    {
-                        var items = dt.Rows.Cast<DataRow>()
-                            .Select(r => new ProductPurchaseItem
-                            {
-                                Reference = ToStr(r["Reference"]),
-                                Designation = ToStr(r["Designation"]),
-                                Marque = ToStr(r["Marque"]),
-                                Unit = ToStr(r["Unit"]),
-                                CodeBarres = dt.Columns.Contains("Code_barres") ? ToStr(r["Code_barres"]) : "",
-                                Category = dt.Columns.Contains("Category") ? ToStr(r["Category"]) : "",
-                                Price = ToDec(r["Prix_Achat"]),
-                                Qty = ToDec(r["Quant"]),
-                                Date = ToDateTime(r["Date_Achat"])
-                            })
-                            .ToList();
-
-                        var doc = new PurchaseSummaryReport(items, shop,
-                            () => Strings.purchase_report_period_title,
-                            () =>
-                            {
-                                var f = string.Format(Strings.purchase_report_period_footer, fromDate, toDate);
-                                if (!string.IsNullOrEmpty(searchText))
-                                    f += string.Format(Strings.purchase_report_filter_footer, searchText);
-                                return f;
-                            },
-                            false);
-                        doc.ShowInvoiceSummaryColumns = false;
-                        doc.GeneratePdf(path);
-                    });
-
-                    var printSettings = PrintSettingsManager.GetSettings();
-                    if (printSettings.SkipPrintDialog && !string.IsNullOrEmpty(printSettings.DefaultPrinter))
-                    {
-                        await PrintDirectly(path, printSettings);
-                    }
-                    else
-                    {
-                        var previewWnd = new PdfViewerWindow(path, Strings.purchase_report_title);
-                        previewWnd.Owner = Window.GetWindow(this);
-                        previewWnd.ShowDialog();
-                    }
+                    excelDt.Rows.Add(
+                        ToStr(r["Reference"]),
+                        ToStr(r["Designation"]),
+                        ToStr(r["Marque"]),
+                        ToStr(r["Unit"]),
+                        ToStr(r["Code_barres"]),
+                        ToStr(r["Category"]),
+                        ToDec(r["Prix_Achat"]),
+                        ToDec(r["Quant"]),
+                        ToDateTime(r["Date_Achat"]).ToString("dd/MM/yyyy"));
                 }
-                finally
-                {
-                    pnlLoading.Visibility = Visibility.Collapsed;
-                }
+
+                string path = ExcelExportService.CreateTempPath("Rapport_Achats");
+                ExcelExportService.Export(path, excelDt);
+                ExcelExportService.OpenFile(path);
+                MessageBox.Show(Strings.excel_export_success, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
                 MessageBox.Show(string.Format(Strings.purchase_report_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                pnlLoading.Visibility = Visibility.Collapsed;
             }
         }
 

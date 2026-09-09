@@ -1,33 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
 
-<root xmlns:msprop="urn:schemas-microsoft-com:xml-msprop" xmlns:ns1="urn:schemas-microsoft-com:xml-msdata" xmlns:xs="http://www.w3.org/2001/XMLSchema">
-  <xs:schema id="root">
-    <xs:element name="root" ns1:IsDataSet="true">
-      <xs:complexType>
-        <xs:choice maxOccurs="unbounded">
-          <xs:element name="data">
-            <xs:complexType>
-              <xs:sequence>
-                <xs:element name="value" type="xs:string" minOccurs="0" msprop:Generator_UserAssignedValue="Localized" />
-                <xs:element name="comment" type="xs:string" minOccurs="0" />
-              </xs:sequence>
-              <xs:attribute name="name" type="xs:string" use="required" msprop:Generator_UserAdded="Localized" />
-              <xs:attribute name="type" type="xs:string" />
-              <xs:attribute name="mimetype" type="xs:string" />
-              <xs:attribute ref="xml:space" />
-            </xs:complexType>
-          </xs:element>
-          <xs:element name="resheader">
-            <xs:complexType>
-              <xs:sequence>
-                <xs:element name="value" type="xs:string" minOccurs="0" msprop:Generator_UserAssignedValue="Localized" />
-              </xs:sequence>
-              <xs:attribute name="name" type="xs:string" use="required" />
-            </xs:complexType>
-          </xs:element>
-        </xs:choice>
-      </xs:complexType>
-    </xs:element>
-  </xs:schema>
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
   </resheader>
@@ -494,8 +571,8 @@
     <value>تنبيه</value>
   </data>
   <data name="inv_close" xml:space="preserve">
-        <value>إغلاق</value>
-    </data>
+    <value>إغلاق</value>
+  </data>
   <data name="inv_col_designation" xml:space="preserve">
     <value>التسمية</value>
   </data>
@@ -512,17 +589,17 @@
     <value>المرجع</value>
   </data>
   <data name="inv_col_status" xml:space="preserve">
-        <value>الحالة</value>
-    </data>
+    <value>الحالة</value>
+  </data>
   <data name="inv_col_system_stock" xml:space="preserve">
     <value>مخزون النظام</value>
   </data>
   <data name="inv_col_user" xml:space="preserve">
-        <value>المستخدم</value>
-    </data>
+    <value>المستخدم</value>
+  </data>
   <data name="inv_col_time" xml:space="preserve">
-        <value>الوقت</value>
-    </data>
+    <value>الوقت</value>
+  </data>
   <data name="inv_confirm_new_session" xml:space="preserve">
     <value>بدء جلسة جرد جديدة؟\n\nالبيانات المعدلة لن يتم حفظها بعد إغلاق الجلسة.</value>
   </data>
@@ -536,22 +613,22 @@
     <value>خطأ</value>
   </data>
   <data name="inv_error_critical" xml:space="preserve">
-        <value>خطأ جسيم: {0}
+    <value>خطأ جسيم: {0}
 
 {1}</value>
-    </data>
+  </data>
   <data name="inv_error_format" xml:space="preserve">
-        <value>خطأ: {0}</value>
-    </data>
+    <value>خطأ: {0}</value>
+  </data>
   <data name="inv_error_title" xml:space="preserve">
-        <value>خطأ</value>
-    </data>
+    <value>خطأ</value>
+  </data>
   <data name="inv_filter_all" xml:space="preserve">
-        <value>جميع الحالات</value>
-    </data>
+    <value>جميع الحالات</value>
+  </data>
   <data name="inv_grid_header" xml:space="preserve">
-        <value>المواد المراد جردها</value>
-    </data>
+    <value>المواد المراد جردها</value>
+  </data>
   <data name="inv_info_accept" xml:space="preserve">
     <value>قبول</value>
   </data>
@@ -589,14 +666,14 @@
     <value>[Esc]: إغلاق</value>
   </data>
   <data name="inv_info_status_pending" xml:space="preserve">
-        <value>قيد الانتظار</value>
-    </data>
+    <value>قيد الانتظار</value>
+  </data>
   <data name="inv_info_status_rejected" xml:space="preserve">
-        <value>مرفوض</value>
-    </data>
+    <value>مرفوض</value>
+  </data>
   <data name="inv_info_status_validated" xml:space="preserve">
-        <value>تم التحقق</value>
-    </data>
+    <value>تم التحقق</value>
+  </data>
   <data name="inv_info_system" xml:space="preserve">
     <value>النظام</value>
   </data>
@@ -607,34 +684,34 @@
     <value>مستخدم غير معروف</value>
   </data>
   <data name="inv_load_error" xml:space="preserve">
-        <value>خطأ أثناء التحميل: {0}</value>
-    </data>
+    <value>خطأ أثناء التحميل: {0}</value>
+  </data>
   <data name="inv_matched" xml:space="preserve">
     <value>{0} مطابق</value>
   </data>
   <data name="inv_new" xml:space="preserve">
-        <value>جديد</value>
-    </data>
+    <value>جديد</value>
+  </data>
   <data name="inv_new_session_confirm" xml:space="preserve">
-        <value>بدء جلسة جرد جديدة؟
+    <value>بدء جلسة جرد جديدة؟
 
 لن يتم حفظ البيانات المعدلة بعد إغلاق الجلسة.</value>
-    </data>
+  </data>
   <data name="inv_new_session_title" xml:space="preserve">
-        <value>جلسة جديدة</value>
-    </data>
+    <value>جلسة جديدة</value>
+  </data>
   <data name="inv_no_active_session" xml:space="preserve">
     <value>لا توجد جلسة نشطة.</value>
   </data>
   <data name="inv_no_active_session_msg" xml:space="preserve">
-        <value>لا توجد جلسة نشطة.</value>
-    </data>
+    <value>لا توجد جلسة نشطة.</value>
+  </data>
   <data name="inv_no_articles" xml:space="preserve">
     <value>لم يتم العثور على مقالات في المخزون. يرجى التحقق من قاعدة البيانات.</value>
   </data>
   <data name="inv_no_articles_msg" xml:space="preserve">
-        <value>لم يتم العثور على مواد في المخزون. يرجى التحقق من قاعدة البيانات.</value>
-    </data>
+    <value>لم يتم العثور على مواد في المخزون. يرجى التحقق من قاعدة البيانات.</value>
+  </data>
   <data name="inv_no_session" xml:space="preserve">
     <value>لا توجد جلسة نشطة</value>
   </data>
@@ -657,11 +734,11 @@
     <value>الكمية الفعلية الحقيقية</value>
   </data>
   <data name="inv_qty_counted_at" xml:space="preserve">
-        <value>تم الجرد في: {0}</value>
-    </data>
+    <value>تم الجرد في: {0}</value>
+  </data>
   <data name="inv_qty_ref_prefix" xml:space="preserve">
-        <value>المرجع: {0}</value>
-    </data>
+    <value>المرجع: {0}</value>
+  </data>
   <data name="inv_qty_shortcut" xml:space="preserve">
     <value>[Enter]: تأكيد  |  [Esc]: إلغاء</value>
   </data>
@@ -675,14 +752,14 @@
     <value>تأكيد</value>
   </data>
   <data name="inv_readonly_preview" xml:space="preserve">
-        <value>معاينة (للقراءة فقط)</value>
-    </data>
+    <value>معاينة (للقراءة فقط)</value>
+  </data>
   <data name="inv_refresh" xml:space="preserve">
-        <value>تحديث</value>
-    </data>
+    <value>تحديث</value>
+  </data>
   <data name="inv_search_hint" xml:space="preserve">
-        <value>مسح أو بحث...</value>
-    </data>
+    <value>مسح أو بحث...</value>
+  </data>
   <data name="inv_session_active" xml:space="preserve">
     <value>جلسة نشطة</value>
   </data>
@@ -693,30 +770,30 @@
     <value>تم بدء جلسة الجرد.\nامسح المقالات وأدخل الكميات الفعلية.</value>
   </data>
   <data name="inv_session_started_msg" xml:space="preserve">
-        <value>بدأت جلسة الجرد.
+    <value>بدأت جلسة الجرد.
 امسح المواد ضوئيًا وأدخل الكميات الفعلية.</value>
-    </data>
+  </data>
   <data name="inv_session_started_title" xml:space="preserve">
-        <value>جلسة نشطة</value>
-    </data>
+    <value>جلسة نشطة</value>
+  </data>
   <data name="inv_shortcut_new" xml:space="preserve">
-        <value>[F2: جديد]</value>
-    </data>
+    <value>[F2: جديد]</value>
+  </data>
   <data name="inv_shortcut_refresh" xml:space="preserve">
-        <value>[F5: تحديث]</value>
-    </data>
+    <value>[F5: تحديث]</value>
+  </data>
   <data name="inv_shortcut_search" xml:space="preserve">
-        <value>[Ctrl+F: بحث]</value>
-    </data>
+    <value>[Ctrl+F: بحث]</value>
+  </data>
   <data name="inv_status_conforme" xml:space="preserve">
-        <value>مطابق</value>
-    </data>
+    <value>مطابق</value>
+  </data>
   <data name="inv_status_pending" xml:space="preserve">
     <value>قيد الانتظار</value>
   </data>
   <data name="inv_status_ready" xml:space="preserve">
-        <value>جاهز</value>
-    </data>
+    <value>جاهز</value>
+  </data>
   <data name="inv_status_rejected" xml:space="preserve">
     <value>مرفوض</value>
   </data>
@@ -990,7 +1067,7 @@
   <data name="login_trial_expired" xml:space="preserve">
     <value>انتهت الفترة التجريبية</value>
   </data>
-<data name="login_trial_title" xml:space="preserve">
+  <data name="login_trial_title" xml:space="preserve">
     <value>نسخة تجريبية مجانية</value>
   </data>
   <data name="login_trial_need_internet" xml:space="preserve">
@@ -1050,6 +1127,9 @@
   <data name="nav_dashboard" xml:space="preserve">
     <value>لوحة القيادة</value>
   </data>
+  <data name="nav_back" xml:space="preserve">
+    <value>رجوع</value>
+  </data>
   <data name="nav_logout" xml:space="preserve">
     <value>تسجيل خروج</value>
   </data>
@@ -1092,12 +1172,12 @@
   <data name="nav_sales_wholesale" xml:space="preserve">
     <value>نقطة البيع</value>
   </data>
-<data name="nav_settings" xml:space="preserve">
-        <value>الإعدادات</value>
-    </data>
+  <data name="nav_settings" xml:space="preserve">
+    <value>الإعدادات</value>
+  </data>
   <data name="nav_add_tab" xml:space="preserve">
-        <value>تبويب جديد</value>
-    </data>
+    <value>تبويب جديد</value>
+  </data>
   <data name="nav_stock" xml:space="preserve">
     <value>المخزون</value>
   </data>
@@ -1117,20 +1197,20 @@
     <value>لا</value>
   </data>
   <data name="notif_retail_insert" xml:space="preserve">
-        <value>قام {0} بإدراج عملية رقم {1} بقيمة {2} د.ج</value>
-    </data>
+    <value>قام {0} بإدراج عملية رقم {1} بقيمة {2} د.ج</value>
+  </data>
   <data name="notif_update_invoice" xml:space="preserve">
-        <value>قام {0} بتحديث الفاتورة رقم {1} بقيمة {2} د.ج</value>
-    </data>
+    <value>قام {0} بتحديث الفاتورة رقم {1} بقيمة {2} د.ج</value>
+  </data>
   <data name="notif_update_transaction" xml:space="preserve">
-        <value>قام {0} بتحديث العملية رقم {1} بقيمة {2} د.ج</value>
-    </data>
+    <value>قام {0} بتحديث العملية رقم {1} بقيمة {2} د.ج</value>
+  </data>
   <data name="notif_updated_table" xml:space="preserve">
-        <value>قام {0} بتحديث {1}</value>
-    </data>
+    <value>قام {0} بتحديث {1}</value>
+  </data>
   <data name="notif_wholesale_insert" xml:space="preserve">
-        <value>قام {0} بإدراج فاتورة رقم {1} بقيمة {2} د.ج</value>
-    </data>
+    <value>قام {0} بإدراج فاتورة رقم {1} بقيمة {2} د.ج</value>
+  </data>
   <data name="notif_purchase_insert" xml:space="preserve">
     <value>تم إنشاء فاتورة مشتريات رقم {0} - {1} بقيمة {2}</value>
   </data>
@@ -1327,20 +1407,20 @@
     <value>طباعة</value>
   </data>
   <data name="purchase_col_amount" xml:space="preserve">
-        <value>المبلغ</value>
-    </data>
+    <value>المبلغ</value>
+  </data>
   <data name="purchase_col_expiry" xml:space="preserve">
-        <value>تاريخ انتهاء الصلاحية</value>
-    </data>
+    <value>تاريخ انتهاء الصلاحية</value>
+  </data>
   <data name="purchase_col_invoice_no" xml:space="preserve">
-        <value>رقم الفاتورة</value>
-    </data>
+    <value>رقم الفاتورة</value>
+  </data>
   <data name="purchase_col_supplier" xml:space="preserve">
-        <value>المورد</value>
-    </data>
+    <value>المورد</value>
+  </data>
   <data name="purchase_col_total" xml:space="preserve">
-        <value>المجموع</value>
-    </data>
+    <value>المجموع</value>
+  </data>
   <data name="purchase_db_unavailable" xml:space="preserve">
     <value>اتصال قاعدة البيانات غير متاح.</value>
   </data>
@@ -1351,62 +1431,62 @@
     <value>تفاصيل المشتريات</value>
   </data>
   <data name="purchase_details_all_suppliers" xml:space="preserve">
-        <value>كل الموردين</value>
-    </data>
+    <value>كل الموردين</value>
+  </data>
   <data name="purchase_details_all_suppliers_short" xml:space="preserve">
-        <value>كل الموردين</value>
-    </data>
+    <value>كل الموردين</value>
+  </data>
   <data name="purchase_details_amount_format" xml:space="preserve">
-        <value>{0:N0} د.ج</value>
-    </data>
+    <value>{0:N0} د.ج</value>
+  </data>
   <data name="purchase_details_confirm_delete" xml:space="preserve">
-        <value>حذف {0} سطر (سطور) من المشتريات؟</value>
-    </data>
+    <value>حذف {0} سطر (سطور) من المشتريات؟</value>
+  </data>
   <data name="purchase_details_edit" xml:space="preserve">
-        <value>تعديل</value>
-    </data>
+    <value>تعديل</value>
+  </data>
   <data name="purchase_details_empty_desc" xml:space="preserve">
-        <value>حدد مورداً آخر أو أضف مشترى جديد</value>
-    </data>
+    <value>حدد مورداً آخر أو أضف مشترى جديد</value>
+  </data>
   <data name="purchase_details_export_error" xml:space="preserve">
-        <value>خطأ أثناء التصدير: {0}</value>
-    </data>
+    <value>خطأ أثناء التصدير: {0}</value>
+  </data>
   <data name="purchase_details_history" xml:space="preserve">
-        <value>سجل المشتريات</value>
-    </data>
+    <value>سجل المشتريات</value>
+  </data>
   <data name="purchase_details_item_count" xml:space="preserve">
-        <value>{0} صنف (أصناف)</value>
-    </data>
+    <value>{0} صنف (أصناف)</value>
+  </data>
   <data name="purchase_details_marquee" xml:space="preserve">
-        <value>اتصل: 0556 09 42 64  |  @Ima_Di54</value>
-    </data>
+    <value>اتصل: 0556 09 42 64  |  @Ima_Di54</value>
+  </data>
   <data name="purchase_details_new" xml:space="preserve">
-        <value>جديد</value>
-    </data>
+    <value>جديد</value>
+  </data>
   <data name="purchase_details_pdf_subtitle" xml:space="preserve">
-        <value>المجموع: {0} سطر (سطور) — {1:dd/MM/yyyy HH:mm}</value>
-    </data>
+    <value>المجموع: {0} سطر (سطور) — {1:dd/MM/yyyy HH:mm}</value>
+  </data>
   <data name="purchase_details_print_error" xml:space="preserve">
-        <value>خطأ أثناء الطباعة: {0}</value>
-    </data>
+    <value>خطأ أثناء الطباعة: {0}</value>
+  </data>
   <data name="purchase_details_purchase_count" xml:space="preserve">
-        <value>{0} مشترى (مشتريات)</value>
-    </data>
+    <value>{0} مشترى (مشتريات)</value>
+  </data>
   <data name="purchase_details_search_placeholder" xml:space="preserve">
-        <value>بحث...</value>
-    </data>
+    <value>بحث...</value>
+  </data>
   <data name="purchase_details_select_edit_msg" xml:space="preserve">
-        <value>الرجاء تحديد مشترى لتعديله</value>
-    </data>
+    <value>الرجاء تحديد مشترى لتعديله</value>
+  </data>
   <data name="purchase_details_status_purchases" xml:space="preserve">
-        <value>{0} مشترى (مشتريات)</value>
-    </data>
+    <value>{0} مشترى (مشتريات)</value>
+  </data>
   <data name="purchase_details_status_ready" xml:space="preserve">
-        <value>جاهز</value>
-    </data>
+    <value>جاهز</value>
+  </data>
   <data name="purchase_details_title" xml:space="preserve">
-        <value>تفاصيل المشتريات</value>
-    </data>
+    <value>تفاصيل المشتريات</value>
+  </data>
   <data name="purchase_dialog_add" xml:space="preserve">
     <value>إضافة</value>
   </data>
@@ -1524,11 +1604,11 @@
   <data name="purchase_dialog_title" xml:space="preserve">
     <value>إدارة المشتريات</value>
   </data>
-  <data name="purchase_dialog_next" xml:space="preserve">
-    <value>التالي</value>
-  </data>
   <data name="purchase_dialog_total_invoice" xml:space="preserve">
     <value>إجمالي الفاتورة</value>
+  </data>
+  <data name="purchase_dialog_next" xml:space="preserve">
+    <value>التالي</value>
   </data>
   <data name="purchase_edit_enter_designation" xml:space="preserve">
     <value>يرجى إدخال تسمية.</value>
@@ -1543,65 +1623,65 @@
     <value>خطأ: {0}</value>
   </data>
   <data name="purchase_entry_add_item" xml:space="preserve">
-        <value>إضافة صنف</value>
-    </data>
+    <value>إضافة صنف</value>
+  </data>
   <data name="purchase_entry_all_suppliers" xml:space="preserve">
-        <value>كل الموردين</value>
-    </data>
+    <value>كل الموردين</value>
+  </data>
   <data name="purchase_entry_col_action" xml:space="preserve">
-        <value>الإجراء</value>
-    </data>
+    <value>الإجراء</value>
+  </data>
   <data name="purchase_entry_confirm" xml:space="preserve">
-        <value>تأكيد</value>
-    </data>
+    <value>تأكيد</value>
+  </data>
   <data name="purchase_entry_draft" xml:space="preserve">
-        <value>مسودة</value>
-    </data>
+    <value>مسودة</value>
+  </data>
   <data name="purchase_entry_field_date" xml:space="preserve">
-        <value>التاريخ *</value>
-    </data>
+    <value>التاريخ *</value>
+  </data>
   <data name="purchase_entry_field_invoice_no" xml:space="preserve">
-        <value>رقم الفاتورة *</value>
-    </data>
+    <value>رقم الفاتورة *</value>
+  </data>
   <data name="purchase_entry_field_supplier" xml:space="preserve">
-        <value>المورد *</value>
-    </data>
+    <value>المورد *</value>
+  </data>
   <data name="purchase_entry_notes" xml:space="preserve">
-        <value>ملاحظات</value>
-    </data>
+    <value>ملاحظات</value>
+  </data>
   <data name="purchase_entry_payment_card" xml:space="preserve">
-        <value>بطاقة بنكية</value>
-    </data>
+    <value>بطاقة بنكية</value>
+  </data>
   <data name="purchase_entry_payment_cash" xml:space="preserve">
-        <value>نقداً</value>
-    </data>
+    <value>نقداً</value>
+  </data>
   <data name="purchase_entry_payment_check" xml:space="preserve">
-        <value>شيك</value>
-    </data>
+    <value>شيك</value>
+  </data>
   <data name="purchase_entry_payment_method" xml:space="preserve">
-        <value>طريقة الدفع</value>
-    </data>
+    <value>طريقة الدفع</value>
+  </data>
   <data name="purchase_entry_payment_transfer" xml:space="preserve">
-        <value>تحويل</value>
-    </data>
+    <value>تحويل</value>
+  </data>
   <data name="purchase_entry_print" xml:space="preserve">
-        <value>طباعة</value>
-    </data>
+    <value>طباعة</value>
+  </data>
   <data name="purchase_entry_search_hint" xml:space="preserve">
-        <value>ابحث عن منتج...</value>
-    </data>
+    <value>ابحث عن منتج...</value>
+  </data>
   <data name="purchase_entry_subtotal" xml:space="preserve">
-        <value>المجموع الجزئي</value>
-    </data>
+    <value>المجموع الجزئي</value>
+  </data>
   <data name="purchase_entry_summary" xml:space="preserve">
-        <value>ملخص المشتريات</value>
-    </data>
+    <value>ملخص المشتريات</value>
+  </data>
   <data name="purchase_entry_vat" xml:space="preserve">
-        <value>الضريبة (19%)</value>
-    </data>
+    <value>الضريبة (19%)</value>
+  </data>
   <data name="purchase_error_load_suppliers" xml:space="preserve">
-        <value>خطأ في تحميل الموردين: {0}</value>
-    </data>
+    <value>خطأ في تحميل الموردين: {0}</value>
+  </data>
   <data name="purchase_export_success" xml:space="preserve">
     <value>تم تصدير التقرير بنجاح.</value>
   </data>
@@ -1753,26 +1833,26 @@
     <value>يرجى اختيار سطر أو أكثر للحذف.</value>
   </data>
   <data name="purchase_shortcut_ctrl_e" xml:space="preserve">
-        <value>[Ctrl+E: تصدير]</value>
-    </data>
+    <value>[Ctrl+E: تصدير]</value>
+  </data>
   <data name="purchase_shortcut_ctrl_f" xml:space="preserve">
-        <value>[Ctrl+F: بحث]</value>
-    </data>
+    <value>[Ctrl+F: بحث]</value>
+  </data>
   <data name="purchase_shortcut_ctrl_p" xml:space="preserve">
-        <value>[Ctrl+P: طباعة]</value>
-    </data>
+    <value>[Ctrl+P: طباعة]</value>
+  </data>
   <data name="purchase_shortcut_del" xml:space="preserve">
-        <value>[Del: حذف]</value>
-    </data>
+    <value>[Del: حذف]</value>
+  </data>
   <data name="purchase_shortcut_f2" xml:space="preserve">
-        <value>[F2: جديد]</value>
-    </data>
+    <value>[F2: جديد]</value>
+  </data>
   <data name="purchase_shortcut_f3" xml:space="preserve">
-        <value>[F3: تعديل]</value>
-    </data>
+    <value>[F3: تعديل]</value>
+  </data>
   <data name="purchase_shortcut_f5" xml:space="preserve">
-        <value>[F5: تحديث]</value>
-    </data>
+    <value>[F5: تحديث]</value>
+  </data>
   <data name="purchase_title" xml:space="preserve">
     <value>إدارة المشتريات</value>
   </data>
@@ -1809,6 +1889,21 @@
   <data name="report_export_success" xml:space="preserve">
     <value>تم تصدير التقرير بنجاح.</value>
   </data>
+  <data name="excel_export_success" xml:space="preserve">
+    <value>تم تصدير ملف إكسل بنجاح.</value>
+  </data>
+  <data name="excel_col_balance" xml:space="preserve">
+    <value>الرصيد</value>
+  </data>
+  <data name="excel_col_code" xml:space="preserve">
+    <value>الرمز</value>
+  </data>
+  <data name="excel_col_discount" xml:space="preserve">
+    <value>الخصم</value>
+  </data>
+  <data name="excel_col_retail_price" xml:space="preserve">
+    <value>سعر التجزئة</value>
+  </data>
   <data name="report_printed_on" xml:space="preserve">
     <value>تمت الطباعة في: {0}</value>
   </data>
@@ -1816,32 +1911,32 @@
     <value>المبيعات</value>
   </data>
   <data name="retail_breadcrumb" xml:space="preserve">
-        <value>الرئيسية › المبيعات › التجزئة</value>
-    </data>
+    <value>الرئيسية › المبيعات › التجزئة</value>
+  </data>
   <data name="retail_change" xml:space="preserve">
     <value>الباقي</value>
   </data>
   <data name="retail_dialog_article" xml:space="preserve">
-        <value>الصنف</value>
-    </data>
+    <value>الصنف</value>
+  </data>
   <data name="retail_dialog_title" xml:space="preserve">
-        <value>بيع التجزئة</value>
-    </data>
+    <value>بيع التجزئة</value>
+  </data>
   <data name="retail_dialog_total" xml:space="preserve">
-        <value>المجموع المستحق</value>
-    </data>
+    <value>المجموع المستحق</value>
+  </data>
   <data name="retail_dialog_total_col" xml:space="preserve">
-        <value>المجموع</value>
-    </data>
+    <value>المجموع</value>
+  </data>
   <data name="retail_dialog_unit_price" xml:space="preserve">
-        <value>سعر الوحدة</value>
-    </data>
+    <value>سعر الوحدة</value>
+  </data>
   <data name="retail_heading" xml:space="preserve">
-        <value>بيع التجزئة</value>
-    </data>
+    <value>بيع التجزئة</value>
+  </data>
   <data name="retail_invoice_no" xml:space="preserve">
-        <value>رقم المعاملة</value>
-    </data>
+    <value>رقم المعاملة</value>
+  </data>
   <data name="retail_title" xml:space="preserve">
     <value>مبيعات التجزئة</value>
   </data>
@@ -2163,9 +2258,6 @@
   <data name="settings_enter_api_key" xml:space="preserve">
     <value>يرجى إدخال مفتاح API الخاص بـ Gemini أولاً.</value>
   </data>
-  <data name="settings_enter_key" xml:space="preserve">
-    <value>إدخال المفتاح</value>
-  </data>
   <data name="settings_columns_ref_barcode_rule" xml:space="preserve">
     <value>يجب إبقاء عمود واحد على الأقل ظاهراً من عمودي المرجع والباركود.</value>
   </data>
@@ -2183,6 +2275,9 @@
   </data>
   <data name="settings_columns_visibility_title" xml:space="preserve">
     <value>إظهار وإخفاء الأعمدة</value>
+  </data>
+  <data name="settings_enter_key" xml:space="preserve">
+    <value>إدخال المفتاح</value>
   </data>
   <data name="settings_establishment_info" xml:space="preserve">
     <value>معلومات المؤسسة</value>
@@ -2281,11 +2376,11 @@
     <value>English</value>
   </data>
   <data name="settings_lang_fr" xml:space="preserve">
-        <value>Français</value>
-    </data>
+    <value>Français</value>
+  </data>
   <data name="settings_lang_changed" xml:space="preserve">
-        <value>تم تغيير اللغة. ستظهر شاشة تسجيل الدخول الآن.</value>
-    </data>
+    <value>تم تغيير اللغة. ستظهر شاشة تسجيل الدخول الآن.</value>
+  </data>
   <data name="settings_latest_version" xml:space="preserve">
     <value>آخر إصدار</value>
   </data>
@@ -2409,7 +2504,7 @@
   <data name="settings_password_updated" xml:space="preserve">
     <value>تم تحديث كلمة المرور.</value>
   </data>
-<data name="settings_passwords_not_match" xml:space="preserve">
+  <data name="settings_passwords_not_match" xml:space="preserve">
     <value>كلمات المرور غير متطابقة.</value>
   </data>
   <data name="settings_password_update_failed" xml:space="preserve">
@@ -2439,21 +2534,21 @@
   <data name="settings_print_saved" xml:space="preserve">
     <value>تم حفظ إعدادات الطباعة بنجاح.</value>
   </data>
-<data name="settings_print_title" xml:space="preserve">
-        <value>إعدادات الطباعة</value>
-    </data>
+  <data name="settings_print_title" xml:space="preserve">
+    <value>إعدادات الطباعة</value>
+  </data>
   <data name="settings_print_columns_title" xml:space="preserve">
-        <value>أعمدة طباعة المخزون</value>
-    </data>
+    <value>أعمدة طباعة المخزون</value>
+  </data>
   <data name="settings_print_columns_desc" xml:space="preserve">
-        <value>اختر الأعمدة التي تظهر في قوائم المخزون المطبوعة. التسمية تُطبع دائماً.</value>
-    </data>
+    <value>اختر الأعمدة التي تظهر في قوائم المخزون المطبوعة. التسمية تُطبع دائماً.</value>
+  </data>
   <data name="settings_print_columns_identifier" xml:space="preserve">
-        <value>عمود المعرف (يجب اختيار أحدهما)</value>
-    </data>
+    <value>عمود المعرف (يجب اختيار أحدهما)</value>
+  </data>
   <data name="settings_print_columns_designation_note" xml:space="preserve">
-        <value>عمود التسمية يُطبع دائماً ولا يمكن تعطيله.</value>
-    </data>
+    <value>عمود التسمية يُطبع دائماً ولا يمكن تعطيله.</value>
+  </data>
   <data name="settings_products_updated" xml:space="preserve">
     <value>تم تحديث {0} منتج.</value>
   </data>
@@ -2770,8 +2865,8 @@
     <value>جملة</value>
   </data>
   <data name="stock_add" xml:space="preserve">
-        <value>إضافة</value>
-    </data>
+    <value>إضافة</value>
+  </data>
   <data name="stock_add_product" xml:space="preserve">
     <value>إضافة منتج</value>
   </data>
@@ -2791,116 +2886,116 @@
     <value>الباركود</value>
   </data>
   <data name="stock_barcode_actions" xml:space="preserve">
-        <value>الإجراءات</value>
-    </data>
+    <value>الإجراءات</value>
+  </data>
   <data name="stock_barcode_attention" xml:space="preserve">
-        <value>تحذير</value>
-    </data>
+    <value>تحذير</value>
+  </data>
   <data name="stock_barcode_copies" xml:space="preserve">
-        <value>عدد النسخ</value>
-    </data>
+    <value>عدد النسخ</value>
+  </data>
   <data name="stock_barcode_error" xml:space="preserve">
-        <value>خطأ</value>
-    </data>
+    <value>خطأ</value>
+  </data>
   <data name="stock_barcode_exists" xml:space="preserve">
-        <value>هذا الباركود موجود بالفعل</value>
-    </data>
+    <value>هذا الباركود موجود بالفعل</value>
+  </data>
   <data name="stock_barcode_exit" xml:space="preserve">
-        <value>خروج</value>
-    </data>
+    <value>خروج</value>
+  </data>
   <data name="stock_barcode_format_a4" xml:space="preserve">
-        <value>A4 قياسي</value>
-    </data>
+    <value>A4 قياسي</value>
+  </data>
   <data name="stock_barcode_format_info" xml:space="preserve">
-        <value>التنسيق: 38mm × 25mm (حراري)</value>
-    </data>
+    <value>التنسيق: 38mm × 25mm (حراري)</value>
+  </data>
   <data name="stock_barcode_format_label" xml:space="preserve">
-        <value>التنسيق</value>
-    </data>
+    <value>التنسيق</value>
+  </data>
   <data name="stock_barcode_format_thermal" xml:space="preserve">
-        <value>حراري</value>
-    </data>
+    <value>حراري</value>
+  </data>
   <data name="stock_barcode_generate_new" xml:space="preserve">
-        <value>إنشاء جديد</value>
-    </data>
+    <value>إنشاء جديد</value>
+  </data>
   <data name="stock_barcode_info" xml:space="preserve">
-        <value>معلومات</value>
-    </data>
+    <value>معلومات</value>
+  </data>
   <data name="stock_barcode_mode" xml:space="preserve">
-        <value>الوضع</value>
-    </data>
+    <value>الوضع</value>
+  </data>
   <data name="stock_barcode_no_barcode" xml:space="preserve">
-        <value>لا يوجد باركود</value>
-    </data>
+    <value>لا يوجد باركود</value>
+  </data>
   <data name="stock_barcode_pdf_unavailable" xml:space="preserve">
-        <value>تصدير PDF قيد التطوير.</value>
-    </data>
+    <value>تصدير PDF قيد التطوير.</value>
+  </data>
   <data name="stock_barcode_pdf_success" xml:space="preserve">
-        <value>تم تصدير PDF بنجاح.</value>
-    </data>
+    <value>تم تصدير PDF بنجاح.</value>
+  </data>
   <data name="stock_barcode_preview" xml:space="preserve">
-        <value>معاينة قبل الطباعة</value>
-    </data>
+    <value>معاينة قبل الطباعة</value>
+  </data>
   <data name="stock_barcode_price_detail" xml:space="preserve">
-        <value>سعر التجزئة</value>
-    </data>
+    <value>سعر التجزئة</value>
+  </data>
   <data name="stock_barcode_price_sale" xml:space="preserve">
-        <value>سعر البيع</value>
-    </data>
+    <value>سعر البيع</value>
+  </data>
   <data name="stock_barcode_price_wholesale" xml:space="preserve">
-        <value>سعر الجملة</value>
-    </data>
+    <value>سعر الجملة</value>
+  </data>
   <data name="stock_barcode_print_btn" xml:space="preserve">
-        <value>بدء الطباعة</value>
-    </data>
+    <value>بدء الطباعة</value>
+  </data>
   <data name="stock_barcode_print_direct" xml:space="preserve">
-        <value>مباشر</value>
-    </data>
+    <value>مباشر</value>
+  </data>
   <data name="stock_barcode_print_error" xml:space="preserve">
-        <value>خطأ في الطباعة: {0}</value>
-    </data>
+    <value>خطأ في الطباعة: {0}</value>
+  </data>
   <data name="stock_barcode_print_pdf" xml:space="preserve">
-        <value>PDF</value>
-    </data>
+    <value>PDF</value>
+  </data>
   <data name="stock_barcode_print_preview" xml:space="preserve">
-        <value>معاينة</value>
-    </data>
+    <value>معاينة</value>
+  </data>
   <data name="stock_barcode_save_btn" xml:space="preserve">
-        <value>حفظ</value>
-    </data>
+    <value>حفظ</value>
+  </data>
   <data name="stock_barcode_save_success" xml:space="preserve">
-        <value>تم الحفظ بنجاح!</value>
-    </data>
+    <value>تم الحفظ بنجاح!</value>
+  </data>
   <data name="stock_barcode_save_success_title" xml:space="preserve">
-        <value>نجاح</value>
-    </data>
+    <value>نجاح</value>
+  </data>
   <data name="stock_barcode_select_printer" xml:space="preserve">
-        <value>اختيار الطابعة</value>
-    </data>
+    <value>اختيار الطابعة</value>
+  </data>
   <data name="stock_barcode_settings" xml:space="preserve">
-        <value>الإعدادات</value>
-    </data>
+    <value>الإعدادات</value>
+  </data>
   <data name="stock_barcode_show_description" xml:space="preserve">
-        <value>إظهار وصف المنتج</value>
-    </data>
+    <value>إظهار وصف المنتج</value>
+  </data>
   <data name="stock_barcode_show_price" xml:space="preserve">
-        <value>إظهار السعر</value>
-    </data>
+    <value>إظهار السعر</value>
+  </data>
   <data name="stock_barcode_title" xml:space="preserve">
-        <value>طباعة الباركود</value>
-    </data>
+    <value>طباعة الباركود</value>
+  </data>
   <data name="stock_barcode_type" xml:space="preserve">
-        <value>نوع الرمز</value>
-    </data>
+    <value>نوع الرمز</value>
+  </data>
   <data name="stock_barcode_type_code128" xml:space="preserve">
-        <value>(نص) Code 128</value>
-    </data>
+    <value>(نص) Code 128</value>
+  </data>
   <data name="stock_barcode_type_ean13" xml:space="preserve">
-        <value>(قياسي) EAN-13</value>
-    </data>
+    <value>(قياسي) EAN-13</value>
+  </data>
   <data name="stock_barcode_type_qrcode" xml:space="preserve">
-        <value>QR Code</value>
-    </data>
+    <value>QR Code</value>
+  </data>
   <data name="stock_barcodes_generated" xml:space="preserve">
     <value>تم توليد {0} رمز شريطي بنجاح!</value>
   </data>
@@ -2968,8 +3063,8 @@
     <value>اتصال قاعدة البيانات غير متاح.</value>
   </data>
   <data name="stock_delete" xml:space="preserve">
-        <value>حذف</value>
-    </data>
+    <value>حذف</value>
+  </data>
   <data name="stock_delete_product" xml:space="preserve">
     <value>حذف المنتج</value>
   </data>
@@ -2983,178 +3078,181 @@
     <value>تم حذف {0} منتج(ة) بنجاح، لكن {1} منتج(ة) لم يتم حذفها لأنها مرتبطة بمبيعات.</value>
   </data>
   <data name="stock_dialog_auto" xml:space="preserve">
-        <value>تلقائي</value>
-    </data>
+    <value>تلقائي</value>
+  </data>
   <data name="stock_dialog_barcode_exists_dialog" xml:space="preserve">
-        <value>الباركود موجود بالفعل. الرجاء اختيار آخر.</value>
-    </data>
+    <value>الباركود موجود بالفعل. الرجاء اختيار آخر.</value>
+  </data>
   <data name="stock_dialog_bulk_edit_title" xml:space="preserve">
-        <value>تحرير بالجملة</value>
-    </data>
+    <value>تحرير بالجملة</value>
+  </data>
   <data name="stock_dialog_bulk_edit_warning" xml:space="preserve">
-        <value>تحذير: سيؤدي هذا الإجراء إلى تحديث الوحدة لجميع المنتجات المحددة في نفس الوقت.</value>
-    </data>
+    <value>تحذير: سيؤدي هذا الإجراء إلى تحديث الوحدة لجميع المنتجات المحددة في نفس الوقت.</value>
+  </data>
   <data name="stock_dialog_bulk_unit_title" xml:space="preserve">
-        <value>تعديل الوحدة</value>
-    </data>
+    <value>تعديل الوحدة</value>
+  </data>
   <data name="stock_dialog_cancel" xml:space="preserve">
-        <value>إلغاء</value>
-    </data>
+    <value>إلغاء</value>
+  </data>
   <data name="stock_dialog_choose" xml:space="preserve">
-        <value>اختيار</value>
-    </data>
+    <value>اختيار</value>
+  </data>
   <data name="stock_dialog_choose_image" xml:space="preserve">
-        <value>اختر صورة المنتج</value>
-    </data>
+    <value>اختر صورة المنتج</value>
+  </data>
   <data name="stock_dialog_close_btn" xml:space="preserve">
-        <value>إغلاق</value>
-    </data>
+    <value>إغلاق</value>
+  </data>
   <data name="stock_dialog_confirm" xml:space="preserve">
-        <value>تأكيد</value>
-    </data>
+    <value>تأكيد</value>
+  </data>
   <data name="stock_dialog_designation_required" xml:space="preserve">
-        <value>التسمية مطلوبة.</value>
-    </data>
+    <value>التسمية مطلوبة.</value>
+  </data>
   <data name="stock_dialog_download_error" xml:space="preserve">
-        <value>خطأ في تحميل الصورة</value>
-    </data>
+    <value>خطأ في تحميل الصورة</value>
+  </data>
   <data name="stock_dialog_downloading" xml:space="preserve">
-        <value>جاري التحميل...</value>
-    </data>
+    <value>جاري التحميل...</value>
+  </data>
   <data name="stock_dialog_error" xml:space="preserve">
-        <value>خطأ</value>
-    </data>
+    <value>خطأ</value>
+  </data>
   <data name="stock_dialog_error_fetch_title" xml:space="preserve">
-        <value>خطأ</value>
-    </data>
+    <value>خطأ</value>
+  </data>
   <data name="stock_dialog_error_prefix" xml:space="preserve">
-        <value>خطأ: {0}</value>
-    </data>
+    <value>خطأ: {0}</value>
+  </data>
   <data name="stock_dialog_fetch_error" xml:space="preserve">
-        <value>خطأ في التحميل.</value>
-    </data>
+    <value>خطأ في التحميل.</value>
+  </data>
   <data name="stock_dialog_fetch_missing" xml:space="preserve">
-        <value>الرجاء إدخال المرجع أو التسمية قبل البحث.</value>
-    </data>
+    <value>الرجاء إدخال المرجع أو التسمية قبل البحث.</value>
+  </data>
   <data name="stock_dialog_fetch_open" xml:space="preserve">
-        <value>جاري فتح المحدد...</value>
-    </data>
+    <value>جاري فتح المحدد...</value>
+  </data>
   <data name="stock_dialog_fetch_success" xml:space="preserve">
-        <value>تم تحميل الصورة بنجاح!</value>
-    </data>
+    <value>تم تحميل الصورة بنجاح!</value>
+  </data>
   <data name="stock_dialog_field_required_title" xml:space="preserve">
-        <value>حقل مطلوب</value>
-    </data>
+    <value>حقل مطلوب</value>
+  </data>
   <data name="stock_dialog_general_info" xml:space="preserve">
-        <value>معلومات عامة</value>
-    </data>
+    <value>معلومات عامة</value>
+  </data>
   <data name="stock_dialog_generate" xml:space="preserve">
-        <value>توليد</value>
-    </data>
+    <value>توليد</value>
+  </data>
   <data name="stock_dialog_image_search_header" xml:space="preserve">
-        <value>بحث عن الصور</value>
-    </data>
+    <value>بحث عن الصور</value>
+  </data>
   <data name="stock_dialog_image_search_title" xml:space="preserve">
-        <value>بحث تلقائي عن الصور</value>
-    </data>
+    <value>بحث تلقائي عن الصور</value>
+  </data>
   <data name="stock_dialog_image_section" xml:space="preserve">
-        <value>صورة المنتج</value>
-    </data>
+    <value>صورة المنتج</value>
+  </data>
   <data name="stock_dialog_image_selected" xml:space="preserve">
-        <value>تم تحديد الصورة {0}</value>
-    </data>
+    <value>تم تحديد الصورة {0}</value>
+  </data>
   <data name="stock_dialog_images_found" xml:space="preserve">
-        <value>تم العثور على {0} صورة</value>
-    </data>
+    <value>تم العثور على {0} صورة</value>
+  </data>
   <data name="stock_dialog_information" xml:space="preserve">
-        <value>معلومات</value>
-    </data>
+    <value>معلومات</value>
+  </data>
   <data name="stock_dialog_min_stock_negative" xml:space="preserve">
-        <value>الحد الأدنى للمخزون لا يمكن أن يكون سالبًا.</value>
-    </data>
+    <value>الحد الأدنى للمخزون لا يمكن أن يكون سالبًا.</value>
+  </data>
   <data name="stock_dialog_navigation" xml:space="preserve">
-        <value>التنقل</value>
-    </data>
+    <value>التنقل</value>
+  </data>
   <data name="stock_dialog_new_unit" xml:space="preserve">
-        <value>وحدة قياس جديدة</value>
-    </data>
+    <value>وحدة قياس جديدة</value>
+  </data>
   <data name="stock_dialog_no_image" xml:space="preserve">
-        <value>لا توجد صورة</value>
-    </data>
+    <value>لا توجد صورة</value>
+  </data>
   <data name="stock_dialog_no_images_found" xml:space="preserve">
-        <value>لم يتم العثور على صور</value>
-    </data>
+    <value>لم يتم العثور على صور</value>
+  </data>
   <data name="stock_dialog_pricing" xml:space="preserve">
-        <value>التسعير</value>
-    </data>
+    <value>التسعير</value>
+  </data>
   <data name="stock_dialog_products_selected" xml:space="preserve">
-        <value>تم تحديد {0} منتج(منتجات)</value>
-    </data>
+    <value>تم تحديد {0} منتج(منتجات)</value>
+  </data>
   <data name="stock_dialog_purchase_price_negative" xml:space="preserve">
-        <value>سعر الشراء لا يمكن أن يكون سالبًا.</value>
-    </data>
+    <value>سعر الشراء لا يمكن أن يكون سالبًا.</value>
+  </data>
   <data name="stock_dialog_qty_negative" xml:space="preserve">
-        <value>الكمية لا يمكن أن تكون سالبة.</value>
-    </data>
+    <value>الكمية لا يمكن أن تكون سالبة.</value>
+  </data>
   <data name="stock_dialog_tva_negative" xml:space="preserve">
-        <value>نسبة الضريبة لا يمكن أن تكون سالبة.</value>
-    </data>
+    <value>نسبة الضريبة لا يمكن أن تكون سالبة.</value>
+  </data>
   <data name="stock_dialog_ref_exists" xml:space="preserve">
-        <value>المرجع موجود بالفعل. الرجاء اختيار آخر.</value>
-    </data>
+    <value>المرجع موجود بالفعل. الرجاء اختيار آخر.</value>
+  </data>
   <data name="stock_dialog_ref_required" xml:space="preserve">
-        <value>المرجع مطلوب.</value>
-    </data>
+    <value>المرجع مطلوب.</value>
+  </data>
   <data name="stock_dialog_ref_auto_barcode" xml:space="preserve">
-        <value>عمود المرجع مخفي، لذلك سيتم ملؤه تلقائياً من الباركود.</value>
-    </data>
+    <value>عمود المرجع مخفي، لذلك سيتم ملؤه تلقائياً من الباركود.</value>
+  </data>
   <data name="stock_dialog_ref_or_barcode_required" xml:space="preserve">
-        <value>المرجع (أو باركود يُستخدم كمرجع) مطلوب.</value>
-    </data>
+    <value>المرجع (أو باركود يُستخدم كمرجع) مطلوب.</value>
+  </data>
   <data name="stock_dialog_required_field" xml:space="preserve">
-        <value>حقل مطلوب</value>
-    </data>
+    <value>حقل مطلوب</value>
+  </data>
   <data name="stock_dialog_retail_price_negative" xml:space="preserve">
-        <value>سعر التجزئة لا يمكن أن يكون سالبًا.</value>
-    </data>
+    <value>سعر التجزئة لا يمكن أن يكون سالبًا.</value>
+  </data>
   <data name="stock_dialog_sale_price_negative" xml:space="preserve">
-        <value>سعر البيع لا يمكن أن يكون سالبًا.</value>
-    </data>
+    <value>سعر البيع لا يمكن أن يكون سالبًا.</value>
+  </data>
   <data name="stock_dialog_save" xml:space="preserve">
-        <value>حفظ</value>
-    </data>
+    <value>حفظ</value>
+  </data>
   <data name="stock_dialog_search_error" xml:space="preserve">
-        <value>خطأ أثناء البحث: {0}</value>
-    </data>
+    <value>خطأ أثناء البحث: {0}</value>
+  </data>
   <data name="stock_dialog_search_results" xml:space="preserve">
-        <value>البحث: {0}</value>
-    </data>
+    <value>البحث: {0}</value>
+  </data>
   <data name="stock_dialog_searching" xml:space="preserve">
-        <value>جاري البحث عن الصور...</value>
-    </data>
+    <value>جاري البحث عن الصور...</value>
+  </data>
   <data name="stock_dialog_select_image" xml:space="preserve">
-        <value>اختر صورة</value>
-    </data>
+    <value>اختر صورة</value>
+  </data>
   <data name="stock_dialog_stock_unit" xml:space="preserve">
-        <value>المخزون والوحدة</value>
-    </data>
+    <value>المخزون والوحدة</value>
+  </data>
   <data name="stock_dialog_title_product" xml:space="preserve">
-        <value>إدارة المنتج</value>
-    </data>
+    <value>إدارة المنتج</value>
+  </data>
   <data name="stock_dialog_update" xml:space="preserve">
-        <value>تحديث</value>
-    </data>
+    <value>تحديث</value>
+  </data>
   <data name="stock_dialog_validation" xml:space="preserve">
-        <value>تحقق</value>
-    </data>
+    <value>تحقق</value>
+  </data>
   <data name="stock_dialog_validation_title" xml:space="preserve">
-        <value>التحقق</value>
-    </data>
+    <value>التحقق</value>
+  </data>
   <data name="stock_dialog_wholesale_price_negative" xml:space="preserve">
-        <value>سعر الجملة لا يمكن أن يكون سالبًا.</value>
-    </data>
+    <value>سعر الجملة لا يمكن أن يكون سالبًا.</value>
+  </data>
   <data name="stock_edit_product" xml:space="preserve">
     <value>تعديل المنتج</value>
+  </data>
+  <data name="stock_edit" xml:space="preserve">
+    <value>تعديل</value>
   </data>
   <data name="stock_empty_desc" xml:space="preserve">
     <value>حاول تعديل بحثك أو فلتر الماركة</value>
@@ -3187,8 +3285,8 @@
     <value>جرد المخزون</value>
   </data>
   <data name="stock_label_cb" xml:space="preserve">
-        <value>CB:</value>
-    </data>
+    <value>CB:</value>
+  </data>
   <data name="stock_low_stock_alerts" xml:space="preserve">
     <value>{0} إنذارات</value>
   </data>
@@ -3346,7 +3444,7 @@
     <value>[Del: حذف]</value>
   </data>
   <data name="stock_shortcut_edit" xml:space="preserve">
-    <value>[F3: تعديل]</value>
+    <value>[F2: تعديل]</value>
   </data>
   <data name="stock_shortcut_export" xml:space="preserve">
     <value>[Ctrl+E: تصدير]</value>
@@ -3354,8 +3452,11 @@
   <data name="stock_shortcut_filter" xml:space="preserve">
     <value>[F6: فلتر]</value>
   </data>
+  <data name="stock_shortcut_history" xml:space="preserve">
+    <value>[F7: التاريخ]</value>
+  </data>
   <data name="stock_shortcut_new" xml:space="preserve">
-    <value>[F2: جديد]</value>
+    <value>[F3: جديد]</value>
   </data>
   <data name="stock_shortcut_print" xml:space="preserve">
     <value>[Ctrl+P: طباعة]</value>
@@ -3708,7 +3809,7 @@
   <data name="supplier_shortcut_f5" xml:space="preserve">
     <value>[F5: تحديث]</value>
   </data>
-<data name="supplier_shortcut_f6" xml:space="preserve">
+  <data name="supplier_shortcut_f6" xml:space="preserve">
     <value>[F6: دفع]</value>
   </data>
   <data name="supplier_shortcut_f8" xml:space="preserve">
@@ -3754,29 +3855,29 @@
     <value>غ</value>
   </data>
   <data name="wholesale_associated_client" xml:space="preserve">
-        <value>العميل المرتبط</value>
-    </data>
+    <value>العميل المرتبط</value>
+  </data>
   <data name="wholesale_breadcrumb" xml:space="preserve">
-        <value>الرئيسية › المبيعات › الجملة</value>
-    </data>
+    <value>الرئيسية › المبيعات › الجملة</value>
+  </data>
   <data name="wholesale_cancel" xml:space="preserve">
-        <value>إلغاء (F2)</value>
-    </data>
+    <value>إلغاء (F2)</value>
+  </data>
   <data name="wholesale_cancel_tooltip" xml:space="preserve">
-        <value>إلغاء البيع (F2)</value>
-    </data>
+    <value>إلغاء البيع (F2)</value>
+  </data>
   <data name="wholesale_cart_count" xml:space="preserve">
-        <value>{0} منتج(ات)</value>
-    </data>
+    <value>{0} منتج(ات)</value>
+  </data>
   <data name="wholesale_cart_empty" xml:space="preserve">
-        <value>السلة فارغة!</value>
-    </data>
+    <value>السلة فارغة!</value>
+  </data>
   <data name="wholesale_cart_title" xml:space="preserve">
-        <value>سلة البيع</value>
-    </data>
+    <value>سلة البيع</value>
+  </data>
   <data name="wholesale_clear_search" xml:space="preserve">
-        <value>مسح البحث</value>
-    </data>
+    <value>مسح البحث</value>
+  </data>
   <data name="wholesale_col_address" xml:space="preserve">
     <value>العنوان</value>
   </data>
@@ -3784,152 +3885,152 @@
     <value>الهاتف</value>
   </data>
   <data name="wholesale_confirm_cancel" xml:space="preserve">
-        <value>هل أنت متأكد من إلغاء هذه البيعة؟</value>
-    </data>
+    <value>هل أنت متأكد من إلغاء هذه البيعة؟</value>
+  </data>
   <data name="wholesale_date_time" xml:space="preserve">
-        <value>التاريخ والوقت</value>
-    </data>
+    <value>التاريخ والوقت</value>
+  </data>
   <data name="wholesale_delete" xml:space="preserve">
-        <value>حذف</value>
-    </data>
+    <value>حذف</value>
+  </data>
   <data name="wholesale_dialog_add" xml:space="preserve">
-        <value>إضافة</value>
-    </data>
+    <value>إضافة</value>
+  </data>
   <data name="wholesale_dialog_cancel" xml:space="preserve">
-        <value>إلغاء</value>
-    </data>
+    <value>إلغاء</value>
+  </data>
   <data name="wholesale_dialog_client" xml:space="preserve">
-        <value>العميل:</value>
-    </data>
+    <value>العميل:</value>
+  </data>
   <data name="wholesale_dialog_confirm_delete" xml:space="preserve">
-        <value>حذف {0} من القائمة؟</value>
-    </data>
+    <value>حذف {0} من القائمة؟</value>
+  </data>
   <data name="wholesale_dialog_insufficient_stock" xml:space="preserve">
-        <value>المخزون غير كاف. المتوفر: {0}</value>
-    </data>
+    <value>المخزون غير كاف. المتوفر: {0}</value>
+  </data>
   <data name="wholesale_dialog_invalid_qty" xml:space="preserve">
-        <value>الرجاء إدخال كمية صالحة</value>
-    </data>
+    <value>الرجاء إدخال كمية صالحة</value>
+  </data>
   <data name="wholesale_dialog_invoice_no" xml:space="preserve">
-        <value>رقم الفاتورة:</value>
-    </data>
+    <value>رقم الفاتورة:</value>
+  </data>
   <data name="wholesale_dialog_no_products" xml:space="preserve">
-        <value>لا يوجد منتجات للحفظ</value>
-    </data>
+    <value>لا يوجد منتجات للحفظ</value>
+  </data>
   <data name="wholesale_dialog_qty" xml:space="preserve">
-        <value>الكمية</value>
-    </data>
+    <value>الكمية</value>
+  </data>
   <data name="wholesale_dialog_qty_available" xml:space="preserve">
-        <value>الكمية المتوفرة</value>
-    </data>
+    <value>الكمية المتوفرة</value>
+  </data>
   <data name="wholesale_dialog_selected_product" xml:space="preserve">
-        <value>المنتج المحدد</value>
-    </data>
+    <value>المنتج المحدد</value>
+  </data>
   <data name="wholesale_dialog_shortcut_close" xml:space="preserve">
-        <value>إغلاق</value>
-    </data>
+    <value>إغلاق</value>
+  </data>
   <data name="wholesale_dialog_shortcut_esc" xml:space="preserve">
-        <value>Esc</value>
-    </data>
+    <value>Esc</value>
+  </data>
   <data name="wholesale_dialog_shortcut_nav" xml:space="preserve">
-        <value>تنقل</value>
-    </data>
+    <value>تنقل</value>
+  </data>
   <data name="wholesale_dialog_sold_success" xml:space="preserve">
-        <value>تم بيع {0} منتج(ات) بنجاح</value>
-    </data>
+    <value>تم بيع {0} منتج(ات) بنجاح</value>
+  </data>
   <data name="wholesale_dialog_success_title" xml:space="preserve">
-        <value>نجاح</value>
-    </data>
+    <value>نجاح</value>
+  </data>
   <data name="wholesale_dialog_title" xml:space="preserve">
-        <value>بيع جملة جديد</value>
-    </data>
+    <value>بيع جملة جديد</value>
+  </data>
   <data name="wholesale_dialog_validate" xml:space="preserve">
-        <value>تأكيد</value>
-    </data>
+    <value>تأكيد</value>
+  </data>
   <data name="wholesale_dialog_wholesale_price" xml:space="preserve">
-        <value>سعر الجملة</value>
-    </data>
+    <value>سعر الجملة</value>
+  </data>
   <data name="wholesale_filter_brand" xml:space="preserve">
-        <value>تصفية حسب الماركة (F6)</value>
-    </data>
+    <value>تصفية حسب الماركة (F6)</value>
+  </data>
   <data name="wholesale_filter_category" xml:space="preserve">
-        <value>تصفية حسب الفئة (F8)</value>
-    </data>
+    <value>تصفية حسب الفئة (F8)</value>
+  </data>
   <data name="wholesale_heading" xml:space="preserve">
-        <value>البيع بالجملة</value>
-    </data>
+    <value>البيع بالجملة</value>
+  </data>
   <data name="wholesale_invoice_no" xml:space="preserve">
-        <value>رقم الفاتورة</value>
-    </data>
+    <value>رقم الفاتورة</value>
+  </data>
   <data name="wholesale_item_count" xml:space="preserve">
-        <value>{0} منتجات</value>
-    </data>
+    <value>{0} منتجات</value>
+  </data>
   <data name="wholesale_load_error" xml:space="preserve">
-        <value>خطأ في التحميل: {0}</value>
-    </data>
+    <value>خطأ في التحميل: {0}</value>
+  </data>
   <data name="wholesale_piece_count" xml:space="preserve">
-        <value>{0} قطع</value>
-    </data>
+    <value>{0} قطع</value>
+  </data>
   <data name="wholesale_printer" xml:space="preserve">
-        <value>الطابعة</value>
-    </data>
+    <value>الطابعة</value>
+  </data>
   <data name="wholesale_save_error" xml:space="preserve">
-        <value>خطأ في الحفظ: {0}</value>
-    </data>
+    <value>خطأ في الحفظ: {0}</value>
+  </data>
   <data name="wholesale_scanner_disabled" xml:space="preserve">
-        <value>وضع الماسح ضوفي (بحث عادي)</value>
-    </data>
+    <value>وضع الماسح ضوفي (بحث عادي)</value>
+  </data>
   <data name="wholesale_search_placeholder" xml:space="preserve">
-        <value>أدخل المرجع أو الاسم...</value>
-    </data>
+    <value>أدخل المرجع أو الاسم...</value>
+  </data>
   <data name="wholesale_refresh" xml:space="preserve">
-        <value>تحديث</value>
-    </data>
+    <value>تحديث</value>
+  </data>
   <data name="wholesale_shortcut_ctrl_f" xml:space="preserve">
-        <value>[Ctrl+F: بحث]</value>
-    </data>
+    <value>[Ctrl+F: بحث]</value>
+  </data>
   <data name="wholesale_shortcut_ctrl_p" xml:space="preserve">
-        <value>[Ctrl+P: طابعة]</value>
-    </data>
+    <value>[Ctrl+P: طابعة]</value>
+  </data>
   <data name="wholesale_shortcut_ctrl_t" xml:space="preserve">
-        <value>[Ctrl+T: تذكرة]</value>
-    </data>
+    <value>[Ctrl+T: تذكرة]</value>
+  </data>
   <data name="wholesale_shortcut_f2" xml:space="preserve">
-        <value>[F2: إلغاء]</value>
-    </data>
+    <value>[F2: إلغاء]</value>
+  </data>
   <data name="wholesale_shortcut_f3" xml:space="preserve">
-        <value>[F3: طباعة]</value>
-    </data>
+    <value>[F3: طباعة]</value>
+  </data>
   <data name="wholesale_shortcut_f4" xml:space="preserve">
-        <value>[F4: مسح]</value>
-    </data>
+    <value>[F4: مسح]</value>
+  </data>
   <data name="wholesale_shortcut_f5" xml:space="preserve">
-        <value>[F5: تأكيد]</value>
-    </data>
-<data name="wholesale_shortcut_f6" xml:space="preserve">
-        <value>[F6: تصفية]</value>
-    </data>
+    <value>[F5: تأكيد]</value>
+  </data>
+  <data name="wholesale_shortcut_f6" xml:space="preserve">
+    <value>[F6: تصفية]</value>
+  </data>
   <data name="wholesale_shortcut_f7" xml:space="preserve">
-        <value>[F7: العميل]</value>
-    </data>
+    <value>[F7: العميل]</value>
+  </data>
   <data name="wholesale_shortcut_f8" xml:space="preserve">
-        <value>[F8: الفئة]</value>
-    </data>
+    <value>[F8: الفئة]</value>
+  </data>
   <data name="wholesale_shortcut_f9" xml:space="preserve">
-        <value>[F9: تحديث]</value>
-    </data>
+    <value>[F9: تحديث]</value>
+  </data>
   <data name="wholesale_customer_picker_title" xml:space="preserve">
-        <value>اختيار العميل</value>
-    </data>
+    <value>اختيار العميل</value>
+  </data>
   <data name="wholesale_customer_picker_search_hint" xml:space="preserve">
-        <value>ابحث عن العميل...</value>
-    </data>
+    <value>ابحث عن العميل...</value>
+  </data>
   <data name="wholesale_customer_picker_empty" xml:space="preserve">
-        <value>لا يوجد عملاء مطابقون</value>
-    </data>
+    <value>لا يوجد عملاء مطابقون</value>
+  </data>
   <data name="wholesale_customer_picker_select" xml:space="preserve">
-        <value>اختيار</value>
-    </data>
+    <value>اختيار</value>
+  </data>
   <data name="wholesale_customer_picker_add" xml:space="preserve">
     <value>إضافة عميل</value>
   </data>
@@ -3937,110 +4038,119 @@
     <value>إضافة مورد</value>
   </data>
   <data name="wholesale_status_ready" xml:space="preserve">
-        <value>جاهز</value>
-    </data>
+    <value>جاهز</value>
+  </data>
   <data name="wholesale_stock_max" xml:space="preserve">
-        <value>تم الوصول إلى الحد الأقصى للمخزون!</value>
-    </data>
+    <value>تم الوصول إلى الحد الأقصى للمخزون!</value>
+  </data>
   <data name="wholesale_ticket" xml:space="preserve">
-        <value>تذكرة</value>
-    </data>
+    <value>تذكرة</value>
+  </data>
   <data name="wholesale_title" xml:space="preserve">
-        <value>البيع بالجملة</value>
-    </data>
+    <value>البيع بالجملة</value>
+  </data>
   <data name="wholesale_title_print" xml:space="preserve">
-        <value>طباعة</value>
-    </data>
+    <value>طباعة</value>
+  </data>
   <data name="wholesale_title_stock" xml:space="preserve">
-        <value>المخزون</value>
-    </data>
+    <value>المخزون</value>
+  </data>
   <data name="wholesale_total" xml:space="preserve">
-        <value>المجموع:</value>
-    </data>
+    <value>المجموع:</value>
+  </data>
   <data name="wholesale_validate" xml:space="preserve">
-        <value>تأكيد (F5)</value>
-    </data>
+    <value>تأكيد (F5)</value>
+  </data>
   <data name="wholesale_validate_tooltip" xml:space="preserve">
-        <value>تأكيد البيع (F5)</value>
-    </data>
+    <value>تأكيد البيع (F5)</value>
+  </data>
   <data name="yes" xml:space="preserve">
     <value>نعم</value>
   </data>
   <data name="report_apply" xml:space="preserve">
-        <value>تطبيق</value>
-    </data>
+    <value>تطبيق</value>
+  </data>
   <data name="report_col_amount" xml:space="preserve">
-        <value>المبلغ</value>
-    </data>
+    <value>المبلغ</value>
+  </data>
   <data name="report_col_client_supplier" xml:space="preserve">
-        <value>العميل / المورد</value>
-    </data>
+    <value>العميل / المورد</value>
+  </data>
   <data name="report_col_date" xml:space="preserve">
-        <value>التاريخ</value>
-    </data>
+    <value>التاريخ</value>
+  </data>
   <data name="report_col_invoice" xml:space="preserve">
-        <value>الفاتورة</value>
-    </data>
+    <value>البيع</value>
+  </data>
   <data name="report_col_type" xml:space="preserve">
-        <value>النوع</value>
-    </data>
+    <value>النوع</value>
+  </data>
   <data name="report_empty" xml:space="preserve">
-        <value>لا توجد معاملات</value>
-    </data>
+    <value>لا توجد معاملات</value>
+  </data>
   <data name="report_error_format" xml:space="preserve">
-        <value>خطأ: {0}</value>
-    </data>
+    <value>خطأ: {0}</value>
+  </data>
   <data name="report_filter_all" xml:space="preserve">
-        <value>الكل</value>
-    </data>
+    <value>الكل</value>
+  </data>
   <data name="report_filter_from" xml:space="preserve">
-        <value>من:</value>
-    </data>
+    <value>من:</value>
+  </data>
   <data name="sales_report_client_none" xml:space="preserve">
-        <value>بدون عميل</value>
-    </data>
+    <value>بدون عميل</value>
+  </data>
   <data name="report_filter_retail" xml:space="preserve">
-        <value>سندات</value>
-    </data>
+    <value>سندات</value>
+  </data>
   <data name="report_filter_to" xml:space="preserve">
-        <value>إلى:</value>
-    </data>
+    <value>إلى:</value>
+  </data>
   <data name="report_date_from_after_to" xml:space="preserve">
-        <value>تاريخ البداية لا يمكن أن يكون بعد تاريخ النهاية.</value>
-    </data>
+    <value>تاريخ البداية لا يمكن أن يكون بعد تاريخ النهاية.</value>
+  </data>
   <data name="report_filter_type" xml:space="preserve">
-        <value>النوع:</value>
-    </data>
+    <value>النوع:</value>
+  </data>
   <data name="report_filter_wholesale" xml:space="preserve">
-        <value>فواتير</value>
-    </data>
+    <value>فواتير</value>
+  </data>
   <data name="report_header" xml:space="preserve">
-        <value>التقارير</value>
-    </data>
+    <value>التقارير</value>
+  </data>
   <data name="report_purchase" xml:space="preserve">
-        <value>شراء</value>
-    </data>
+    <value>شراء</value>
+  </data>
+  <data name="report_purchase_evolution" xml:space="preserve">
+    <value>تطور المشتريات</value>
+  </data>
+  <data name="report_sale_no_customer" xml:space="preserve">
+    <value>بدون عميل</value>
+  </data>
   <data name="report_ready" xml:space="preserve">
-        <value>جاهز</value>
-    </data>
+    <value>جاهز</value>
+  </data>
   <data name="report_refresh" xml:space="preserve">
-        <value>تحديث</value>
-    </data>
+    <value>تحديث</value>
+  </data>
   <data name="report_sales_evolution" xml:space="preserve">
-        <value>تطور المبيعات</value>
-    </data>
+    <value>تطور المبيعات</value>
+  </data>
   <data name="report_status" xml:space="preserve">
-        <value>التقارير والتحليلات</value>
-    </data>
+    <value>التقارير والتحليلات</value>
+  </data>
   <data name="report_title" xml:space="preserve">
-        <value>التقارير</value>
-    </data>
+    <value>التقارير</value>
+  </data>
   <data name="report_top_products" xml:space="preserve">
-        <value>أفضل 10 منتجات</value>
-    </data>
+    <value>أفضل 10 منتجات</value>
+  </data>
+  <data name="report_top_purchases" xml:space="preserve">
+    <value>أفضل 10 مشتريات</value>
+  </data>
   <data name="report_transactions" xml:space="preserve">
-        <value>المعاملات</value>
-    </data>
+    <value>المعاملات</value>
+  </data>
   <data name="report_kpi_profit" xml:space="preserve">
     <value>الربح</value>
   </data>
@@ -4093,7 +4203,7 @@
     <value>سند</value>
   </data>
   <data name="report_type_wholesale" xml:space="preserve">
-    <value>فاتورة</value>
+    <value>بيع</value>
   </data>
   <data name="restore_format" xml:space="preserve">
     <value>{0}  —  {1}  (الرقم الضريبي: {2})</value>
@@ -4118,6 +4228,12 @@
 
 سيتم حذف جميع العمليات المتعلقة بهذه الفاتورة نهائيًا.
 هذا الإجراء لا رجعة فيه.</value>
+  </data>
+  <data name="sales_report_delete_details" xml:space="preserve">
+    <value>سيتم حذف جميع المبيعات واسترجاع الكميات إلى المخزن</value>
+  </data>
+  <data name="sales_report_actions" xml:space="preserve">
+    <value>الإجراءات:</value>
   </data>
   <data name="sales_report_detail_dialog_title" xml:space="preserve">
     <value>تفاصيل فاتورة المبيعات (الجملة)</value>
@@ -5441,7 +5557,7 @@
   <data name="contact_phone" xml:space="preserve">
     <value>0556 09 42 64</value>
   </data>
-<data name="contact_handle" xml:space="preserve">
+  <data name="contact_handle" xml:space="preserve">
     <value>@Ima_Di54</value>
   </data>
   <data name="contact_rustdesk" xml:space="preserve">
@@ -5768,6 +5884,15 @@
   <data name="sale_brand_filter" xml:space="preserve">
     <value>العلامة التجارية: {0}</value>
   </data>
+  <data name="product_history" xml:space="preserve">
+    <value>سجل المنتج</value>
+  </data>
+  <data name="product_history_empty" xml:space="preserve">
+    <value>لا يوجد سجل مشتريات لهذا المنتج</value>
+  </data>
+  <data name="product_history_error" xml:space="preserve">
+    <value>خطأ في تحميل سجل المنتج: {0}</value>
+  </data>
   <data name="sale_category_filter" xml:space="preserve">
     <value>الفئة: {0}</value>
   </data>
@@ -5861,48 +5986,15 @@
   <data name="settings_price4_margin" xml:space="preserve">
     <value>هامش السعر 4 (%)</value>
   </data>
-  <data name="settings_show_price3_field" xml:space="preserve">
-    <value>إظهار السعر 3 في نافذة المنتج</value>
-  </data>
   <data name="settings_show_price_fields" xml:space="preserve">
     <value>إظهار/إخفاء حقول الأسعار في نافذة المنتج</value>
+  </data>
+  <data name="settings_show_price3_field" xml:space="preserve">
+    <value>إظهار السعر 3 في نافذة المنتج</value>
   </data>
   <data name="settings_show_price4_field" xml:space="preserve">
     <value>إظهار السعر 4 في نافذة المنتج</value>
   </data>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
   <data name="register_window_title" xml:space="preserve">
     <value>إنشاء حساب على الموقع</value>
   </data>

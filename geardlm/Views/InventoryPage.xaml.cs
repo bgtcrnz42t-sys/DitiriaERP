@@ -48,8 +48,6 @@ namespace Nexus.Views
 
         private async void InventoryPage_Loaded(object sender, RoutedEventArgs e)
         {
-            txtShortcutsMarquee.Text = Models.DeveloperInfo.DevMarquee;
-
             ApplyColumnVisibility();
             _currentStockState = 0;
             await LoadStockAsync(replace: true, refreshBrands: true);
@@ -1092,8 +1090,14 @@ namespace Nexus.Views
 
         private void BtnProductHistory_Click(object sender, RoutedEventArgs e)
         {
-            StockRow? selected = dgvStock?.SelectedItem as StockRow;
-            var window = new ProductHistoryWindow(selected?.Designation ?? selected?.Reference ?? "", selected?.Designation ?? "");
+            if (dgvStock?.SelectedItem is not StockRow selected)
+            {
+                MessageBox.Show(Strings.stock_select_products, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var window = new ProductHistoryWindow(selected.IdArticle,
+                selected.Designation ?? selected.Reference ?? "");
             window.Owner = Window.GetWindow(this);
             window.ShowDialog();
         }
@@ -1229,41 +1233,44 @@ namespace Nexus.Views
 
                 var saveDialog = new Microsoft.Win32.SaveFileDialog
                 {
-                    Filter = "PDF Files (*.pdf)|*.pdf",
-                    DefaultExt = ".pdf",
-                    FileName = $"Inventaire_Stock_{DateTime.Now:yyyyMMdd_HHmmss}.pdf"
+                    Filter = "Excel Files (*.xlsx)|*.xlsx",
+                    DefaultExt = ".xlsx",
+                    FileName = $"Inventaire_Stock_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx"
                 };
 
                 if (saveDialog.ShowDialog() == true)
                 {
-                    var shop = await GetShopSettings();
-                    string searchText = txtSearch?.Text?.Trim() ?? "";
-                    string brandName = cmbMarqueFilter?.SelectedItem as string ?? "";
-                    int stateIdx = cbStockState?.SelectedIndex ?? _currentStockState;
-
-                    await Task.Run(() =>
+                    var headers = new List<string>
                     {
-                        var parts = new List<string>();
-                        if (!string.IsNullOrEmpty(searchText))
-                            parts.Add(string.Format(Strings.stock_search_label, searchText));
-                        if (!string.IsNullOrEmpty(brandName) && brandName != Strings.stock_all_brands)
-                            parts.Add(string.Format(Strings.stock_brand_label, brandName));
-                        if (stateIdx >= 1 && stateIdx <= 3)
-                            parts.Add(stateIdx switch
-                            {
-                                1 => Strings.stock_reports_status_out_of_stock,
-                                2 => Strings.stock_reports_status_alert,
-                                3 => Strings.stock_reports_status_available,
-                                _ => ""
-                            });
-                        var desc = parts.Count > 0 ? string.Join(" | ", parts) : Strings.stock_all_products;
-                        var report = new Reports.InventoryReport(shop,
-                            () => Strings.stock_inventory_title,
-                            () => desc,
-                            items);
-                        report.GeneratePdf(saveDialog.FileName);
-                    });
+                        Strings.stock_col_reference,
+                        Strings.excel_col_code,
+                        Strings.stock_col_designation,
+                        Strings.stock_col_brand,
+                        Strings.stock_col_category,
+                        Strings.stock_col_unit,
+                        Strings.report_col_qty,
+                        Strings.stock_col_min_stock,
+                        Strings.stock_col_purchase_price,
+                        Strings.stock_col_wholesale_price,
+                        Strings.stock_col_retail_price
+                    };
 
+                    var rows = items.Select(it => (IReadOnlyList<object>)new object[]
+                    {
+                        it.Reference,
+                        it.CodeBarres,
+                        it.Designation,
+                        it.Rayon,
+                        it.Category,
+                        it.Unit,
+                        it.Quant,
+                        it.StockMin,
+                        it.PrixAchat,
+                        it.PrixGros,
+                        it.PrixVente
+                    }).ToList();
+
+                    ExcelExportService.Export(saveDialog.FileName, headers, rows);
                     MessageBox.Show(Strings.stock_export_success, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             }
@@ -1371,15 +1378,15 @@ namespace Nexus.Views
             switch (e.Key)
             {
                 case Key.F2:
-                    e.Handled = true;
-                    BtnAddProduct_Click(sender, e);
-                    break;
-                case Key.F3:
-                    if (dgvStock.SelectedItem is StockRow selectedRow)
+                    if (dgvStock.SelectedItem is StockRow editRow)
                     {
                         e.Handled = true;
-                        OpenEditProduct(selectedRow);
+                        OpenEditProduct(editRow);
                     }
+                    break;
+                case Key.F3:
+                    e.Handled = true;
+                    BtnAddProduct_Click(sender, e);
                     break;
                 case Key.F4:
                     e.Handled = true;
@@ -1388,6 +1395,10 @@ namespace Nexus.Views
                 case Key.F5:
                     e.Handled = true;
                     BtnRefresh_Click(sender, e);
+                    break;
+                case Key.F7:
+                    e.Handled = true;
+                    BtnProductHistory_Click(sender, e);
                     break;
                 case Key.F:
                     if (Keyboard.Modifiers == ModifierKeys.Control)

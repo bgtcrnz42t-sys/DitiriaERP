@@ -145,9 +145,6 @@
                                 <MenuItem x:Name="mnuReportSales" Header="{x:Static res:Strings.nav_reports_wholesale}" Click="NavSalesReports_Click">
                                     <MenuItem.Icon><fa:PackIconFontAwesome Kind="CartShoppingSolid" Width="12"/></MenuItem.Icon>
                                 </MenuItem>
-                                <MenuItem x:Name="mnuReportRetail" Header="{x:Static res:Strings.nav_reports_retail}" Click="NavRetailReports_Click">
-                                    <MenuItem.Icon><fa:PackIconFontAwesome Kind="StoreSolid" Width="12"/></MenuItem.Icon>
-                                </MenuItem>
                                 <MenuItem x:Name="mnuReportPurchases" Header="{x:Static res:Strings.nav_reports_purchases}" Click="NavPurchaseReports_Click">
                                     <MenuItem.Icon><fa:PackIconFontAwesome Kind="FileInvoiceDollarSolid" Width="12"/></MenuItem.Icon>
                                 </MenuItem>

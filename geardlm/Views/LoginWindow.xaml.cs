@@ -1,18 +1,15 @@
-using System;
+using FirebirdSql.Data.FirebirdClient;
+using Nexus.Resources;
+using Nexus.Services;
 using System.Data;
 using System.IO;
-using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Nexus.Resources;
-using Nexus.Services;
-using FirebirdSql.Data.FirebirdClient;
 
 namespace Nexus.Views
 {
@@ -75,7 +72,7 @@ namespace Nexus.Views
                 bool ok = !string.IsNullOrEmpty(DatabaseService.ConnStr) && await DatabaseService.TestConnectionAsync();
                 if (ok)
                 {
-DatabaseService.EnsureUserSchema();
+                    DatabaseService.EnsureUserSchema();
                     DatabaseService.EnsureColumnVisibilityTable();
                     if (LicenseService.IsActivated || LicenseService.Status == LicenseStatus.Trial)
                     {
@@ -322,9 +319,9 @@ DatabaseService.EnsureUserSchema();
                 DatabaseService.TestConnectionWithError(connStr));
 
             btnTestDb.IsEnabled = true;
-                btnTestDb.Content = Strings.login_test_connection;
+            btnTestDb.Content = Strings.login_test_connection;
 
-                if (error == null)
+            if (error == null)
             {
                 DatabaseService.ConnStr = connStr;
                 SaveServerPrefs();
@@ -333,22 +330,22 @@ DatabaseService.EnsureUserSchema();
                 lblDbStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x22, 0xC5, 0x5E));
                 lblDbStatus.Visibility = Visibility.Visible;
                 await System.Threading.Tasks.Task.Delay(300);
-                    if (LicenseService.IsActivated)
-                    {
-                        GoToStep(2);
-                        pnlStepHeader.Visibility = Visibility.Collapsed;
-                    }
-                    else if (LicenseService.Status == LicenseStatus.Trial)
-                    {
-                        GoToStep(2);
-                        pnlStepHeader.Visibility = Visibility.Collapsed;
-                    }
-                    else
-                        GoToStep(1);
+                if (LicenseService.IsActivated)
+                {
+                    GoToStep(2);
+                    pnlStepHeader.Visibility = Visibility.Collapsed;
+                }
+                else if (LicenseService.Status == LicenseStatus.Trial)
+                {
+                    GoToStep(2);
+                    pnlStepHeader.Visibility = Visibility.Collapsed;
                 }
                 else
-                {
-                    lblDbStatus.Text = error.Length > 100 ? error.Substring(0, 100) + "..." : error;
+                    GoToStep(1);
+            }
+            else
+            {
+                lblDbStatus.Text = error.Length > 100 ? error.Substring(0, 100) + "..." : error;
                 lblDbStatus.Foreground = new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44));
                 lblDbStatus.Visibility = Visibility.Visible;
             }

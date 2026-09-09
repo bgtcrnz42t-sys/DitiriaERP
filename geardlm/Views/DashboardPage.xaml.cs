@@ -2,7 +2,6 @@
 using MahApps.Metro.IconPacks;
 using Nexus.Resources;
 using Nexus.Services;
-using Nexus.Views;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -71,11 +70,6 @@ namespace Nexus.Views
             FlowDirection = dir;
         }
 
-        private void BtnViewReports_Click(object sender, RoutedEventArgs e)
-        {
-            NavigationService?.Navigate(new ReportsPage());
-        }
-
         private void FilterChanged(object sender, RoutedEventArgs e)
         {
             if (DataContext is DashboardVm vm)
@@ -100,7 +94,6 @@ namespace Nexus.Views
             ApplyUIState(btnShortCustomers, UserSession.CanManageClients || UserSession.IsAdmin);
 
             ApplyUIState(btnQuickSale, UserSession.CanSell || UserSession.IsAdmin);
-            ApplyUIState(btnQuickStock, UserSession.CanAccessStock || UserSession.IsAdmin);
             ApplyUIState(btnQuickCustomer, UserSession.CanManageClients || UserSession.IsAdmin);
             ApplyUIState(btnQuickSupplier, UserSession.CanManageSuppliers || UserSession.IsAdmin);
             ApplyUIState(btnQuickPurchase, UserSession.CanBuy || UserSession.IsAdmin);
@@ -264,6 +257,10 @@ namespace Nexus.Views
         private static string ToStr(object? v) => v is null || v == DBNull.Value ? "" : v.ToString() ?? "";
         private static decimal ToDec(object? v) => v is null || v == DBNull.Value ? 0m : Convert.ToDecimal(v);
 
+        private void BtnViewReports_Click(object sender, System.Windows.RoutedEventArgs e)
+        {
+            NavigationService?.Navigate(new ReportsPage());
+        }
         private void BtnSalesReport_Click(object sender, System.Windows.RoutedEventArgs e)
         {
             if (!UserSession.CanSell && !UserSession.IsAdmin) return;

@@ -1,4 +1,4 @@
-﻿
+
 <root xmlns:msprop="urn:schemas-microsoft-com:xml-msprop" xmlns:ns1="urn:schemas-microsoft-com:xml-msdata" xmlns:xs="http://www.w3.org/2001/XMLSchema">
   <xs:schema id="root">
     <xs:element name="root" ns1:IsDataSet="true">
@@ -448,6 +448,9 @@
   <data name="dash_reports" xml:space="preserve">
     <value>Reports</value>
   </data>
+<data name="without_customer" xml:space="preserve">
+    <value>Without Customer</value>
+</data>
   <data name="dialog_cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
@@ -955,16 +958,16 @@ Scan items and enter physical quantities.</value>
     <value>Start Trial</value>
   </data>
   <data name="login_step_db" xml:space="preserve">
-    <value>Step 1/3 — Database</value>
+    <value>Step 1/3 ? Database</value>
   </data>
   <data name="login_step_desc" xml:space="preserve">
     <value>Sign in to your account</value>
   </data>
   <data name="login_step_license" xml:space="preserve">
-    <value>Step 2/3 — License</value>
+    <value>Step 2/3 ? License</value>
   </data>
   <data name="login_step_login" xml:space="preserve">
-    <value>Step 3/3 — Sign In</value>
+    <value>Step 3/3 ? Sign In</value>
   </data>
   <data name="login_step_title" xml:space="preserve">
     <value>Sign In</value>
@@ -1387,7 +1390,7 @@ Scan items and enter physical quantities.</value>
         <value>New</value>
     </data>
   <data name="purchase_details_pdf_subtitle" xml:space="preserve">
-        <value>Total: {0} line(s) — {1:dd/MM/yyyy HH:mm}</value>
+        <value>Total: {0} line(s) ? {1:dd/MM/yyyy HH:mm}</value>
     </data>
   <data name="purchase_details_print_error" xml:space="preserve">
         <value>Print error: {0}</value>
@@ -1822,7 +1825,7 @@ This action is irreversible.</value>
     <value>Sales</value>
   </data>
   <data name="retail_breadcrumb" xml:space="preserve">
-        <value>Home › Sales › Retail</value>
+        <value>Home ? Sales ? Retail</value>
     </data>
   <data name="retail_change" xml:space="preserve">
     <value>Change</value>
@@ -3674,7 +3677,7 @@ Press 'Install' to apply the update.</value>
     <value>Supplier Reports</value>
   </data>
   <data name="supplier_report_subtitle" xml:space="preserve">
-    <value>Total: {0} supplier(s) — {1}</value>
+    <value>Total: {0} supplier(s) ? {1}</value>
   </data>
   <data name="supplier_report_supplier_count" xml:space="preserve">
     <value>{0} Supplier(s)</value>
@@ -3782,7 +3785,7 @@ Press 'Install' to apply the update.</value>
         <value>ASSOCIATED CLIENT</value>
     </data>
   <data name="wholesale_breadcrumb" xml:space="preserve">
-        <value>Home › Sales › Wholesale</value>
+        <value>Home ? Sales ? Wholesale</value>
     </data>
   <data name="wholesale_cancel" xml:space="preserve">
         <value>Cancel (F2)</value>
@@ -4106,7 +4109,7 @@ Press 'Install' to apply the update.</value>
     <value>Net Profit</value>
   </data>
   <data name="report_kpi_sub_net_profit_format" xml:space="preserve">
-    <value>Gross: {0} − Tax: {1}</value>
+    <value>Gross: {0} ? Tax: {1}</value>
   </data>
   <data name="report_client_passenger" xml:space="preserve">
     <value>Walk-in Client</value>
@@ -4121,7 +4124,7 @@ Press 'Install' to apply the update.</value>
     <value>Invoice</value>
   </data>
   <data name="restore_format" xml:space="preserve">
-    <value>{0}  —  {1}  (NIF: {2})</value>
+    <value>{0}  ?  {1}  (NIF: {2})</value>
   </data>
   <data name="restore_select_error" xml:space="preserve">
     <value>Please select at least one item to restore.</value>
@@ -5283,28 +5286,28 @@ Save anyway?</value>
     <value>Server: {0}</value>
   </data>
   <data name="login_no_info" xml:space="preserve">
-    <value>—</value>
+    <value>?</value>
   </data>
   <data name="settings_checking_updates" xml:space="preserve">
     <value>Checking updates...</value>
   </data>
   <data name="settings_server_ready_msg" xml:space="preserve">
-    <value>✓ Server Ready (HTTPS)</value>
+    <value>? Server Ready (HTTPS)</value>
   </data>
   <data name="settings_server_not_ready_msg" xml:space="preserve">
-    <value>✗ Server Not Ready</value>
+    <value>? Server Not Ready</value>
   </data>
   <data name="settings_downloading_update" xml:space="preserve">
-    <value>⏬ Download</value>
+    <value>? Download</value>
   </data>
   <data name="settings_restart_planned_msg" xml:space="preserve">
-    <value>✓ Restart planned in 60 seconds.\n\nSave your work now!</value>
+    <value>? Restart planned in 60 seconds.\n\nSave your work now!</value>
   </data>
   <data name="settings_restart_planned_title" xml:space="preserve">
     <value>Restart Planned</value>
   </data>
   <data name="settings_firewall_rules_added" xml:space="preserve">
-    <value>✓ Firewall rules added for port 1433!</value>
+    <value>? Firewall rules added for port 1433!</value>
   </data>
   <data name="settings_firewall_title" xml:space="preserve">
     <value>Firewall</value>
@@ -5313,34 +5316,34 @@ Save anyway?</value>
     <value>Error: {0}\n\nPlease run as administrator.</value>
   </data>
   <data name="settings_enable_tcpip_prompt" xml:space="preserve">
-    <value>Enable TCP/IP for SQL Server?\n\n⚠️ Administrator rights required.</value>
+    <value>Enable TCP/IP for SQL Server?\n\n?? Administrator rights required.</value>
   </data>
   <data name="settings_enable_tcpip_title" xml:space="preserve">
     <value>Enable TCP/IP</value>
   </data>
   <data name="settings_tcpip_activated_msg" xml:space="preserve">
-    <value>✓ TCP/IP enabled!\n\nRestart SQL Server now?</value>
+    <value>? TCP/IP enabled!\n\nRestart SQL Server now?</value>
   </data>
   <data name="settings_tcpip_activated_title" xml:space="preserve">
     <value>TCP/IP Activated</value>
   </data>
   <data name="settings_tcpip_auto_failed_msg" xml:space="preserve">
-    <value>⚠ Auto-activation failed.\n\n Please enable manually via SQL Server Configuration Manager:\nSQL Server Network Configuration &gt; TCP/IP &gt; Enable</value>
+    <value>? Auto-activation failed.\n\n Please enable manually via SQL Server Configuration Manager:\nSQL Server Network Configuration &gt; TCP/IP &gt; Enable</value>
   </data>
   <data name="settings_tcpip_auto_failed_title" xml:space="preserve">
     <value>Failed</value>
   </data>
   <data name="settings_restart_sql_prompt" xml:space="preserve">
-    <value>Restart SQL Server service?\n\n⚠️ Active connections will be interrupted.</value>
+    <value>Restart SQL Server service?\n\n?? Active connections will be interrupted.</value>
   </data>
   <data name="settings_restart_sql_title" xml:space="preserve">
     <value>SQL Server Restart</value>
   </data>
   <data name="settings_sql_restarted" xml:space="preserve">
-    <value>✓ SQL Server restarted successfully!</value>
+    <value>? SQL Server restarted successfully!</value>
   </data>
   <data name="settings_admin_required_prompt" xml:space="preserve">
-    <value>⚠ Restart failed — insufficient rights.\n\nRestart application as administrator?</value>
+    <value>? Restart failed ? insufficient rights.\n\nRestart application as administrator?</value>
   </data>
   <data name="settings_admin_required_title" xml:space="preserve">
     <value>Rights Required</value>
@@ -5352,43 +5355,43 @@ Save anyway?</value>
     <value>Automatic Configuration</value>
   </data>
   <data name="settings_config_complete_msg" xml:space="preserve">
-    <value>✓ Configuration complete!\n\nThe system is ready.</value>
+    <value>? Configuration complete!\n\nThe system is ready.</value>
   </data>
   <data name="settings_config_partial_msg" xml:space="preserve">
-    <value>⚠ Partial configuration.\n\nTCP/IP: ... Firewall: ... SQL: ...\n\nPlease check manually what failed.</value>
+    <value>? Partial configuration.\n\nTCP/IP: ... Firewall: ... SQL: ...\n\nPlease check manually what failed.</value>
   </data>
   <data name="settings_config_partial_title" xml:space="preserve">
     <value>Partial</value>
   </data>
   <data name="settings_tcpip_enabled" xml:space="preserve">
-    <value>✓ Enabled</value>
+    <value>? Enabled</value>
   </data>
   <data name="settings_tcpip_disabled" xml:space="preserve">
-    <value>✗ Disabled</value>
+    <value>? Disabled</value>
   </data>
   <data name="settings_port_1433" xml:space="preserve">
-    <value>✓ Port 1433</value>
+    <value>? Port 1433</value>
   </data>
   <data name="settings_port_wrong" xml:space="preserve">
-    <value>✗ Wrong port</value>
+    <value>? Wrong port</value>
   </data>
   <data name="settings_firewall_ok_status" xml:space="preserve">
-    <value>✓ OK</value>
+    <value>? OK</value>
   </data>
   <data name="settings_firewall_blocked_status" xml:space="preserve">
-    <value>✗ Blocked</value>
+    <value>? Blocked</value>
   </data>
   <data name="settings_activate_tcpip_btn" xml:space="preserve">
-    <value>✅ ENABLE TCP/IP AUTO</value>
+    <value>? ENABLE TCP/IP AUTO</value>
   </data>
   <data name="settings_activating" xml:space="preserve">
-    <value>⏳ Activating...</value>
+    <value>? Activating...</value>
   </data>
   <data name="settings_enable_tcp_ip" xml:space="preserve">
     <value>Enable TCP/IP</value>
   </data>
   <data name="settings_mobile_history_not_impl" xml:space="preserve">
-    <value>Mobile connection history — not yet implemented.</value>
+    <value>Mobile connection history ? not yet implemented.</value>
   </data>
   <data name="settings_devices_title" xml:space="preserve">
     <value>Devices</value>
@@ -5792,8 +5795,14 @@ Message: {0}</value>
   <data name="report_verify_msg" xml:space="preserve">
     <value>Please verify all items against the physical stock upon delivery.</value>
   </data>
+  <data name="report_type" xml:space="preserve">
+    <value>Report Type</value>
+  </data>
   <data name="sale_brand_filter" xml:space="preserve">
     <value>Brand: {0}</value>
+  </data>
+  <data name="product_history" xml:space="preserve">
+    <value>Product History</value>
   </data>
   <data name="sale_category_filter" xml:space="preserve">
     <value>Category: {0}</value>
@@ -6070,8 +6079,10 @@ Message: {0}</value>
   </data>
   <data name="settings_print_tva_col_rate" xml:space="preserve">
     <value>Show column: TVA rate</value>
-  </data>
   <data name="settings_print_tva_total_ttc" xml:space="preserve">
     <value>Show total including tax (TTC)</value>
+  </data>
+  <data name="stock_history" xml:space="preserve">
+    <value>History</value>
   </data>
 </root>

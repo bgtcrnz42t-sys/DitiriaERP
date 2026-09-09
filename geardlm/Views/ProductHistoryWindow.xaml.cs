@@ -14,25 +14,18 @@ namespace Nexus.Views
     {
         private ObservableCollection<ProductHistoryItem> _history = new();
         private string _currentSearch = "";
-        private string _selectedProductDesignation = "";
+        private int _articleId = 0;
 
-        public ProductHistoryWindow() : this("")
+        public ProductHistoryWindow() : this(0, "")
         {
         }
 
-        public ProductHistoryWindow(string initialSearch = "")
+        public ProductHistoryWindow(int articleId, string initialSearch = "")
         {
             InitializeComponent();
+            _articleId = articleId;
             _currentSearch = initialSearch ?? "";
             Loaded += ProductHistoryWindow_Loaded;
-            btnClose.Click += btnClose_Click;
-            txtSearch.TextChanged += txtSearch_TextChanged;
-        }
-
-        public ProductHistoryWindow(string initialSearch, string selectedProductDesignation = "")
-            : this(initialSearch)
-        {
-            _selectedProductDesignation = selectedProductDesignation ?? "";
         }
 
         private void ProductHistoryWindow_Loaded(object sender, RoutedEventArgs e)
@@ -53,20 +46,14 @@ namespace Nexus.Views
         {
             try
             {
-                var data = DatabaseService.GetProductHistory();
+                var data = DatabaseService.GetProductHistory(_articleId);
 
                 if (data != null)
                 {
                     _history.Clear();
                     foreach (DataRow row in data.Rows)
                     {
-                        string design = row.Table.Columns.Contains("Design") ? row["Design"]?.ToString() ?? "" : "";
-                        string reference = row.Table.Columns.Contains("Reference") ? row["Reference"]?.ToString() ?? "" : "";
-                        if (!string.IsNullOrEmpty(reference) && !design.Contains(reference))
-                            design = $"[{reference}] {design>";
-
-                        if (!string.IsNullOrEmpty(_selectedProductDesignation) && design != _selectedProductDesignation)
-                            continue;
+                        string rawDesign = row.Table.Columns.Contains("Design") ? row["Design"]?.ToString() ?? "" : "";
 
                         string quant = "0";
                         if (row.Table.Columns.Contains("QuantInitiale") && row["QuantInitiale"] != DBNull.Value)
@@ -95,7 +82,7 @@ namespace Nexus.Views
 
                         _history.Add(new ProductHistoryItem
                         {
-                            Design = design,
+                            Design = rawDesign,
                             QuantInitiale = quant,
                             PrixAchat = prix,
                             DateAchat = date,
@@ -103,12 +90,23 @@ namespace Nexus.Views
                         });
                     }
                     ApplyFilter();
+                    UpdateEmptyState();
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error loading product history: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                UpdateEmptyState();
+                MessageBox.Show(string.Format(Strings.product_history_error, ex.Message), Strings.error_information,
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        private void UpdateEmptyState()
+        {
+            if (pnlEmptyHistory == null || dgvHistory == null) return;
+            bool empty = _history.Count == 0;
+            pnlEmptyHistory.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+            dgvHistory.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void txtSearch_TextChanged(object sender, TextChangedEventArgs e)
@@ -125,11 +123,13 @@ namespace Nexus.Views
             }
             else
             {
+                var search = _currentSearch.Trim();
                 var filtered = _history.Where(i =>
-                    (i.Design != null && i.Design.Contains(_currentSearch, StringComparison.OrdinalIgnoreCase)) ||
-                    (i.Fournisseur != null && i.Fournisseur.Contains(_currentSearch, StringComparison.OrdinalIgnoreCase)) ||
-                    (i.QuantInitiale != null && i.QuantInitiale.Contains(_currentSearch)) ||
-                    (i.PrixAchat != null && i.PrixAchat.Contains(_currentSearch)));
+                    (i.Design != null && i.Design.Contains(search, StringComparison.OrdinalIgnoreCase)) ||
+                    (i.Fournisseur != null && i.Fournisseur.Contains(search, StringComparison.OrdinalIgnoreCase)) ||
+                    (i.QuantInitiale != null && i.QuantInitiale.Contains(search)) ||
+                    (i.PrixAchat != null && i.PrixAchat.Contains(search)) ||
+                    (i.DateAchat != null && i.DateAchat.Contains(search)));
                 dgvHistory.ItemsSource = new ObservableCollection<ProductHistoryItem>(filtered);
             }
         }
@@ -145,7 +145,7 @@ namespace Nexus.Views
             txtSearch.Focus();
         }
 
-        private void Window_MouseDown(object sender, MouseButtonEventArgs e)
+        private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             if (e.LeftButton == MouseButtonState.Pressed)
             {

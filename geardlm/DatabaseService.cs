@@ -781,38 +781,28 @@ namespace Nexus
         }
 
         /// <summary>
-        /// Gets product purchase history from Achats table for display in the history window.
+        /// Gets product purchase history from the LOTS table for display in the history window.
         /// </summary>
-        public static DataTable GetProductHistory(string? filter = null)
+        public static DataTable GetProductHistory(int articleId)
         {
             try
             {
-                string where = "1=1";
-                var parameters = new List<FbParameter>();
-                if (!string.IsNullOrWhiteSpace(filter))
-                {
-                    where += " AND (LOWER(a.Designation) LIKE @search OR LOWER(a.Reference) LIKE @search OR LOWER(a.Code_barres) LIKE @search)";
-                    parameters.Add(new FbParameter("@search", $"%{filter.Trim().ToLowerInvariant()}%"));
-                }
-
                 string sql = $@"
                     SELECT FIRST 1000
-                        a.Designation AS Design,
-                        a.Reference,
-                        a.Quant AS QuantInitiale,
-                        a.Prix_Achat AS PrixAchat,
-                        a.Date_Achat AS DateAchat,
+                        l.DESIGNATION AS Design,
+                        l.QUANT_INITIALE AS QuantInitiale,
+                        l.PRIX_ACHAT AS PrixAchat,
+                        l.DATE_ACHAT AS DateAchat,
                         COALESCE(f.Nom, '') AS Fournisseur
-                    FROM Achats a
-                    LEFT JOIN Fournisseurs f ON a.ID_Fournisseurs = f.ID_Fournisseurs
-                    WHERE {where}
-                    ORDER BY a.Date_Achat DESC, a.ID_Achats DESC";
+                    FROM LOTS l
+                    LEFT JOIN Fournisseurs f ON l.ID_FOURNISSEURS = f.ID_Fournisseurs
+                    WHERE l.ID_ARTICLE = @article
+                    ORDER BY l.DATE_ACHAT DESC";
 
                 using var conn = new FbConnection(ConnStr);
                 conn.Open();
                 using var cmd = new FbCommand(sql, conn);
-                if (parameters.Count > 0)
-                    cmd.Parameters.AddRange(parameters.ToArray());
+                cmd.Parameters.Add(new FbParameter("@article", articleId));
                 using var reader = cmd.ExecuteReader();
                 var table = new DataTable();
                 table.Load(reader);

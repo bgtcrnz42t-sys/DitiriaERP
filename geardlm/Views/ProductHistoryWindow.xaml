@@ -3,13 +3,15 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:fa="http://metro.mahapps.com/winfx/xaml/iconpacks"
         xmlns:res="clr-namespace:Nexus.Resources"
-        Title="Historique des achats" Width="850" Height="580"
+        xmlns:helpers="clr-namespace:Nexus.Helpers"
+        Title="{x:Static res:Strings.product_history}" Width="920" Height="600" MaxHeight="620"
         WindowStartupLocation="CenterOwner"
-        ResizeMode="CanResizeWithGrip"
+        ResizeMode="NoResize"
+        FontFamily="Segoe UI"
         Background="Transparent"
         AllowsTransparency="True"
-        WindowStyle="None"
-        MouseDown="Window_MouseDown">
+        WindowStyle="None">
+
     <Window.Resources>
         <!-- ═════════ BUTTON STYLES ═════════ -->
         <Style x:Key="PrimaryButton" TargetType="Button">
@@ -56,122 +58,204 @@
             </Setter>
         </Style>
 
+        <!-- ═════════ Aoo DataGrid StyleS (Same as Inventory Page) ═════════ -->
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#F1F5F9"/>
+            <Setter Property="Foreground" Value="#475569"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="ExtraBold"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="0,0,1,1"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style TargetType="DataGridCell">
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=Foreground}"/>
+        </Style>
+
+        <Style TargetType="DataGridRow">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#1E293B"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+
         <!-- ═════════ COMPACT SECTION STYLES ═════════ -->
         <Style x:Key="SectionCard" TargetType="Border">
             <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="#E2E8F0"/>
-            <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Margin" Value="0,0,0,12"/>
-        </Style>
-
-        <Style x:Key="SectionTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#1E293B"/>
-            <Setter Property="Margin" Value="12,10,0,0"/>
-        </Style>
-
-        <Style x:Key="SearchTextBox" TargetType="TextBox">
-            <Setter Property="Background" Value="#F8FAFC"/>
-            <Setter Property="BorderBrush" Value="#CBD5E1"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Height" Value="36"/>
-            <Setter Property="Padding" Value="8,0"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Margin" Value="12,0"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="Black" BlurRadius="8" ShadowDepth="1" Opacity="0.04"/>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
-    <Border Background="White" CornerRadius="16" BorderBrush="#CBD5E1" BorderThickness="1" Margin="12">
-        <Border.Effect>
-            <DropShadowEffect Color="#0F172A" BlurRadius="24" ShadowDepth="6" Opacity="0.18"/>
-        </Border.Effect>
-        <Grid Margin="16">
+    <Border CornerRadius="16" Background="#F1F5F9" BorderBrush="#E2E8F0" BorderThickness="1" ClipToBounds="True">
+        <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <!-- Header -->
-            <Grid Grid.Row="0" Margin="0,0,0,14">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <fa:PackIconFontAwesome Kind="ClockRotateLeftSolid" Width="16" Height="16" Foreground="#4F46E5" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                    <TextBlock Text="Historique des achats" FontSize="16" FontWeight="Bold" Foreground="#1E293B" VerticalAlignment="Center"/>
-                </StackPanel>
-                <Button x:Name="btnClose" Content="{x:Static res:Strings.dialog_cancel}" Style="{StaticResource CloseButton}" HorizontalAlignment="Right" Click="btnClose_Click"/>
+            <Border Grid.Row="0" Background="White" Padding="20,12" MouseLeftButtonDown="Header_MouseLeftButtonDown" CornerRadius="16,16,0,0">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" BlurRadius="4" ShadowDepth="1" Opacity="0.02"/>
+                </Border.Effect>
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Background="#EEF2FF" CornerRadius="6" Padding="6" Margin="0,0,12,0">
+                            <fa:PackIconFontAwesome Kind="ClockRotateLeftSolid" Width="12" Height="12" Foreground="#4F46E5"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="lblTitle" Text="{x:Static res:Strings.product_history}" FontSize="14" FontWeight="ExtraBold" Foreground="#1E293B"/>
+                            <TextBlock x:Name="lblProduct" FontSize="10" Foreground="#64748B" Margin="0,1,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <Button HorizontalAlignment="Right" Click="btnClose_Click" Background="Transparent" BorderThickness="0" Cursor="Hand" IsTabStop="False" VerticalAlignment="Center">
+                        <fa:PackIconFontAwesome Kind="XmarkSolid" Width="12" Height="12" Foreground="#94A3B8"/>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Content Area -->
+            <Grid Grid.Row="1" Margin="20,15,20,0">
+                <Border Style="{StaticResource SectionCard}" Padding="0" Margin="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Search Bar -->
+                        <Border Grid.Row="0" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Margin="15,15,15,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <fa:PackIconFontAwesome Grid.Column="0" Kind="MagnifyingGlassSolid" Width="14" Height="14" Foreground="#94A3B8" Margin="10,0,6,0" VerticalAlignment="Center"/>
+                                <TextBox x:Name="txtSearch" Grid.Column="1" TextChanged="txtSearch_TextChanged" VerticalContentAlignment="Center" FontSize="12" BorderThickness="0" Background="Transparent" Height="34"/>
+                                <Button Grid.Column="2" x:Name="btnClearSearch" Click="btnClearSearch_Click" Background="Transparent" BorderThickness="0" Width="28" Height="28" Margin="4,0,4,0" Padding="0" Cursor="Hand">
+                                    <TextBlock Text="&#x2715;" Foreground="#94A3B8" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12" FontWeight="Bold"/>
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <!-- Empty State -->
+                        <Border x:Name="pnlEmptyHistory" Grid.Row="0" Grid.RowSpan="2" Background="White" Visibility="Collapsed">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <Border Width="56" Height="56" Background="#F1F5F9" CornerRadius="28" HorizontalAlignment="Center">
+                                    <fa:PackIconFontAwesome Kind="ClockRotateLeftSolid" Width="22" Height="22" Foreground="#94A3B8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="{x:Static res:Strings.product_history_empty}" FontSize="13" Foreground="#94A3B8" FontWeight="SemiBold" Margin="0,12,0,0" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Data Grid -->
+                        <DataGrid Grid.Row="1" x:Name="dgvHistory" AutoGenerateColumns="False" IsReadOnly="True"
+                                  Background="Transparent" BorderThickness="0"
+                                  GridLinesVisibility="All" HeadersVisibility="Column"
+                                  HorizontalGridLinesBrush="#E2E8F0" VerticalGridLinesBrush="#E2E8F0"
+                                  RowHeight="30" ColumnHeaderHeight="32" AlternationCount="2"
+                                  VerticalContentAlignment="Center"
+                                  CanUserAddRows="False"
+                                  VirtualizingPanel.VirtualizationMode="Recycling"
+                                  helpers:DataGridHelper.ShowRowNumbers="True">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="#" Width="35" FontSize="10" FontWeight="SemiBold"
+                                                    Binding="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=Header}">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="HorizontalAlignment" Value="Center"/>
+                                            <Setter Property="Padding" Value="4,0"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="{x:Static res:Strings.stock_col_designation}" Binding="{Binding Design}" Width="*" FontSize="11" FontWeight="SemiBold">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="Padding" Value="6,0"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="{x:Static res:Strings.stock_col_available_qty}" Binding="{Binding QuantInitiale}" Width="110" FontSize="11" FontWeight="SemiBold">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="HorizontalAlignment" Value="Center"/>
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="{x:Static res:Strings.purchase_col_supplier}" Binding="{Binding Fournisseur}" Width="170" FontSize="11" FontWeight="SemiBold">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="Padding" Value="6,0"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="{x:Static res:Strings.purchase_report_col_date}" Binding="{Binding DateAchat}" Width="110" FontSize="11" FontWeight="SemiBold">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="HorizontalAlignment" Value="Center"/>
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="{x:Static res:Strings.stock_col_purchase_price}" Binding="{Binding PrixAchat}" Width="140" FontSize="11" FontWeight="SemiBold">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="HorizontalAlignment" Value="Right"/>
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="Padding" Value="0,0,10,0"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
             </Grid>
 
-            <!-- Search and Data Grid Area -->
-            <Border Grid.Row="1" Style="{StaticResource SectionCard}">
+            <!-- Footer -->
+            <Border Grid.Row="2" Background="White" Padding="20,12" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" CornerRadius="0,0,16,16" Margin="0,0,0,0">
                 <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
 
-                    <!-- Search Bar -->
-                    <Border Grid.Row="0" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Margin="12,12,12,12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <fa:PackIconFontAwesome Grid.Column="0" Kind="MagnifyingGlassSolid" Width="14" Height="14" Foreground="#94A3B8" Margin="10,0,6,0" VerticalAlignment="Center"/>
-                            <TextBox x:Name="txtSearch" Grid.Column="1" TextChanged="txtSearch_TextChanged" VerticalContentAlignment="Center" FontSize="12" BorderThickness="0" Background="Transparent" Height="34"/>
-                            <Button Grid.Column="2" x:Name="btnClearSearch" Click="btnClearSearch_Click" Style="{StaticResource CloseButton}" Width="28" Height="28" Margin="4,0,4,0" Padding="0" Cursor="Hand" BorderThickness="0">
-                                <TextBlock Text="✕" Foreground="#94A3B8" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12" FontWeight="Bold"/>
-                            </Button>
-                        </Grid>
-                    </Border>
+                    <!-- Shortcut hints -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Esc" FontSize="11" FontWeight="ExtraBold" Foreground="#4F46E5" VerticalAlignment="Center" Margin="0,1,4,0"/>
+                        <TextBlock Text="{x:Static res:Strings.dialog_close}" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                    </StackPanel>
 
-                    <!-- Data Grid -->
-                    <DataGrid Grid.Row="1" x:Name="dgvHistory" AutoGenerateColumns="False" IsReadOnly="True" Margin="12,0,12,12" Background="Transparent" BorderThickness="0" GridLinesVisibility="Horizontal" HeadersVisibility="Column" FontSize="11" FontWeight="SemiBold" VerticalGridLinesBrush="#E2E8F0" HorizontalGridLinesBrush="#E2E8F0" AlternatingRowBackground="#F8FAFC" RowHeight="32" ColumnHeaderHeight="34">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="{x:Static res:Strings.stock_col_designation}" Binding="{Binding Design}" Width="*" FontSize="11" FontWeight="SemiBold">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="VerticalAlignment" Value="Center"/>
-                                        <Setter Property="Padding" Value="6,0"/>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn Header="{x:Static res:Strings.stock_col_available_qty}" Binding="{Binding QuantInitiale}" Width="100" FontSize="11" FontWeight="SemiBold">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="HorizontalAlignment" Value="Center"/>
-                                        <Setter Property="VerticalAlignment" Value="Center"/>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn Header="{x:Static res:Strings.stock_col_purchase_price}" Binding="{Binding PrixAchat}" Width="130" FontSize="11" FontWeight="SemiBold">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="HorizontalAlignment" Value="Right"/>
-                                        <Setter Property="VerticalAlignment" Value="Center"/>
-                                        <Setter Property="Padding" Value="0,0,10,0"/>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn Header="Date" Binding="{Binding DateAchat}" Width="110" FontSize="11" FontWeight="SemiBold">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="HorizontalAlignment" Value="Center"/>
-                                        <Setter Property="VerticalAlignment" Value="Center"/>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn Header="Fournisseur" Binding="{Binding Fournisseur}" Width="160" FontSize="11" FontWeight="SemiBold">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="VerticalAlignment" Value="Center"/>
-                                        <Setter Property="Padding" Value="6,0"/>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="btnClose" Click="btnClose_Click" Style="{StaticResource CloseButton}" IsCancel="True" IsTabStop="False">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{x:Static res:Strings.dialog_close}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <fa:PackIconFontAwesome Kind="CircleXmarkRegular" Width="14" Height="14" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </Grid>
             </Border>
         </Grid>

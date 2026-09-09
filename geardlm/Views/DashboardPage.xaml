@@ -517,15 +517,6 @@
                             </Grid>
                         </Button>
 
-                        <Button x:Name="btnQuickStock" Style="{StaticResource ModernActionButton}" Click="BtnAddStock_Click">
-                            <Grid>
-                                <TextBlock Text="{x:Static res:Strings.dash_add_stock}" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center" HorizontalAlignment="Left"/>
-                                <Border Background="#F0FDF4" Width="26" Height="26" CornerRadius="7" HorizontalAlignment="Right">
-                                    <fa:PackIconFontAwesome Kind="BoxOpenSolid" Foreground="#16A34A" Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                            </Grid>
-                        </Button>
-
                         <Button x:Name="btnQuickCustomer" Style="{StaticResource ModernActionButton}" Click="BtnNewCustomer_Click">
                             <Grid>
                                 <TextBlock Text="{x:Static res:Strings.dash_new_client}" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center" HorizontalAlignment="Left"/>
@@ -568,18 +559,8 @@
                             </StackPanel>
                             <Button x:Name="btnGlobalDashboard" Content="{x:Static res:Strings.dash_view_all}" HorizontalAlignment="Right"
                                     Foreground="#3B82F6" Background="Transparent" BorderThickness="0" Cursor="Hand"
-                                    FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
-
+                                    FontSize="11" FontWeight="SemiBold" Click="BtnViewReports_Click" VerticalAlignment="Center"/>
                         </Grid>
-
-                        <Button x:Name="btnViewReports" Style="{StaticResource ReportCardButton}" Margin="0,0,0,8" Click="BtnViewReports_Click">
-                            <Grid>
-                                <TextBlock Text="Reports" FontSize="11.5" FontWeight="SemiBold" Foreground="#475569" VerticalAlignment="Center" HorizontalAlignment="Left"/>
-                                <Border Background="#EFF6FF" Width="26" Height="26" CornerRadius="13" HorizontalAlignment="Right">
-                                    <fa:PackIconFontAwesome Kind="ChartBarSolid" Foreground="#3B82F6" Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                            </Grid>
-                        </Button>
 
                         <Button x:Name="btnShortSales" Style="{StaticResource ReportCardButton}" Margin="0,0,0,8" Click="BtnSalesReport_Click">
                             <Grid>

@@ -136,7 +136,9 @@
 
         <!-- Header -->
         <StackPanel Grid.Row="0" x:Name="headerPanel" Margin="0,0,0,20">
-            <TextBlock Text="{x:Static res:Strings.sales_report_heading}" FontSize="24" FontWeight="Bold" Foreground="#1E293B"/>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{x:Static res:Strings.sales_report_heading}" FontSize="24" FontWeight="Bold" Foreground="#1E293B" VerticalAlignment="Center"/>
+            </StackPanel>
             <TextBlock Text="{x:Static res:Strings.sales_report_subtitle}" Foreground="#64748B" FontSize="14" Margin="0,4,0,0"/>
         </StackPanel>
 
@@ -232,7 +234,7 @@
 
                 <!-- Row Action Buttons -->
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,4">
-                    <TextBlock Text="الإجراءات:" Foreground="#94A3B8" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="{x:Static res:Strings.sales_report_actions}" Foreground="#94A3B8" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <Button x:Name="btnPrintInvoice" Click="BtnPrintInvoice_Click" Style="{StaticResource ActionButton}" ToolTip="{x:Static res:Strings.print}" IsEnabled="False">
                         <fa:PackIconFontAwesome Kind="PrintSolid" Foreground="#2563EB" Width="11" Height="11"/>
                     </Button>

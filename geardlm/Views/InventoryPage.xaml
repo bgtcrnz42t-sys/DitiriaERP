@@ -479,7 +479,7 @@
                     </Button>
                     <Button Style="{StaticResource GridToolButton}" Margin="0,4,8,4" Click="BtnEditProduct_Click">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="{x:Static res:Strings.stock_edit_product}" Foreground="#2563EB" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.stock_edit}" Foreground="#2563EB" VerticalAlignment="Center"/>
                             <fa:PackIconFontAwesome Kind="PenSolid" Width="12" Height="12" 
                                                     Margin="8,0,0,0" Foreground="#2563EB" VerticalAlignment="Center"/>
                         </StackPanel>
@@ -837,6 +837,7 @@
                 <TextBlock Text="{x:Static res:Strings.stock_shortcut_barcode}" FontSize="11" Foreground="#FACC15" FontWeight="SemiBold" Margin="0,0,16,0"/>
                 <TextBlock Text="{x:Static res:Strings.stock_shortcut_print}" FontSize="11" Foreground="#FACC15" FontWeight="SemiBold" Margin="0,0,16,0"/>
                 <TextBlock Text="{x:Static res:Strings.stock_shortcut_export}" FontSize="11" Foreground="#FACC15" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                <TextBlock Text="{x:Static res:Strings.stock_shortcut_history}" FontSize="11" Foreground="#FACC15" FontWeight="SemiBold" Margin="0,0,16,0"/>
                 <TextBlock Text="{x:Static res:Strings.stock_shortcut_delete}" FontSize="11" Foreground="#FACC15" FontWeight="SemiBold"/>
             </WrapPanel>
         </Border>
@@ -858,12 +859,7 @@
                     <TextBlock x:Name="lblStockCount" Text="{x:Static res:Strings.stock_total}" FontSize="10" Foreground="#94A3B8"/>
                 </StackPanel>
 
-
-                <TextBlock Grid.Column="1" x:Name="txtShortcutsMarquee"
-                           FontSize="10" Foreground="#FACC15" FontWeight="SemiBold"
-                           TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                
-                <TextBlock Grid.Column="2" x:Name="lblStatusText" Text="{x:Static res:Strings.stock_ready}" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" x:Name="lblStatusText" Text="{x:Static res:Strings.stock_ready}" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center"/>
             </Grid>
         </Border>
 
