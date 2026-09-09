@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Nexus.Reports;
 using Nexus.Resources;
 using QuestPDF.Fluent;
@@ -26,6 +27,11 @@ namespace Nexus.Views
         private string _currentCategory = "";
         private readonly SemaphoreSlim _loadLock = new(1, 1);
         private CancellationTokenSource? _searchCts;
+        private const int PageSize = 50;
+        private int _currentPage;
+        private bool _isLoadingMore;
+        private int _totalCount;
+        private System.Collections.ObjectModel.ObservableCollection<StockReportItem> _rows = new();
 
         public StockReportsPage()
         {
@@ -104,27 +110,7 @@ namespace Nexus.Views
 
         private async Task LoadGridDataAsync()
         {
-            if (_isUnloaded) return;
-            await _loadLock.WaitAsync();
-            try
-            {
-                if (_isUnloaded) return;
-                _isLoading = true;
-                UpdateLoadingState();
-                if (dgvStock == null || cbStockState == null) return;
-            var items = await GetFilteredItemsAsync();
-            dgvStock.ItemsSource = items;
-            
-            if (pnlEmptyState != null)
-                pnlEmptyState.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            
-            if (lblProductCount != null)
-                lblProductCount.Text = string.Format(Strings.stock_reports_lines, items.Count);
-            UpdateCardsFromGrid();
-            _isLoading = false;
-            UpdateLoadingState();
-            }
-            finally { _loadLock.Release(); }
+            await LoadPageAsync(0);
         }
 
         private void UpdateCardsFromGrid()
@@ -150,56 +136,140 @@ namespace Nexus.Views
             txtCardShortage.Text = shortageCount.ToString();
         }
 
-        private async Task<List<StockReportItem>> GetFilteredItemsAsync()
+        private async Task LoadPageAsync(int page, bool append = false)
         {
-            if (cbStockState == null) return new List<StockReportItem>();
-            
-            int stateIndex = cbStockState.SelectedIndex;
-
-            var parms = new List<FbParameter>();
-            string sql = "SELECT Reference, Code_barres, Designation, Marque, Category, Unit, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail FROM Stock WHERE 1=1";
-
-            string search = txtSearch?.Text?.Trim() ?? "";
-            if (!string.IsNullOrEmpty(search))
+            if (_isUnloaded) return;
+            await _loadLock.WaitAsync();
+            try
             {
-                sql += " AND (Designation CONTAINING @searchPattern OR Reference CONTAINING @searchPattern OR Marque CONTAINING @searchPattern)";
-                parms.Add(new FbParameter("@searchPattern", search));
-            }
+                if (_isUnloaded) return;
+                _isLoading = !append || _rows.Count == 0;
+                if (append) _isLoadingMore = true;
+                UpdateLoadingState();
+                if (dgvStock == null || cbStockState == null)
+                {
+                    _isLoading = false;
+                    _isLoadingMore = false;
+                    UpdateLoadingState();
+                    return;
+                }
 
-            if (!string.IsNullOrEmpty(_currentCategory) && _currentCategory != Strings.stock_all_categories)
+                int stateIndex = cbStockState.SelectedIndex;
+                string search = txtSearch?.Text?.Trim() ?? "";
+
+                string where = "1=1";
+                if (!string.IsNullOrEmpty(search))
+                {
+                    where += " AND (Designation CONTAINING @searchPattern OR Reference CONTAINING @searchPattern OR Marque CONTAINING @searchPattern OR Code_barres CONTAINING @searchPattern)";
+                }
+                if (!string.IsNullOrEmpty(_currentCategory) && _currentCategory != Strings.stock_all_categories)
+                {
+                    where += " AND Category = @category";
+                }
+                if (stateIndex == 1)
+                    where += " AND Quant <= 0";
+                else if (stateIndex == 2)
+                    where += " AND Quant <= Stock_Min";
+                else if (stateIndex == 3)
+                    where += " AND Quant > Stock_Min";
+
+                FbParameter[] BuildParms()
+                {
+                    var list = new List<FbParameter>();
+                    if (!string.IsNullOrEmpty(search))
+                        list.Add(new FbParameter("@searchPattern", search));
+                    if (!string.IsNullOrEmpty(_currentCategory) && _currentCategory != Strings.stock_all_categories)
+                        list.Add(new FbParameter("@category", _currentCategory));
+                    return list.ToArray();
+                }
+
+                if (!append)
+                {
+                    _currentPage = 0;
+
+                    string countSql = $"SELECT COUNT(*) FROM Stock WHERE {where}";
+                    DataTable countDt = await DatabaseService.QueryAsync(countSql, BuildParms());
+                    _totalCount = countDt.Rows.Count > 0 && countDt.Rows[0][0] != DBNull.Value
+                        ? Convert.ToInt32(countDt.Rows[0][0]) : 0;
+                }
+
+                int skip = page * PageSize;
+                string sql = $"""
+                    SELECT FIRST {PageSize} SKIP {skip}
+                           Reference, Code_barres, Designation, Marque, Category, Unit,
+                           Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail
+                    FROM Stock WHERE {where}
+                    ORDER BY Designation
+                    """;
+
+                DataTable dt = await DatabaseService.QueryAsync(sql, BuildParms());
+                var newRows = new List<StockReportItem>();
+                foreach (DataRow r in dt.Rows)
+                {
+                    newRows.Add(new StockReportItem
+                    {
+                        Reference = ToStr(r["Reference"]),
+                        CodeBarres = ToStr(r["Code_barres"]),
+                        Designation = ToStr(r["Designation"]),
+                        Rayon = ToStr(r["Marque"]),
+                        Category = ToStr(r["Category"]),
+                        Unit = ToStr(r["Unit"]),
+                        Quant = ToDec(r["Quant"]),
+                        StockMin = ToDec(r["Stock_Min"]),
+                        PrixAchat = ToDec(r["Prix_Achat"]),
+                        PrixGros = ToDec(r["Prix_Gros"]),
+                        PrixVente = ToDec(r["Prix_Detail"])
+                    });
+                }
+
+                if (append)
+                {
+                    foreach (var n in newRows) _rows.Add(n);
+                }
+                else
+                {
+                    _rows = new System.Collections.ObjectModel.ObservableCollection<StockReportItem>(newRows);
+                }
+                dgvStock.ItemsSource = _rows;
+
+                if (pnlEmptyState != null)
+                    pnlEmptyState.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+                if (lblProductCount != null)
+                    lblProductCount.Text = string.Format(Strings.stock_reports_lines, Math.Max(_rows.Count, _totalCount));
+                UpdateCardsFromGrid();
+                _currentPage = page;
+            }
+            finally
             {
-                sql += " AND Category = @category";
-                parms.Add(new FbParameter("@category", _currentCategory));
+                _isLoading = false;
+                _isLoadingMore = false;
+                UpdateLoadingState();
+                _loadLock.Release();
             }
+        }
 
-            if (stateIndex == 1) // Rupture
-                sql += " AND Quant <= 0";
-            else if (stateIndex == 2) // Alerte (<= Min)
-                sql += " AND Quant <= Stock_Min";
-            else if (stateIndex == 3) // Dispo (> Min)
-                sql += " AND Quant > Stock_Min";
+        private async void DgvStock_ScrollChanged(object sender, ScrollChangedEventArgs e)
+        {
+            if (_isLoading || _isLoadingMore) return;
+            if (e.VerticalChange <= 0) return;
+            if (_rows.Count >= _totalCount) return;
 
-            sql += " ORDER BY Designation";
+            var sv = sender as ScrollViewer ?? FindScrollViewer(dgvStock);
+            if (sv == null) return;
+            if (sv.VerticalOffset >= sv.ScrollableHeight - 300)
+                await LoadPageAsync(_currentPage + 1, append: true);
+        }
 
-            DataTable dt = await DatabaseService.QueryAsync(sql, parms.ToArray());
-            var items = new List<StockReportItem>();
-            foreach (DataRow r in dt.Rows)
+        private static ScrollViewer? FindScrollViewer(DependencyObject root)
+        {
+            if (root is ScrollViewer sv) return sv;
+            for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
             {
-                items.Add(new StockReportItem {
-                    Reference = ToStr(r["Reference"]),
-                    CodeBarres = ToStr(r["Code_barres"]),
-                    Designation = ToStr(r["Designation"]),
-                    Rayon = ToStr(r["Marque"]),
-                    Category = ToStr(r["Category"]),
-                    Unit = ToStr(r["Unit"]),
-                    Quant = ToDec(r["Quant"]),
-                    StockMin = ToDec(r["Stock_Min"]),
-                    PrixAchat = ToDec(r["Prix_Achat"]),
-                    PrixGros = ToDec(r["Prix_Gros"]),
-                    PrixVente = ToDec(r["Prix_Detail"])
-                });
+                var child = FindScrollViewer(System.Windows.Media.VisualTreeHelper.GetChild(root, i));
+                if (child != null) return child;
             }
-            return items;
+            return null;
         }
 
         private async void CbStockState_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -228,7 +298,7 @@ namespace Nexus.Views
                 string sql = "SELECT Reference, Code_barres, Designation, Marque, Category, Unit, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail FROM Stock WHERE 1=1";
                 if (!string.IsNullOrEmpty(search))
                 {
-                    sql += " AND (Designation CONTAINING @searchPattern OR Reference CONTAINING @searchPattern OR Marque CONTAINING @searchPattern)";
+                    sql += " AND (Designation CONTAINING @searchPattern OR Reference CONTAINING @searchPattern OR Marque CONTAINING @searchPattern OR Code_barres CONTAINING @searchPattern)";
                     parms.Add(new FbParameter("@searchPattern", search));
                 }
                 if (!string.IsNullOrEmpty(_currentCategory) && _currentCategory != Strings.stock_all_categories)
@@ -440,6 +510,186 @@ namespace Nexus.Views
             }
         }
 
+        private bool? _stockHasTvaColumn;
+
+        private async Task<bool> StockHasTvaColumnAsync()
+        {
+            if (_stockHasTvaColumn == null)
+                _stockHasTvaColumn = await DatabaseService.TableHasColumnAsync("STOCK", "TVA");
+            return _stockHasTvaColumn.Value;
+        }
+
+        private async void DgvStock_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter && dgvStock.SelectedItem is StockReportItem row)
+            {
+                e.Handled = true;
+                await OpenEditProductAsync(row);
+            }
+        }
+
+        private async void DgvStock_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            var element = e.OriginalSource as FrameworkElement;
+            if (element == null) return;
+
+            var row = FindAncestor<DataGridRow>(element);
+            if (row == null) return;
+
+            if (row.Item is StockReportItem stockRow)
+                await OpenEditProductAsync(stockRow);
+        }
+
+        private static T? FindAncestor<T>(DependencyObject child) where T : DependencyObject
+        {
+            DependencyObject? current = child;
+            while (current != null && current is not T)
+                current = System.Windows.Media.VisualTreeHelper.GetParent(current);
+            return current as T;
+        }
+
+        private async Task<bool> OpenEditProductAsync(StockReportItem item)
+        {
+            try
+            {
+                int idArticle = 0;
+                decimal prix3 = 0, prix4 = 0, tva = 0;
+                byte[]? imageData = null;
+                bool found = false;
+
+                await DatabaseService.ReadAsync(
+                    "SELECT ID_Article, COALESCE(Prix_3,0), COALESCE(Prix_4,0), COALESCE(TVA,0), Imag FROM Stock WHERE Code_barres = @code OR Reference = @ref",
+                    new FbParameter[]
+                    {
+                        new FbParameter("@code", item.CodeBarres),
+                        new FbParameter("@ref", item.Reference)
+                    },
+                    reader =>
+                    {
+                        found = true;
+                        idArticle = Convert.ToInt32(reader.GetValue(0));
+                        prix3 = Convert.ToDecimal(reader.GetValue(1));
+                        prix4 = Convert.ToDecimal(reader.GetValue(2));
+                        tva = Convert.ToDecimal(reader.GetValue(3));
+                        if (!reader.IsDBNull(4))
+                        {
+                            try
+                            {
+                                string? text = reader.GetString(4);
+                                if (!string.IsNullOrEmpty(text))
+                                {
+                                    imageData = Convert.FromBase64String(text);
+                                    return;
+                                }
+                            }
+                            catch { }
+
+                            long len = reader.GetBytes(4, 0, null, 0, 0);
+                            if (len > 0)
+                            {
+                                var data = new byte[len];
+                                reader.GetBytes(4, 0, data, 0, (int)len);
+                                imageData = data;
+                            }
+                        }
+                    });
+
+                if (!found)
+                {
+                    await DatabaseService.ReadAsync(
+                        "SELECT ID_Article FROM Stock WHERE Code_barres = @code OR Reference = @ref",
+                        new FbParameter[]
+                        {
+                            new FbParameter("@code", item.CodeBarres),
+                            new FbParameter("@ref", item.Reference)
+                        },
+                        reader =>
+                        {
+                            found = true;
+                            idArticle = Convert.ToInt32(reader.GetValue(0));
+                        });
+                }
+
+                if (!found || idArticle <= 0)
+                    return false;
+
+                var dialog = new ProductDialog(
+                    idArticle, item.Reference, item.CodeBarres, item.Designation,
+                    item.Rayon, item.Category, item.Unit, item.Quant, item.StockMin,
+                    item.PrixAchat, item.PrixGros, item.PrixVente,
+                    prix3, prix4, tva, imageData);
+                dialog.Owner = Window.GetWindow(this);
+
+                if (dialog.ShowDialog() == true)
+                {
+                    await SaveProductFromDialogAsync(dialog);
+                    await LoadGridDataAsync();
+                    UpdateCardsFromGrid();
+                    return true;
+                }
+                return false;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
+            }
+        }
+
+        private async Task SaveProductFromDialogAsync(ProductDialog dialog)
+        {
+            try
+            {
+                bool hasTva = await StockHasTvaColumnAsync();
+                await Task.Run(() =>
+                {
+                    try
+                    {
+                        using var conn = new FbConnection(DatabaseService.ConnStr);
+                        conn.Open();
+
+                        string sql = "UPDATE Stock SET Reference=@ref, Designation=@des, Marque=@marque, Category=@category, " +
+                                     "Code_barres=@cb, Unit=@unite, Quant=@quant, Stock_Min=@smin, " +
+                                     "Prix_Achat=@pa, Prix_Gros=@pg, Prix_Detail=@pd, Prix_3=@p3, Prix_4=@p4" +
+                                     (hasTva ? ", TVA=@tva" : "") +
+                                     " WHERE ID_Article=@id";
+
+                        var parms = new List<FbParameter>
+                        {
+                            new FbParameter("@id", dialog.ProductId),
+                            new FbParameter("@ref", dialog.ProductReference),
+                            new FbParameter("@des", dialog.ProductDesignation),
+                            new FbParameter("@marque", dialog.ProductMarque),
+                            new FbParameter("@category", dialog.ProductCategory),
+                            new FbParameter("@cb", dialog.ProductCodeBarres),
+                            new FbParameter("@unite", dialog.ProductUnite),
+                            new FbParameter("@quant", dialog.Quantite),
+                            new FbParameter("@smin", dialog.StockMin),
+                            new FbParameter("@pa", dialog.PrixAchat),
+                            new FbParameter("@pg", dialog.PrixGros),
+                            new FbParameter("@pd", dialog.PrixDetail),
+                            new FbParameter("@p3", dialog.Prix3),
+                            new FbParameter("@p4", dialog.Prix4),
+                        };
+                        if (hasTva) parms.Add(new FbParameter("@tva", dialog.Tva));
+
+                        using var cmd = new FbCommand(sql, conn);
+                        cmd.Parameters.AddRange(parms.ToArray());
+                        cmd.ExecuteNonQuery();
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Windows.MessageBox.Show(ex.Message, "Update Error",
+                            System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
         private async void BtnExport_Click(object sender, RoutedEventArgs e)
         {
             try
@@ -451,7 +701,7 @@ namespace Nexus.Views
                 string sql = "SELECT Reference, Code_barres, Designation, Marque, Category, Unit, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail FROM Stock WHERE 1=1";
                 if (!string.IsNullOrEmpty(search))
                 {
-                    sql += " AND (Designation CONTAINING @searchPattern OR Reference CONTAINING @searchPattern OR Marque CONTAINING @searchPattern)";
+                    sql += " AND (Designation CONTAINING @searchPattern OR Reference CONTAINING @searchPattern OR Marque CONTAINING @searchPattern OR Code_barres CONTAINING @searchPattern)";
                     parms.Add(new FbParameter("@searchPattern", search));
                 }
                 if (!string.IsNullOrEmpty(_currentCategory) && _currentCategory != Strings.stock_all_categories)

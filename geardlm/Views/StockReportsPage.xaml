@@ -387,6 +387,7 @@
                 </Border>
                 
             <DataGrid Grid.Row="1" x:Name="dgvStock" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" 
+                      SelectionMode="Single"
                       Background="Transparent" BorderThickness="0" GridLinesVisibility="All" 
                       HorizontalGridLinesBrush="#E2E8F0" VerticalGridLinesBrush="#E2E8F0"
                       HeadersVisibility="Column" AlternationCount="2"
@@ -397,8 +398,11 @@
                       ScrollViewer.VerticalScrollBarVisibility="Auto"
                       EnableColumnVirtualization="False"
                       EnableRowVirtualization="True"
+                      ScrollViewer.ScrollChanged="DgvStock_ScrollChanged"
                       FontWeight="SemiBold"
                       VerticalContentAlignment="Center"
+                      MouseDoubleClick="DgvStock_MouseDoubleClick"
+                      KeyDown="DgvStock_KeyDown"
                       helpers:DataGridHelper.ShowRowNumbers="True">
                 <DataGrid.RowStyle>
                     <Style TargetType="DataGridRow">
