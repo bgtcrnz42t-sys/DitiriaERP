@@ -30,6 +30,7 @@ namespace Nexus.Views
         private bool? _stockHasTvaColumn;
         private bool _isLoading;
         private bool _isLoadingMore;
+        private bool _hasMore = true;
         private CancellationTokenSource? _searchCts;
         private bool _searchSuspended;
         private readonly SemaphoreSlim _loadLock = new(1, 1);
@@ -140,7 +141,7 @@ namespace Nexus.Views
 
                 string where = "1=1";
                 if (hasSearch)
-                    where += " AND (LOWER(Reference) LIKE @search OR LOWER(Designation) LIKE @search OR LOWER(Marque) LIKE @search OR LOWER(Code_barres) LIKE @search)";
+                    where += " AND (Code_barres = @search OR Reference STARTING WITH @search OR Designation CONTAINING @search)";
                 if (hasBrand)
                     where += " AND Marque = @brand";
                 if (hasCategory)
@@ -155,7 +156,7 @@ namespace Nexus.Views
                 FbParameter[] BuildParms()
                 {
                     var list = new List<FbParameter>();
-                    if (hasSearch) list.Add(new FbParameter("@search", $"%{_currentSearch.ToLowerInvariant()}%"));
+                    if (hasSearch) list.Add(new FbParameter("@search", _currentSearch));
                     if (hasBrand) list.Add(new FbParameter("@brand", _currentBrand));
                     if (hasCategory) list.Add(new FbParameter("@category", _currentCategory));
                     return list.ToArray();
@@ -165,14 +166,11 @@ namespace Nexus.Views
                 {
                     _rows.Clear();
                     _currentPage = 0;
+                    _hasMore = true;
 
-                    string countSql = $"SELECT COUNT(*) FROM Stock WHERE {where}";
-                    DataTable countDt = await DatabaseService.QueryAsync(countSql, BuildParms());
-                    if (generation != _loadGeneration) return;
-                    _totalCount = countDt.Rows.Count > 0 && countDt.Rows[0][0] != DBNull.Value
-                        ? Convert.ToInt32(countDt.Rows[0][0]) : 0;
-
-                    string statsSql = $@"SELECT
+                    if (!hasSearch)
+                    {
+                        string statsSql = $@"SELECT
                         COALESCE(SUM(CASE WHEN Quant > 0 THEN 1 ELSE 0 END), 0) as InStock,
                         COALESCE(SUM(CASE WHEN Quant > 0 AND Quant <= Stock_Min THEN 1 ELSE 0 END), 0) as LowStock,
                         COALESCE(SUM(CASE WHEN Quant <= 0 THEN 1 ELSE 0 END), 0) as OutOfStock,
@@ -186,7 +184,9 @@ namespace Nexus.Views
                         int lowStock = ToInt(statsDt.Rows[0]["LowStock"]);
                         int outOfStock = ToInt(statsDt.Rows[0]["OutOfStock"]);
                         decimal totalQuant = ToDec(statsDt.Rows[0]["TotalQuant"]);
+                        _totalCount = inStock + outOfStock;
                         UpdateUIStats(inStock, lowStock, outOfStock, _totalCount, totalQuant);
+                    }
                     }
                 }
 
@@ -282,6 +282,7 @@ namespace Nexus.Views
                     _rows = new ObservableCollection<StockRow>(newRows);
                     dgvStock.ItemsSource = _rows;
                 }
+                _hasMore = newRows.Count >= PageSize;
 
                 if (pnlEmptyState != null)
                     pnlEmptyState.Visibility = !_isLoading && _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -302,7 +303,7 @@ namespace Nexus.Views
         {
             if (_isLoading || _isLoadingMore) return;
             if (e.VerticalChange <= 0) return;
-            if (_rows.Count >= _totalCount) return;
+            if (!_hasMore) return;
 
             var sv = sender as ScrollViewer ?? FindScrollViewer(dgvStock);
             if (sv == null) return;
@@ -624,7 +625,7 @@ namespace Nexus.Views
             _searchCts = new CancellationTokenSource();
             var token = _searchCts.Token;
 
-            try { await Task.Delay(250, token); } // ✅ slightly increased debounce for better perf
+            try { await Task.Delay(750, token); } // ✅ slightly increased debounce for better perf
             catch (TaskCanceledException) { return; }
 
             _currentSearch = txtSearch?.Text?.Trim().ToLower() ?? "";
@@ -1296,8 +1297,8 @@ namespace Nexus.Views
 
             if (!string.IsNullOrEmpty(search))
             {
-                sql += " AND (LOWER(Reference) LIKE @search OR LOWER(Designation) LIKE @search OR LOWER(Marque) LIKE @search)";
-                parms.Add(new FbParameter("@search", $"%{search.ToLowerInvariant()}%"));
+                sql += " AND (Code_barres = @search OR Reference STARTING WITH @search OR Designation CONTAINING @search)";
+                parms.Add(new FbParameter("@search", search));
             }
 
             if (brand != Strings.stock_all_brands)

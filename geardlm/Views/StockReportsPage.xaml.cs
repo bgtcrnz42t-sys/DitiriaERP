@@ -30,7 +30,7 @@ namespace Nexus.Views
         private const int PageSize = 50;
         private int _currentPage;
         private bool _isLoadingMore;
-        private int _totalCount;
+        private bool _hasMore = true;
         private System.Collections.ObjectModel.ObservableCollection<StockReportItem> _rows = new();
 
         public StockReportsPage()
@@ -160,7 +160,7 @@ namespace Nexus.Views
                 string where = "1=1";
                 if (!string.IsNullOrEmpty(search))
                 {
-                    where += " AND (Designation CONTAINING @searchPattern OR Reference CONTAINING @searchPattern OR Marque CONTAINING @searchPattern OR Code_barres CONTAINING @searchPattern)";
+                    where += " AND (Code_barres = @searchPattern OR Reference STARTING WITH @searchPattern OR Designation CONTAINING @searchPattern)";
                 }
                 if (!string.IsNullOrEmpty(_currentCategory) && _currentCategory != Strings.stock_all_categories)
                 {
@@ -186,11 +186,7 @@ namespace Nexus.Views
                 if (!append)
                 {
                     _currentPage = 0;
-
-                    string countSql = $"SELECT COUNT(*) FROM Stock WHERE {where}";
-                    DataTable countDt = await DatabaseService.QueryAsync(countSql, BuildParms());
-                    _totalCount = countDt.Rows.Count > 0 && countDt.Rows[0][0] != DBNull.Value
-                        ? Convert.ToInt32(countDt.Rows[0][0]) : 0;
+                    _hasMore = true;
                 }
 
                 int skip = page * PageSize;
@@ -231,12 +227,13 @@ namespace Nexus.Views
                     _rows = new System.Collections.ObjectModel.ObservableCollection<StockReportItem>(newRows);
                 }
                 dgvStock.ItemsSource = _rows;
+                _hasMore = newRows.Count >= PageSize;
 
                 if (pnlEmptyState != null)
                     pnlEmptyState.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
                 if (lblProductCount != null)
-                    lblProductCount.Text = string.Format(Strings.stock_reports_lines, Math.Max(_rows.Count, _totalCount));
+                    lblProductCount.Text = string.Format(Strings.stock_reports_lines, _rows.Count);
                 UpdateCardsFromGrid();
                 _currentPage = page;
             }
@@ -253,7 +250,7 @@ namespace Nexus.Views
         {
             if (_isLoading || _isLoadingMore) return;
             if (e.VerticalChange <= 0) return;
-            if (_rows.Count >= _totalCount) return;
+            if (!_hasMore) return;
 
             var sv = sender as ScrollViewer ?? FindScrollViewer(dgvStock);
             if (sv == null) return;
@@ -298,7 +295,7 @@ namespace Nexus.Views
                 string sql = "SELECT Reference, Code_barres, Designation, Marque, Category, Unit, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail FROM Stock WHERE 1=1";
                 if (!string.IsNullOrEmpty(search))
                 {
-                    sql += " AND (Designation CONTAINING @searchPattern OR Reference CONTAINING @searchPattern OR Marque CONTAINING @searchPattern OR Code_barres CONTAINING @searchPattern)";
+                    sql += " AND (Code_barres = @searchPattern OR Reference STARTING WITH @searchPattern OR Designation CONTAINING @searchPattern)";
                     parms.Add(new FbParameter("@searchPattern", search));
                 }
                 if (!string.IsNullOrEmpty(_currentCategory) && _currentCategory != Strings.stock_all_categories)
@@ -701,7 +698,7 @@ namespace Nexus.Views
                 string sql = "SELECT Reference, Code_barres, Designation, Marque, Category, Unit, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail FROM Stock WHERE 1=1";
                 if (!string.IsNullOrEmpty(search))
                 {
-                    sql += " AND (Designation CONTAINING @searchPattern OR Reference CONTAINING @searchPattern OR Marque CONTAINING @searchPattern OR Code_barres CONTAINING @searchPattern)";
+                    sql += " AND (Code_barres = @searchPattern OR Reference STARTING WITH @searchPattern OR Designation CONTAINING @searchPattern)";
                     parms.Add(new FbParameter("@searchPattern", search));
                 }
                 if (!string.IsNullOrEmpty(_currentCategory) && _currentCategory != Strings.stock_all_categories)
