@@ -800,6 +800,7 @@
                     <fa:PackIconFontAwesome Kind="BoxOpenSolid" Width="48" Height="48" Foreground="#E2E8F0" HorizontalAlignment="Center"/>
                     <TextBlock Text="{x:Static res:Strings.stock_empty_title}" FontSize="16" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,12,0,4" HorizontalAlignment="Center"/>
                     <TextBlock Text="{x:Static res:Strings.stock_empty_desc}" FontSize="12" Foreground="#CBD5E1" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="lblEmptySearch" FontSize="13" Foreground="#94A3B8" HorizontalAlignment="Center" Margin="0,8,0,0" Visibility="Collapsed"/>
                 </StackPanel>
 
                 <!-- Loading Overlay -->
