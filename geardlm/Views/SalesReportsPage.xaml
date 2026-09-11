@@ -157,13 +157,29 @@
                                                     Margin="6,0,0,0" Foreground="#2563EB" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="btnExport" Click="BtnExport_Click" 
+                    <Button x:Name="btnPrintNow" Click="BtnPrintNow_Click" 
                             Style="{StaticResource GridToolButton}" Margin="0,4,8,4">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="{x:Static res:Strings.print}" Foreground="#2563EB" VerticalAlignment="Center"/>
                             <fa:PackIconFontAwesome Kind="PrintSolid" Width="14" Height="14" 
                                                     Margin="6,0,0,0" Foreground="#2563EB" VerticalAlignment="Center"/>
                         </StackPanel>
+                    </Button>
+                    <Button x:Name="btnExport" Click="BtnExport_Click" 
+                            Style="{StaticResource GridToolButton}" Margin="0,4,0,4">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Static res:Strings.export}" Foreground="#2563EB" VerticalAlignment="Center"/>
+                            <fa:PackIconFontAwesome Kind="DownloadSolid" Width="14" Height="14" 
+                                                    Margin="6,0,0,0" Foreground="#2563EB" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="btnRefresh" Click="BtnRefresh_Click"
+                            Style="{StaticResource GridToolButton}" Margin="0,4,0,4" ToolTip="{x:Static res:Strings.report_refresh}">
+                        <fa:PackIconFontAwesome Kind="ArrowsRotateSolid" Width="14" Height="14" Foreground="#3B82F6" VerticalAlignment="Center"/>
+                    </Button>
+                    <Button x:Name="btnViewDetails" Click="BtnViewDetails_Click" Style="{StaticResource GridToolButton}" 
+                            Margin="0,4,0,4" ToolTip="{x:Static res:Strings.purchase_report_details}" IsEnabled="False">
+                        <fa:PackIconFontAwesome Kind="CircleInfoSolid" Width="14" Height="14" Foreground="#3B82F6"/>
                     </Button>
                     <Button x:Name="btnDelete" Click="BtnDeleteInvoice_Click" 
                             Style="{StaticResource GridToolButton}" Margin="0,4,0,4">
@@ -228,23 +244,6 @@
                         <TextBlock x:Name="lblSelectedClient"/>
                     </Button>
                 </StackPanel>
-
-                <!-- Separator -->
-                <Rectangle Width="1" Height="24" Fill="#E2E8F0" Margin="12,4"/>
-
-                <!-- Row Action Buttons -->
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,4">
-                    <TextBlock Text="{x:Static res:Strings.sales_report_actions}" Foreground="#94A3B8" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <Button x:Name="btnPrintInvoice" Click="BtnPrintInvoice_Click" Style="{StaticResource ActionButton}" ToolTip="{x:Static res:Strings.print}" IsEnabled="False">
-                        <fa:PackIconFontAwesome Kind="PrintSolid" Foreground="#2563EB" Width="11" Height="11"/>
-                    </Button>
-                    <Button x:Name="btnViewInvoice" Click="BtnViewInvoice_Click" Style="{StaticResource ActionButton}" ToolTip="{x:Static res:Strings.purchase_report_view_details}" Margin="6,0,0,0" IsEnabled="False">
-                        <fa:PackIconFontAwesome Kind="EyeSolid" Foreground="#64748B" Width="11" Height="11"/>
-                    </Button>
-                    <Button x:Name="btnViewDetails" Click="BtnViewDetails_Click" Style="{StaticResource ActionButton}" ToolTip="{x:Static res:Strings.purchase_report_details}" Margin="6,0,0,0" IsEnabled="False">
-                        <fa:PackIconFontAwesome Kind="CircleInfoSolid" Foreground="#3B82F6" Width="11" Height="11"/>
-                    </Button>
-                </StackPanel>
             </WrapPanel>
         </Border>
 
@@ -281,7 +280,8 @@
                           FontWeight="SemiBold"
                                                      VerticalContentAlignment="Center"
                            helpers:DataGridHelper.ShowRowNumbers="True"
-                           SelectionChanged="DgvSales_SelectionChanged">
+                           SelectionChanged="DgvSales_SelectionChanged"
+                           MouseDoubleClick="DgvSales_MouseDoubleClick">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="#" Width="35" FontSize="10" FontWeight="SemiBold"
                                             Binding="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=Header}">

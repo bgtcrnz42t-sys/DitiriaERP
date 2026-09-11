@@ -12,6 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using Nexus.Reports;
 using QuestPDF.Fluent;
@@ -79,8 +80,6 @@ namespace Nexus.Views
         private void DgvSales_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             bool hasSelection = dgvSales.SelectedItem is SaleSummaryRowUI;
-            btnPrintInvoice.IsEnabled = hasSelection;
-            btnViewInvoice.IsEnabled = hasSelection;
             btnViewDetails.IsEnabled = hasSelection;
         }
 
@@ -169,8 +168,19 @@ namespace Nexus.Views
             await LoadReportDataAsync();
         }
 
+        private async void BtnRefresh_Click(object sender, RoutedEventArgs e)
+        {
+            await LoadReportDataAsync();
+        }
+
         private async void BtnExport_Click(object sender, RoutedEventArgs e)
         {
+            if (dgvSales.SelectedItem is SaleSummaryRowUI selectedRow)
+            {
+                await ExportInvoiceToExcelAsync(selectedRow.ID);
+                return;
+            }
+
             if (_reports.Count == 0)
             {
                 MessageBox.Show(Strings.purchase_report_nothing_print, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
@@ -216,6 +226,60 @@ namespace Nexus.Views
                 }
 
                 string path = ExcelExportService.CreateTempPath("Rapport_Ventes");
+                ExcelExportService.Export(path, excelDt);
+                ExcelExportService.OpenFile(path);
+                MessageBox.Show(Strings.excel_export_success, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.purchase_report_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                pnlLoading.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private async Task ExportInvoiceToExcelAsync(string invoiceNumber)
+        {
+            try
+            {
+                pnlLoading.Visibility = Visibility.Visible;
+
+                string sql = @"SELECT vg.N_Facture, vg.Designation, vg.Reference, vg.Marque, vg.Unit, vg.Quant, vg.Prix_Gros, vg.Date_Vente, s.Code_barres, s.Category
+                   FROM VentesG vg
+                   LEFT JOIN Stock s ON s.ID_Article = COALESCE(vg.ID_Article, 0) OR s.Reference = vg.Reference
+                   WHERE vg.N_Facture = @inv";
+
+                DataTable dt = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@inv", invoiceNumber) });
+
+                var excelDt = new DataTable();
+                excelDt.Columns.Add(Strings.stock_col_reference, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_designation, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_brand, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_unit, typeof(string));
+                excelDt.Columns.Add(Strings.excel_col_code, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_category, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_wholesale_price, typeof(decimal));
+                excelDt.Columns.Add(Strings.report_col_qty, typeof(decimal));
+                excelDt.Columns.Add(Strings.purchase_report_col_date, typeof(string));
+
+                foreach (DataRow r in dt.Rows)
+                {
+                    excelDt.Rows.Add(
+                        ToStr(r["Reference"]),
+                        ToStr(r["Designation"]),
+                        ToStr(r["Marque"]),
+                        ToStr(r["Unit"]),
+                        ToStr(r["Code_barres"]),
+                        ToStr(r["Category"]),
+                        ToDec(r["Prix_Gros"]),
+                        ToDec(r["Quant"]),
+                        ToDateTime(r["Date_Vente"]).ToString("dd/MM/yyyy"));
+                }
+
+                string safeInv = string.Join("_", invoiceNumber.Split(Path.GetInvalidFileNameChars()));
+                string path = ExcelExportService.CreateTempPath("Facture_Vente_" + safeInv);
                 ExcelExportService.Export(path, excelDt);
                 ExcelExportService.OpenFile(path);
                 MessageBox.Show(Strings.excel_export_success, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
@@ -492,12 +556,12 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
             return null;
         }
 
-        private async void BtnPrintReport_Click(object sender, RoutedEventArgs e)
+        private async Task<string?> BuildReportPdfAsync()
         {
             if (_reports.Count == 0)
             {
                 MessageBox.Show(Strings.purchase_report_nothing_print, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
+                return null;
             }
 
             try
@@ -507,8 +571,6 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
                 {
                     var invoiceNumbers = _allInvoiceIds;
 
-                    // Modification s�curit� et technique: utiliser PARAMETERS au lieu de JOIN STRING
-                    // Note: puisque IN n�cessite une liste, on la garde temporairement ainsi mais avec nettoyage des donn�es
                     string formattedInvoices = string.Join("','", invoiceNumbers.Select(id => id.Replace("'", "''")));
                     string sql = $@"SELECT vg.N_Facture, vg.Designation, vg.Reference, vg.Marque, vg.Unit, vg.Quant, vg.Prix_Gros, vg.Date_Vente, s.Code_barres, s.Category
                        FROM VentesG vg
@@ -522,7 +584,6 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
                     var toDate = dpTo.SelectedDate;
                     var searchText = txtSearch.Text;
 
-                    // Solution radicale au probl�me du fichier temporaire: nom unique pour chaque rapport
                     string uniqueId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
                     string path = Path.Combine(Path.GetTempPath(), $"Rapport_Ventes_{uniqueId}.pdf");
 
@@ -557,7 +618,7 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
                         doc.GeneratePdf(path);
                     });
 
-                    DisplayPdfInPage(path);
+                    return path;
                 }
                 finally
                 {
@@ -567,6 +628,46 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
             catch (Exception ex)
             {
                 MessageBox.Show(string.Format(Strings.purchase_report_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+                return null;
+            }
+        }
+
+        private async void BtnPrintReport_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgvSales.SelectedItem is SaleSummaryRowUI selectedRow)
+            {
+                await ViewSpecificInvoiceInPageAsync(selectedRow.ID);
+                return;
+            }
+            var path = await BuildReportPdfAsync();
+            if (path != null)
+                DisplayPdfInPage(path);
+        }
+
+        private async void BtnPrintNow_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgvSales.SelectedItem is SaleSummaryRowUI selectedRow)
+            {
+                await PrintSpecificInvoiceAsync(selectedRow.ID);
+                return;
+            }
+            var path = await BuildReportPdfAsync();
+            if (path == null) return;
+            await PrintReportPdfAsync(path);
+        }
+
+        private async Task PrintReportPdfAsync(string path)
+        {
+            var settings = PrintSettingsManager.GetSettings();
+            if (settings.SkipPrintDialog && !string.IsNullOrEmpty(settings.DefaultPrinter))
+            {
+                await PrintDirectly(path, settings);
+            }
+            else
+            {
+                var pdfViewer = new PdfViewerWindow(path, Strings.print);
+                pdfViewer.Owner = Window.GetWindow(this);
+                pdfViewer.ShowDialog();
             }
         }
 
@@ -695,13 +796,6 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
             }
         }
 
-        private async void BtnPrintInvoice_Click(object sender, RoutedEventArgs e)
-        {
-            if (dgvSales.SelectedItem is SaleSummaryRowUI row)
-            {
-                await PrintSpecificInvoiceAsync(row.ID);
-            }
-        }
 
         private async Task PrintSpecificInvoiceAsync(string invoiceNumber)
         {
@@ -843,14 +937,6 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
             }
         }
 
-        private async void BtnViewInvoice_Click(object sender, RoutedEventArgs e)
-        {
-            if (dgvSales.SelectedItem is SaleSummaryRowUI row)
-            {
-                await ViewSpecificInvoiceInPageAsync(row.ID);
-            }
-        }
-
         private async Task ViewSpecificInvoiceInPageAsync(string invoiceNumber)
         {
             try
@@ -947,48 +1033,56 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
         private async void BtnViewDetails_Click(object sender, RoutedEventArgs e)
         {
             if (dgvSales.SelectedItem is SaleSummaryRowUI row)
+                await ShowInvoiceDetailsAsync(row);
+        }
+
+        private void DgvSales_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (dgvSales.SelectedItem is SaleSummaryRowUI row)
+                _ = ShowInvoiceDetailsAsync(row);
+        }
+
+        private async Task ShowInvoiceDetailsAsync(SaleSummaryRowUI row)
+        {
+            try
             {
-                try
+                string sql = @"
+                    SELECT vg.*, c.Nom_Client as ClientName 
+                    FROM VentesG vg 
+                    LEFT JOIN Clients c ON vg.ID_Client = c.ID_Client 
+                    WHERE vg.N_Facture = @inv";
+
+                DataTable dt = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@inv", row.ID) });
+
+                var items = new List<InvoiceDetailsDialog.InvoiceItem>();
+                foreach (DataRow r in dt.Rows)
                 {
-                    // Query details from VentesG for the selected invoice
-                    string sql = @"
-                        SELECT vg.*, c.Nom_Client as ClientName 
-                        FROM VentesG vg 
-                        LEFT JOIN Clients c ON vg.ID_Client = c.ID_Client 
-                        WHERE vg.N_Facture = @inv";
-
-                    DataTable dt = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@inv", row.ID) });
-
-                    var items = new List<InvoiceDetailsDialog.InvoiceItem>();
-                    foreach (DataRow r in dt.Rows)
+                    items.Add(new InvoiceDetailsDialog.InvoiceItem
                     {
-                        items.Add(new InvoiceDetailsDialog.InvoiceItem
-                        {
-                            Reference = ToStr(r["Reference"]),
-                            Designation = ToStr(r["Designation"]),
-                            Marque = ToStr(r["Marque"]),
-                            Unit = r.Table.Columns.Contains("Unit") ? ToStr(r["Unit"]) : "",
-                            Qty = ToDec(r["Quant"]),
-                            Price = ToDec(r["Prix_Gros"])
-                        });
-                    }
-
-                    if (items.Count == 0) return;
-
-                    var dialog = new InvoiceDetailsDialog(
-                        Strings.sales_report_detail_dialog_title,
-                        string.Format(Strings.purchase_report_invoice_no_format, row.ID),
-                        row.ID,
-                        row.Date,
-                        row.Client,
-                        row.Montant,
-                        items
-                    );
-                    dialog.Owner = Window.GetWindow(this);
-                    dialog.ShowDialog();
+                        Reference = ToStr(r["Reference"]),
+                        Designation = ToStr(r["Designation"]),
+                        Marque = ToStr(r["Marque"]),
+                        Unit = r.Table.Columns.Contains("Unit") ? ToStr(r["Unit"]) : "",
+                        Qty = ToDec(r["Quant"]),
+                        Price = ToDec(r["Prix_Gros"])
+                    });
                 }
-                catch (Exception ex) { MessageBox.Show(string.Format(Strings.report_error_format, ex.Message)); }
+
+                if (items.Count == 0) return;
+
+                var dialog = new InvoiceDetailsDialog(
+                    Strings.sales_report_detail_dialog_title,
+                    string.Format(Strings.purchase_report_invoice_no_format, row.ID),
+                    row.ID,
+                    row.Date,
+                    row.Client,
+                    row.Montant,
+                    items
+                );
+                dialog.Owner = Window.GetWindow(this);
+                dialog.ShowDialog();
             }
+            catch (Exception ex) { MessageBox.Show(string.Format(Strings.report_error_format, ex.Message)); }
         }
 
         private void BtnPrintPreviewPdf_Click(object sender, RoutedEventArgs e)

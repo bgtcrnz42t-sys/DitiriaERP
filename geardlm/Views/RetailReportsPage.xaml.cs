@@ -81,6 +81,11 @@ namespace Nexus.Views
             await LoadReportDataAsync();
         }
 
+        private async void BtnRefresh_Click(object sender, RoutedEventArgs e)
+        {
+            await LoadReportDataAsync();
+        }
+
         private async void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
         {
             txtSearchHint.Visibility = string.IsNullOrWhiteSpace(txtSearch.Text) ? Visibility.Visible : Visibility.Collapsed;
@@ -191,10 +196,34 @@ namespace Nexus.Views
 
         private async void BtnPrintReport_Click(object sender, RoutedEventArgs e)
         {
+            var path = await BuildReportPdfAsync();
+            if (path != null)
+                DisplayPdfInPage(path);
+        }
+
+        private async void BtnPrintNow_Click(object sender, RoutedEventArgs e)
+        {
+            var path = await BuildReportPdfAsync();
+            if (path == null) return;
+            var settings = PrintSettingsManager.GetSettings();
+            if (settings.SkipPrintDialog && !string.IsNullOrEmpty(settings.DefaultPrinter))
+            {
+                await PrintDirectly(path, settings);
+            }
+            else
+            {
+                var pdfViewer = new PdfViewerWindow(path, Strings.print);
+                pdfViewer.Owner = Window.GetWindow(this);
+                pdfViewer.ShowDialog();
+            }
+        }
+
+        private async Task<string?> BuildReportPdfAsync()
+        {
             if (_reports.Count == 0)
             {
                 MessageBox.Show(Strings.retail_report_nothing_print_period, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
+                return null;
             }
 
             try
@@ -262,14 +291,18 @@ namespace Nexus.Views
                         doc.GeneratePdf(path);
                     });
 
-                    DisplayPdfInPage(path);
+                    return path;
                 }
                 finally
                 {
                     pnlLoading.Visibility = Visibility.Collapsed;
                 }
             }
-            catch (Exception ex) { MessageBox.Show(string.Format(Strings.purchase_report_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.purchase_report_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+                return null;
+            }
         }
 
         private async void BtnExport_Click(object sender, RoutedEventArgs e)

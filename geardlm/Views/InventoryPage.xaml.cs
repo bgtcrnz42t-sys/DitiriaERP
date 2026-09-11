@@ -35,6 +35,13 @@ namespace Nexus.Views
         private Dictionary<int, IndexedProduct> _indexById = new();
         private bool _indexReady = false;
         private List<int> _filteredIds = new();
+        private bool _indexDirty;
+        private long _knownCheckMaxId;
+        private int _knownCheckCount;
+        private decimal _knownCheckSum;
+        private int _refreshRunning;
+        private bool _indexBuilding;
+        private readonly System.Windows.Threading.DispatcherTimer _stockRefreshTimer;
 
         private class IndexedProduct
         {
@@ -60,6 +67,12 @@ namespace Nexus.Views
             colPrixAchat.Visibility = (UserSession.CanBuy || UserSession.CanAccessStock || UserSession.IsAdmin)
                 ? Visibility.Visible : Visibility.Collapsed;
 
+            _stockRefreshTimer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(30)
+            };
+            _stockRefreshTimer.Tick += async (s, e) => await RefreshStockIfChangedAsync();
+
             Loaded += InventoryPage_Loaded;
             Unloaded += InventoryPage_Unloaded;
         }
@@ -68,6 +81,7 @@ namespace Nexus.Views
         {
             ApplyColumnVisibility();
             _currentStockState = 0;
+            _stockRefreshTimer.Start();
             await LoadStockAsync(replace: true, refreshBrands: true);
             if (txtSearchHint != null)
                 txtSearchHint.Visibility = Visibility.Visible;
@@ -116,6 +130,7 @@ namespace Nexus.Views
 
         private void InventoryPage_Unloaded(object sender, RoutedEventArgs e)
         {
+            _stockRefreshTimer.Stop();
             Loaded -= InventoryPage_Loaded;
             _searchCts?.Cancel();
             _searchCts?.Dispose();
@@ -124,20 +139,186 @@ namespace Nexus.Views
 
         private async Task LoadStockAsync(bool replace = false, bool refreshBrands = false)
         {
-            if (!_indexReady)
+            if ((!_indexReady || _indexDirty) && !_indexBuilding)
             {
-                _isLoading = true;
-                UpdateLoadingState();
-                await LoadIndexAsync();
+                _indexBuilding = true;
+                _ = FinishIndexBuildAsync();
             }
 
             await LoadPageAsync(0);
 
             if (refreshBrands)
-                await RefreshBrandFilter();
+                LateRefreshFiltersAsync();
+        }
 
-            if (refreshBrands)
-                await RefreshCategoryFilter();
+        private async void LateRefreshFiltersAsync()
+        {
+            await Task.Delay(300);
+            await RefreshBrandFilter();
+            await RefreshCategoryFilter();
+        }
+
+        private async Task FinishIndexBuildAsync()
+        {
+            try
+            {
+                await LoadIndexAsync();
+                if (_indexReady)
+                {
+                    await ApplyIndexToUiAsync();
+                    await RefreshVisibleRowsAsync();
+                }
+            }
+            catch
+            {
+                // Best-effort — the UI keeps working through the direct query path.
+            }
+            finally
+            {
+                _indexBuilding = false;
+            }
+        }
+
+        private async Task RefreshVisibleRowsAsync()
+        {
+            try
+            {
+                if (_rows.Count == 0) return;
+                var visibleIds = _rows.Select(r => r.IdArticle).ToList();
+                var idParams = new string[visibleIds.Count];
+                var pars = new FbParameter[visibleIds.Count];
+                for (int i = 0; i < visibleIds.Count; i++)
+                {
+                    idParams[i] = $"@id{i}";
+                    pars[i] = new FbParameter($"@id{i}", visibleIds[i]);
+                }
+                bool hasTva = await StockHasTvaColumnAsync();
+                string tvaCol = hasTva ? ", TVA" : "";
+                string sql = $"""
+                    SELECT ID_Article, Code_barres, Reference, Designation, Marque, Category,
+                           Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4{tvaCol}
+                    FROM Stock WHERE ID_Article IN ({string.Join(",", idParams)})
+                    """;
+                DataTable dt = await DatabaseService.QueryAsync(sql, pars);
+                var freshById = new Dictionary<int, StockRow>(dt.Rows.Count);
+                foreach (DataRow r in dt.Rows)
+                    freshById[ToInt(r["ID_Article"])] = BuildStockRow(r, hasTva);
+
+                foreach (var row in _rows)
+                {
+                    if (!freshById.TryGetValue(row.IdArticle, out var fresh)) continue;
+                    row.CodeBarres = fresh.CodeBarres;
+                    row.Reference = fresh.Reference;
+                    row.Designation = fresh.Designation;
+                    row.Marque = fresh.Marque;
+                    row.Category = fresh.Category;
+                    row.Unit = fresh.Unit;
+                    row.Quant = fresh.Quant;
+                    row.StockMin = fresh.StockMin;
+                    row.PrixAchat = fresh.PrixAchat;
+                    row.PrixGros = fresh.PrixGros;
+                    row.PrixDetail = fresh.PrixDetail;
+                    row.Prix3 = fresh.Prix3;
+                    row.Prix4 = fresh.Prix4;
+                    row.Tva = fresh.Tva;
+                    row.StatusBrush = fresh.StatusBrush;
+                    row.OnPropertyChanged(nameof(StockRow.CodeBarres));
+                    row.OnPropertyChanged(nameof(StockRow.Reference));
+                    row.OnPropertyChanged(nameof(StockRow.Designation));
+                    row.OnPropertyChanged(nameof(StockRow.Marque));
+                    row.OnPropertyChanged(nameof(StockRow.Category));
+                    row.OnPropertyChanged(nameof(StockRow.Unit));
+                    row.OnPropertyChanged(nameof(StockRow.Unite));
+                    row.OnPropertyChanged(nameof(StockRow.UnitDisplay));
+                    row.OnPropertyChanged(nameof(StockRow.Quant));
+                    row.OnPropertyChanged(nameof(StockRow.IsOutOfStock));
+                    row.OnPropertyChanged(nameof(StockRow.IsLowStock));
+                    row.OnPropertyChanged(nameof(StockRow.StockMin));
+                    row.OnPropertyChanged(nameof(StockRow.PrixAchat));
+                    row.OnPropertyChanged(nameof(StockRow.PrixGros));
+                    row.OnPropertyChanged(nameof(StockRow.PrixDetail));
+                    row.OnPropertyChanged(nameof(StockRow.Prix3));
+                    row.OnPropertyChanged(nameof(StockRow.Prix4));
+                }
+            }
+            catch
+            {
+                // Best-effort — visible rows stay as-is on any failure.
+            }
+        }
+
+        private async Task ApplyIndexToUiAsync()
+        {
+            _filteredIds.Clear();
+            foreach (var p in _index)
+                if (MatchesFilter(p)) _filteredIds.Add(p.Id);
+
+            bool hasSearch = !string.IsNullOrEmpty(_currentSearch);
+            if (!hasSearch)
+            {
+                string where = "1=1";
+                var pars = new List<FbParameter>();
+                bool hasBrand = !string.IsNullOrEmpty(_currentBrand) && _currentBrand != Strings.stock_all_brands;
+                bool hasCategory = !string.IsNullOrEmpty(_currentCategory) && _currentCategory != Strings.stock_all_categories;
+                if (hasBrand) { where += " AND Marque = @brand"; pars.Add(new FbParameter("@brand", _currentBrand)); }
+                if (hasCategory) { where += " AND Category = @category"; pars.Add(new FbParameter("@category", _currentCategory)); }
+                if (_currentStockState == 1) where += " AND Quant <= 0";
+                else if (_currentStockState == 2) where += " AND Quant <= Stock_Min";
+                else if (_currentStockState == 3) where += " AND Quant > Stock_Min";
+                DataTable countDt = await DatabaseService.QueryAsync($"SELECT COUNT(*) FROM Stock WHERE {where}", pars.ToArray());
+                if (countDt.Rows.Count > 0 && countDt.Rows[0][0] != DBNull.Value)
+                    _totalCount = Convert.ToInt32(countDt.Rows[0][0]);
+            }
+            else
+            {
+                _totalCount = _filteredIds.Count;
+            }
+
+            int inStock = 0, lowStock = 0, outOfStock = 0;
+            decimal totalQuant = 0m;
+            foreach (int id in _filteredIds)
+            {
+                if (_indexById.TryGetValue(id, out var ip))
+                {
+                    if (ip.Quant <= 0) outOfStock++;
+                    else { inStock++; if (ip.Quant <= ip.StockMin) lowStock++; }
+                    totalQuant += ip.Quant;
+                }
+            }
+            _hasMore = ((_currentPage + 1) * PageSize) < _filteredIds.Count;
+            UpdateUIStats(inStock, lowStock, outOfStock, _totalCount, totalQuant);
+        }
+
+        private async Task RefreshStockIfChangedAsync()
+        {
+            if (_indexBuilding || Interlocked.Exchange(ref _refreshRunning, 1) != 0) return;
+            try
+            {
+                DataTable dt = await DatabaseService.QueryAsync(
+                    "SELECT MAX(ID_Article) AS M, COUNT(*) AS C, COALESCE(SUM(Quant),0) AS S FROM Stock");
+                if (dt.Rows.Count == 0) return;
+                long m = dt.Rows[0]["M"] == DBNull.Value ? 0 : Convert.ToInt64(dt.Rows[0]["M"]);
+                int c = dt.Rows[0]["C"] == DBNull.Value ? 0 : Convert.ToInt32(dt.Rows[0]["C"]);
+                decimal s = dt.Rows[0]["S"] == DBNull.Value ? 0m : Convert.ToDecimal(dt.Rows[0]["S"]);
+                if (m == _knownCheckMaxId && c == _knownCheckCount && s == _knownCheckSum)
+                    return;
+
+                _indexReady = false;
+                await LoadIndexAsync();
+                if (_indexReady)
+                {
+                    await ApplyIndexToUiAsync();
+                    await RefreshVisibleRowsAsync();
+                }
+            }
+            catch
+            {
+                // Best-effort background refresh — never disrupts the UI.
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _refreshRunning, 0);
+            }
         }
 
         private async Task LoadPageAsync(int page, bool append = false)
@@ -151,7 +332,7 @@ namespace Nexus.Views
             await _loadLock.WaitAsync();
             try
             {
-                _isLoading = !append || _rows.Count == 0;
+                _isLoading = _rows.Count == 0;
                 if (append) _isLoadingMore = true;
                 UpdateLoadingState();
 
@@ -169,7 +350,6 @@ namespace Nexus.Views
 
                 if (!append)
                 {
-                    _rows.Clear();
                     _currentPage = 0;
                     _hasMore = true;
 
@@ -242,29 +422,7 @@ namespace Nexus.Views
                     var byId = new Dictionary<int, StockRow>(pageIds.Count);
                     foreach (DataRow r in dt.Rows)
                     {
-                        decimal quant = ToDec(r["Quant"]);
-                        decimal stockMin = ToDec(r["Stock_Min"]);
-                        var row = new StockRow
-                        {
-                            IdArticle = ToInt(r["ID_Article"]),
-                            CodeBarres = ToStr(r["Code_barres"]),
-                            Reference = ToStr(r["Reference"]),
-                            Designation = ToStr(r["Designation"]),
-                            Marque = ToStr(r["Marque"]),
-                            Category = r.Table.Columns.Contains("Category") ? ToStr(r["Category"]) : "",
-                            Quant = quant,
-                            StockMin = stockMin,
-                            Unit = ToStr(r["Unit"]),
-                            PrixAchat = ToDec(r["Prix_Achat"]),
-                            PrixGros = ToDec(r["Prix_Gros"]),
-                            PrixDetail = ToDec(r["Prix_Detail"]),
-                            Prix3 = ToDec(r["Prix_3"]),
-                            Prix4 = ToDec(r["Prix_4"]),
-                            Tva = hasTva ? ToDec(r["TVA"]) : 0m,
-                            StatusBrush = quant <= 0 ? Brushes.IndianRed
-                                : quant < stockMin ? Brushes.Goldenrod
-                                : Brushes.SeaGreen
-                        };
+                        var row = BuildStockRow(r, hasTva);
                         byId[row.IdArticle] = row;
                     }
                     foreach (int id in pageIds)
@@ -334,41 +492,109 @@ namespace Nexus.Views
         {
             try
             {
-                await _loadLock.WaitAsync();
-                try
-                {
-                    string sql = "SELECT ID_Article, Code_barres, Reference, Designation, Marque, Category, Quant, Stock_Min FROM Stock";
-                    DataTable dt = await DatabaseService.QueryAsync(sql);
+                const string cols = "ID_Article, Code_barres, Reference, Designation, Marque, Category, Quant, Stock_Min";
+                DataTable probe = await DatabaseService.QueryAsync(
+                        "SELECT MIN(ID_Article) AS Mn, MAX(ID_Article) AS Mx, COUNT(*) AS C FROM Stock");
+                    int count = probe.Rows.Count > 0 && probe.Rows[0]["C"] != DBNull.Value
+                        ? Convert.ToInt32(probe.Rows[0]["C"]) : 0;
+                    long minId = probe.Rows.Count > 0 && probe.Rows[0]["Mn"] != DBNull.Value
+                        ? Convert.ToInt64(probe.Rows[0]["Mn"]) : 0;
+                    long maxId = probe.Rows.Count > 0 && probe.Rows[0]["Mx"] != DBNull.Value
+                        ? Convert.ToInt64(probe.Rows[0]["Mx"]) : 0;
+
+                    if (count <= 0)
+                    {
+                        _index = new List<IndexedProduct>();
+                        _indexById = new Dictionary<int, IndexedProduct>();
+                        _indexReady = true;
+                        _indexDirty = false;
+                        _knownCheckMaxId = 0;
+                        _knownCheckCount = 0;
+                        _knownCheckSum = 0m;
+                        return;
+                    }
+
+                    int chunkCount = Math.Clamp((int)Math.Ceiling(count / 30000.0), 1, 12);
+                    long span = maxId - minId + 1;
+                    var chunkLists = new List<IndexedProduct>[chunkCount];
+                    var tasks = new List<Task>(chunkCount);
+
+                    for (int i = 0; i < chunkCount; i++)
+                    {
+                        long lo = minId + (long)(span * i / (double)chunkCount);
+                        long hi = i == chunkCount - 1
+                            ? maxId
+                            : minId + (long)(span * (i + 1) / (double)chunkCount) - 1;
+                        var list = new List<IndexedProduct>(count / chunkCount + 8);
+                        chunkLists[i] = list;
+
+                        int slice = i;
+                        tasks.Add(DatabaseService.ReadAsync(
+                            $"SELECT {cols} FROM Stock WHERE ID_Article >= @lo AND ID_Article <= @hi",
+                            new FbParameter[] { new FbParameter("@lo", lo), new FbParameter("@hi", hi) },
+                            reader =>
+                            {
+                                chunkLists[slice].Add(new IndexedProduct
+                                {
+                                    Id = Convert.ToInt32(reader.GetValue(0)),
+                                    CodeBarres = ToStr(reader.GetValue(1)),
+                                    Reference = ToStr(reader.GetValue(2)),
+                                    Designation = ToStr(reader.GetValue(3)),
+                                    Marque = ToStr(reader.GetValue(4)),
+                                    Category = ToStr(reader.GetValue(5)),
+                                    Quant = ToDec(reader.GetValue(6)),
+                                    StockMin = ToDec(reader.GetValue(7))
+                                });
+                            }));
+                    }
+
+                    await Task.WhenAll(tasks);
+
                     var result = await Task.Run(() =>
                     {
-                        var built = new List<IndexedProduct>(dt.Rows.Count);
-                        foreach (DataRow r in dt.Rows)
+                        var built = new List<IndexedProduct>(count);
+                        foreach (var chunk in chunkLists)
+                            built.AddRange(chunk);
+
+                        if (built.Count != count)
                         {
-                            built.Add(new IndexedProduct
-                            {
-                                Id = Convert.ToInt32(r["ID_Article"]),
-                                CodeBarres = r["Code_barres"]?.ToString() ?? "",
-                                Reference = r["Reference"]?.ToString() ?? "",
-                                Designation = r["Designation"]?.ToString() ?? "",
-                                Marque = r["Marque"]?.ToString() ?? "",
-                                Category = r.Table.Columns.Contains("Category") && r["Category"] != DBNull.Value ? r["Category"].ToString() ?? "" : "",
-                                Quant = ToDec(r["Quant"]),
-                                StockMin = ToDec(r["Stock_Min"])
-                            });
+                            var full = new List<IndexedProduct>(count);
+                            DatabaseService.ReadAsync(
+                                $"SELECT {cols} FROM Stock",
+                                null,
+                                reader =>
+                                {
+                                    full.Add(new IndexedProduct
+                                    {
+                                        Id = Convert.ToInt32(reader.GetValue(0)),
+                                        CodeBarres = ToStr(reader.GetValue(1)),
+                                        Reference = ToStr(reader.GetValue(2)),
+                                        Designation = ToStr(reader.GetValue(3)),
+                                        Marque = ToStr(reader.GetValue(4)),
+                                        Category = ToStr(reader.GetValue(5)),
+                                        Quant = ToDec(reader.GetValue(6)),
+                                        StockMin = ToDec(reader.GetValue(7))
+                                    });
+                                }).GetAwaiter().GetResult();
+                            if (full.Count > built.Count)
+                                built = full;
                         }
+
                         built.Sort((a, b) => b.Id.CompareTo(a.Id));
                         var byId = new Dictionary<int, IndexedProduct>(built.Count);
                         foreach (var p in built) byId[p.Id] = p;
                         return (built, byId);
                     });
+
                     _index = result.built;
                     _indexById = result.byId;
                     _indexReady = true;
-                }
-                finally
-                {
-                    _loadLock.Release();
-                }
+                    _indexDirty = false;
+                    _knownCheckMaxId = result.built.Count > 0 ? result.built[0].Id : 0;
+                    _knownCheckCount = result.built.Count;
+                    decimal csum = 0m;
+                    foreach (var p in result.built) csum += p.Quant;
+                    _knownCheckSum = csum;
             }
             catch
             {
@@ -382,7 +608,7 @@ namespace Nexus.Views
             try
             {
                 if (_isLoadingMore && append) { }
-                _isLoading = !append || _rows.Count == 0;
+                _isLoading = _rows.Count == 0;
                 if (append) _isLoadingMore = true;
                 UpdateLoadingState();
 
@@ -423,11 +649,10 @@ namespace Nexus.Views
 
                 if (!append)
                 {
-                    _rows.Clear();
                     _currentPage = 0;
                     _hasMore = true;
 
-                    if (!hasSearch)
+                    if (_indexReady && !hasSearch)
                     {
                         string statsSql = $@"SELECT
                         COALESCE(SUM(CASE WHEN Quant > 0 THEN 1 ELSE 0 END), 0) as InStock,
@@ -680,6 +905,33 @@ namespace Nexus.Views
         private static int ToInt(object? v) => v is null || v == DBNull.Value ? 0 : Convert.ToInt32(v);
         private static string ToStr(object? v) => v is null || v == DBNull.Value ? string.Empty : Convert.ToString(v) ?? string.Empty;
         private static decimal ToDec(object? v) => v is null || v == DBNull.Value ? 0m : Convert.ToDecimal(v);
+
+        private static StockRow BuildStockRow(DataRow r, bool hasTva)
+        {
+            decimal quant = ToDec(r["Quant"]);
+            decimal stockMin = ToDec(r["Stock_Min"]);
+            return new StockRow
+            {
+                IdArticle = ToInt(r["ID_Article"]),
+                CodeBarres = ToStr(r["Code_barres"]),
+                Reference = ToStr(r["Reference"]),
+                Designation = ToStr(r["Designation"]),
+                Marque = ToStr(r["Marque"]),
+                Category = r.Table.Columns.Contains("Category") ? ToStr(r["Category"]) : "",
+                Quant = quant,
+                StockMin = stockMin,
+                Unit = ToStr(r["Unit"]),
+                PrixAchat = ToDec(r["Prix_Achat"]),
+                PrixGros = ToDec(r["Prix_Gros"]),
+                PrixDetail = ToDec(r["Prix_Detail"]),
+                Prix3 = ToDec(r["Prix_3"]),
+                Prix4 = ToDec(r["Prix_4"]),
+                Tva = hasTva ? ToDec(r["TVA"]) : 0m,
+                StatusBrush = quant <= 0 ? Brushes.IndianRed
+                    : quant < stockMin ? Brushes.Goldenrod
+                    : Brushes.SeaGreen
+            };
+        }
 
         private async void Row_MouseEnter(object sender, MouseEventArgs e)
         {
@@ -953,8 +1205,14 @@ namespace Nexus.Views
                 new[] { new FbParameter("@id", row.IdArticle) });
             if (dt.Rows.Count > 0)
             {
-                row.CodeBarres = dt.Rows[0]["Code_barres"]?.ToString() ?? "";
-                row.OnPropertyChanged(nameof(StockRow.CodeBarres));
+                string newCode = dt.Rows[0]["Code_barres"]?.ToString() ?? "";
+                if (newCode != row.CodeBarres)
+                {
+                    row.CodeBarres = newCode;
+                    row.OnPropertyChanged(nameof(StockRow.CodeBarres));
+                    if (_indexById.TryGetValue(row.IdArticle, out var trgIdx))
+                        trgIdx.CodeBarres = newCode;
+                }
             }
         }
 
@@ -964,7 +1222,10 @@ namespace Nexus.Views
             dialog.Owner = Window.GetWindow(this);
 
             if (dialog.ShowDialog() == true)
+            {
+                _indexDirty = true;
                 await LoadStockAsync(replace: true, refreshBrands: true);
+            }
         }
 
         private void DgvStock_KeyDown(object sender, KeyEventArgs e)
@@ -1048,6 +1309,8 @@ namespace Nexus.Views
                             new FbParameter("@newVal", (currentQty + newQty).ToString("F2")),
                             new FbParameter("@userId", UserSession.UserID)
                         });
+                    if (_indexById.TryGetValue(id, out var idx))
+                        idx.Quant = currentQty + newQty;
                     MessageBox.Show(Strings.stock_qty_added, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 else
@@ -1084,6 +1347,25 @@ namespace Nexus.Views
                         "INSERT INTO Stock (Reference, Designation, Marque, Category, Code_barres, Unit, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4" + tvaCols + ", Imag) " +
                         "VALUES (@ref, @des, @marque, @category, @cb, @unite, @quant, @smin, @pa, @pg, @pd, @p3, @p4" + tvaParams + ", @img) RETURNING ID_Article",
                         insertParms.ToArray());
+                    if (_indexReady)
+                    {
+                        var added = new IndexedProduct
+                        {
+                            Id = newId,
+                            CodeBarres = dialog.ProductCodeBarres ?? "",
+                            Reference = dialog.ProductReference ?? "",
+                            Designation = dialog.ProductDesignation ?? "",
+                            Marque = dialog.ProductMarque ?? "",
+                            Category = dialog.ProductCategory ?? "",
+                            Quant = dialog.Quantite,
+                            StockMin = dialog.StockMin
+                        };
+                        _index.Insert(0, added);
+                        _indexById[newId] = added;
+                        _knownCheckMaxId = Math.Max(_knownCheckMaxId, newId);
+                        _knownCheckCount++;
+                        _knownCheckSum += added.Quant;
+                    }
                     await DatabaseService.ExecuteAsync(
                         "INSERT INTO SystemLogs (TableName, OperationType, AffectedID, NewValue, UserID) VALUES (@table, @op, @affId, @newVal, @userId)",
                         new[] {
@@ -1228,6 +1510,17 @@ namespace Nexus.Views
                         new FbParameter("@userId", UserSession.UserID)
                     });
 
+                if (_indexById.TryGetValue(dialog.ProductId, out var idxP))
+                {
+                    idxP.CodeBarres = dialog.ProductCodeBarres ?? "";
+                    idxP.Reference = dialog.ProductReference ?? "";
+                    idxP.Designation = dialog.ProductDesignation ?? "";
+                    idxP.Marque = dialog.ProductMarque ?? "";
+                    idxP.Category = dialog.ProductCategory ?? "";
+                    idxP.Quant = dialog.Quantite;
+                    idxP.StockMin = dialog.StockMin;
+                }
+
                 await ShowSuccessFeedback();
 
                 var existing = _rows?.FirstOrDefault(r => r.IdArticle == dialog.ProductId);
@@ -1332,6 +1625,12 @@ namespace Nexus.Views
                     tx.Commit();
                 });
 
+                _indexById.Remove(row.IdArticle);
+                int idxR = _index.FindIndex(p => p.Id == row.IdArticle);
+                if (idxR >= 0) _index.RemoveAt(idxR);
+                _knownCheckCount--;
+                _knownCheckSum -= row.Quant;
+
                 MessageBox.Show($"تم حذف المنتج \"{row.Reference}\" بنجاح!", Strings.error_success,
                     MessageBoxButton.OK, MessageBoxImage.Information);
 
@@ -1419,8 +1718,14 @@ namespace Nexus.Views
                 new[] { new FbParameter("@id", row.IdArticle) });
             if (dt.Rows.Count > 0)
             {
-                row.CodeBarres = dt.Rows[0]["Code_barres"]?.ToString() ?? "";
-                row.OnPropertyChanged(nameof(StockRow.CodeBarres));
+                string newCode = dt.Rows[0]["Code_barres"]?.ToString() ?? "";
+                if (newCode != row.CodeBarres)
+                {
+                    row.CodeBarres = newCode;
+                    row.OnPropertyChanged(nameof(StockRow.CodeBarres));
+                    if (_indexById.TryGetValue(row.IdArticle, out var trgIdx))
+                        trgIdx.CodeBarres = newCode;
+                }
             }
         }
 

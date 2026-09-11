@@ -178,7 +178,37 @@ namespace Nexus.Views
             await LoadGridDataAsync();
         }
 
+        private async void BtnRefresh_Click(object sender, RoutedEventArgs e)
+        {
+            await LoadGridDataAsync();
+            await LoadOverallStatsAsync();
+        }
+
         private async void BtnPrintStatement_Click(object sender, RoutedEventArgs e)
+        {
+            var path = await BuildStatementPdfAsync();
+            if (path != null)
+                DisplayPdfInPage(path);
+        }
+
+        private async void BtnPrintNow_Click(object sender, RoutedEventArgs e)
+        {
+            var path = await BuildStatementPdfAsync();
+            if (path == null) return;
+            var settings = PrintSettingsManager.GetSettings();
+            if (settings.SkipPrintDialog && !string.IsNullOrEmpty(settings.DefaultPrinter))
+            {
+                await PrintDirectly(path, settings);
+            }
+            else
+            {
+                var pdfViewer = new PdfViewerWindow(path, Strings.print);
+                pdfViewer.Owner = Window.GetWindow(this);
+                pdfViewer.ShowDialog();
+            }
+        }
+
+        private async Task<string?> BuildStatementPdfAsync()
         {
             try
             {
@@ -242,9 +272,14 @@ namespace Nexus.Views
                 });
 
                 pnlLoading.Visibility = Visibility.Collapsed;
-                DisplayPdfInPage(path);
+                return path;
             }
-            catch (Exception ex) { MessageBox.Show(string.Format(Strings.client_report_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error); }
+            catch (Exception ex)
+            {
+                pnlLoading.Visibility = Visibility.Collapsed;
+                MessageBox.Show(string.Format(Strings.client_report_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+                return null;
+            }
         }
 
         private async void BtnViewStatement_Click(object sender, RoutedEventArgs e)

@@ -263,13 +263,25 @@
                                                     Margin="6,0,0,0" Foreground="#2563EB" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="btnExport" Click="BtnExport_Click" 
-                            Style="{StaticResource GridToolButton}" Margin="0,4,0,4">
+                    <Button x:Name="btnPrintNow" Click="BtnPrintNow_Click" 
+                            Style="{StaticResource GridToolButton}" Margin="0,4,8,4">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="{x:Static res:Strings.print}" Foreground="#2563EB" VerticalAlignment="Center"/>
                             <fa:PackIconFontAwesome Kind="PrintSolid" Width="14" Height="14" 
                                                     Margin="6,0,0,0" Foreground="#2563EB" VerticalAlignment="Center"/>
                         </StackPanel>
+                    </Button>
+                    <Button x:Name="btnExport" Click="BtnExport_Click" 
+                            Style="{StaticResource GridToolButton}" Margin="0,4,0,4">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Static res:Strings.export}" Foreground="#2563EB" VerticalAlignment="Center"/>
+                            <fa:PackIconFontAwesome Kind="DownloadSolid" Width="14" Height="14" 
+                                                    Margin="6,0,0,0" Foreground="#2563EB" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="btnRefresh" Click="BtnRefresh_Click"
+                            Style="{StaticResource GridToolButton}" Margin="0,4,0,4" ToolTip="{x:Static res:Strings.report_refresh}">
+                        <fa:PackIconFontAwesome Kind="ArrowsRotateSolid" Width="14" Height="14" Foreground="#3B82F6" VerticalAlignment="Center"/>
                     </Button>
                 </WrapPanel>
 

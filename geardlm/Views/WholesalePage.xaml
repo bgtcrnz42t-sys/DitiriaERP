@@ -703,7 +703,7 @@
                                                             <fa:PackIconFontAwesome Kind="MinusSolid" Width="10" Height="10" Foreground="#64748B"/>
                                                         </Button>
                                                         
-                                                        <TextBox Text="{Binding SelectedQuant, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat={}{0:G}, TargetNullValue=1}" 
+                                                        <TextBox Text="{Binding SelectedQuant, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, StringFormat={}{0:G}, TargetNullValue=1}" 
                                                                  Width="55" Height="24" Background="Transparent" BorderThickness="0"
                                                                  FontSize="12" FontWeight="Bold" Foreground="#0F172A"
                                                                  TextAlignment="Center" VerticalContentAlignment="Center"

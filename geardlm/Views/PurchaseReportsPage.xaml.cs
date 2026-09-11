@@ -11,6 +11,7 @@ using System.Drawing.Printing;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace Nexus.Views
@@ -142,8 +143,19 @@ namespace Nexus.Views
             await LoadReportDataAsync();
         }
 
+        private async void BtnRefresh_Click(object sender, RoutedEventArgs e)
+        {
+            await LoadReportDataAsync();
+        }
+
         private async void BtnExport_Click(object sender, RoutedEventArgs e)
         {
+            if (dgvPurchases.SelectedItem is PurchaseSummaryRow selectedRow)
+            {
+                await ExportInvoiceToExcelAsync(selectedRow.ID);
+                return;
+            }
+
             if (_reports.Count == 0)
             {
                 MessageBox.Show(Strings.purchase_report_nothing_print, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
@@ -189,6 +201,61 @@ namespace Nexus.Views
                 }
 
                 string path = ExcelExportService.CreateTempPath("Rapport_Achats");
+                ExcelExportService.Export(path, excelDt);
+                ExcelExportService.OpenFile(path);
+                MessageBox.Show(Strings.excel_export_success, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.purchase_report_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                pnlLoading.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private async Task ExportInvoiceToExcelAsync(string invoiceNumber)
+        {
+            try
+            {
+                pnlLoading.Visibility = Visibility.Visible;
+
+                string sql = @"
+                    SELECT a.Designation, a.Reference, a.Marque, a.Unit, a.Quant, a.Prix_Achat, a.Date_Achat, s.Code_barres, s.Category
+                    FROM Achats a 
+                    LEFT JOIN Stock s ON a.Reference = s.Reference
+                    WHERE a.N_Facture = @inv";
+
+                DataTable dt = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@inv", invoiceNumber) });
+
+                var excelDt = new DataTable();
+                excelDt.Columns.Add(Strings.stock_col_reference, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_designation, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_brand, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_unit, typeof(string));
+                excelDt.Columns.Add(Strings.excel_col_code, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_category, typeof(string));
+                excelDt.Columns.Add(Strings.stock_col_purchase_price, typeof(decimal));
+                excelDt.Columns.Add(Strings.report_col_qty, typeof(decimal));
+                excelDt.Columns.Add(Strings.purchase_report_col_date, typeof(string));
+
+                foreach (DataRow r in dt.Rows)
+                {
+                    excelDt.Rows.Add(
+                        ToStr(r["Reference"]),
+                        ToStr(r["Designation"]),
+                        ToStr(r["Marque"]),
+                        ToStr(r["Unit"]),
+                        ToStr(r["Code_barres"]),
+                        ToStr(r["Category"]),
+                        ToDec(r["Prix_Achat"]),
+                        ToDec(r["Quant"]),
+                        ToDateTime(r["Date_Achat"]).ToString("dd/MM/yyyy"));
+                }
+
+                string safeInv = string.Join("_", invoiceNumber.Split(Path.GetInvalidFileNameChars()));
+                string path = ExcelExportService.CreateTempPath("Facture_Achat_" + safeInv);
                 ExcelExportService.Export(path, excelDt);
                 ExcelExportService.OpenFile(path);
                 MessageBox.Show(Strings.excel_export_success, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
@@ -464,10 +531,44 @@ namespace Nexus.Views
 
         private async void BtnPrintReport_Click(object sender, RoutedEventArgs e)
         {
+            if (dgvPurchases.SelectedItem is PurchaseSummaryRow selectedRow)
+            {
+                await ViewDetailedInvoiceInPageAsync(selectedRow.ID);
+                return;
+            }
+            var path = await BuildReportPdfAsync();
+            if (path != null)
+                DisplayPdfInPage(path);
+        }
+
+        private async void BtnPrintNow_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgvPurchases.SelectedItem is PurchaseSummaryRow selectedRow)
+            {
+                await PrintDetailedInvoiceAsync(selectedRow.ID);
+                return;
+            }
+            var path = await BuildReportPdfAsync();
+            if (path == null) return;
+            var settings = PrintSettingsManager.GetSettings();
+            if (settings.SkipPrintDialog && !string.IsNullOrEmpty(settings.DefaultPrinter))
+            {
+                await PrintDirectly(path, settings);
+            }
+            else
+            {
+                var pdfViewer = new PdfViewerWindow(path, Strings.print);
+                pdfViewer.Owner = Window.GetWindow(this);
+                pdfViewer.ShowDialog();
+            }
+        }
+
+        private async Task<string?> BuildReportPdfAsync()
+        {
             if (_reports.Count == 0)
             {
                 MessageBox.Show(Strings.purchase_report_nothing_print, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
+                return null;
             }
 
             try
@@ -525,14 +626,18 @@ namespace Nexus.Views
                         doc.GeneratePdf(path);
                     });
 
-                    DisplayPdfInPage(path);
+                    return path;
                 }
                 finally
                 {
                     pnlLoading.Visibility = Visibility.Collapsed;
                 }
             }
-            catch (Exception ex) { MessageBox.Show(string.Format(Strings.purchase_report_report_error, ex.Message)); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.purchase_report_report_error, ex.Message));
+                return null;
+            }
         }
 
         private async Task PrintDirectly(string pdfPath, DatabaseService.PrintSettings settings)
@@ -663,17 +768,7 @@ namespace Nexus.Views
         private void DgvPurchases_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             bool hasSelection = dgvPurchases.SelectedItem is PurchaseSummaryRow;
-            btnPrintInvoice.IsEnabled = hasSelection;
-            btnViewInvoice.IsEnabled = hasSelection;
             btnViewDetails.IsEnabled = hasSelection;
-        }
-
-        private async void BtnPrintInvoice_Click(object sender, RoutedEventArgs e)
-        {
-            if (dgvPurchases.SelectedItem is PurchaseSummaryRow row)
-            {
-                await PrintDetailedInvoiceAsync(row.ID);
-            }
         }
 
         private async Task PrintDetailedInvoiceAsync(string invoiceNumber)
@@ -779,14 +874,6 @@ namespace Nexus.Views
             return await DatabaseService.GetShopInfoAsync();
         }
 
-        private async void BtnViewInvoice_Click(object sender, RoutedEventArgs e)
-        {
-            if (dgvPurchases.SelectedItem is PurchaseSummaryRow row)
-            {
-                await ViewDetailedInvoiceInPageAsync(row.ID);
-            }
-        }
-
         private async Task ViewDetailedInvoiceInPageAsync(string invoiceNumber)
         {
             try
@@ -869,13 +956,22 @@ namespace Nexus.Views
         private async void BtnViewDetails_Click(object sender, RoutedEventArgs e)
         {
             if (dgvPurchases.SelectedItem is PurchaseSummaryRow row)
+                await ShowPurchaseDetailsAsync(row);
+        }
+
+        private void DgvPurchases_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (dgvPurchases.SelectedItem is PurchaseSummaryRow row)
+                _ = ShowPurchaseDetailsAsync(row);
+        }
+
+        private async Task ShowPurchaseDetailsAsync(PurchaseSummaryRow row)
+        {
+            var dialog = new PurchaseDialog(row.ID);
+            dialog.Owner = Window.GetWindow(this);
+            if (dialog.ShowDialog() == true)
             {
-                var dialog = new PurchaseDialog(row.ID);
-                dialog.Owner = Window.GetWindow(this);
-                if (dialog.ShowDialog() == true)
-                {
-                    await LoadReportDataAsync();
-                }
+                await LoadReportDataAsync();
             }
         }
 

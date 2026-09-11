@@ -33,10 +33,23 @@ namespace Nexus.Views
         private bool _hasMore = true;
         private System.Collections.ObjectModel.ObservableCollection<StockReportItem> _rows = new();
 
+        private int _knownCheckMaxId;
+        private long _knownCheckCount;
+        private decimal _knownCheckSum;
+        private int _refreshRunning;
+        private System.Windows.Threading.DispatcherTimer? _stockRefreshTimer;
+
         public StockReportsPage()
         {
             InitializeComponent();
             Enum.TryParse<FlowDirection>(Strings.app_flow_direction, out var dir); FlowDirection = dir;
+
+            _stockRefreshTimer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(30)
+            };
+            _stockRefreshTimer.Tick += RefreshStockTimer_Tick;
+
             Loaded += StockReportsPage_Loaded;
             Unloaded += StockReportsPage_Unloaded;
         }
@@ -56,6 +69,7 @@ namespace Nexus.Views
             UpdateCardsFromGrid();
             if (txtSearchHint != null)
                 txtSearchHint.Visibility = Visibility.Visible;
+            _stockRefreshTimer?.Start();
         }
 
         private async Task RefreshCategoryFilterAsync()
@@ -87,6 +101,8 @@ namespace Nexus.Views
         {
             Loaded -= StockReportsPage_Loaded;
             _isUnloaded = true;
+            _stockRefreshTimer?.Stop();
+            _stockRefreshTimer = null;
             if (_currentPdfDocument != null)
             {
                 pdfRenderer.Document = null;
@@ -111,6 +127,143 @@ namespace Nexus.Views
         private async Task LoadGridDataAsync()
         {
             await LoadPageAsync(0);
+        }
+
+        private async void RefreshStockTimer_Tick(object? sender, EventArgs e)
+        {
+            if (_isLoading || _isLoadingMore || _isUnloaded || _refreshRunning == 1)
+            {
+                _stockRefreshTimer?.Stop(); _stockRefreshTimer?.Start();
+                return;
+            }
+            await RefreshStockIfChangedAsync();
+        }
+
+        private async Task RefreshStockIfChangedAsync()
+        {
+            if (Interlocked.CompareExchange(ref _refreshRunning, 1, 0) != 0) return;
+            try
+            {
+                DataTable probe = await DatabaseService.QueryAsync(
+                    "SELECT COALESCE(MAX(ID_Article),0) AS M, COUNT(*) AS C, COALESCE(SUM(Quant),0) AS S FROM Stock");
+                if (probe.Rows.Count == 0) return;
+                int maxId = ToInt(probe.Rows[0]["M"]);
+                long count = Convert.ToInt64(probe.Rows[0]["C"]);
+                decimal sum = ToDec(probe.Rows[0]["S"]);
+
+                if (maxId == _knownCheckMaxId && count == _knownCheckCount && sum == _knownCheckSum)
+                    return;
+
+                _knownCheckMaxId = maxId;
+                _knownCheckCount = count;
+                _knownCheckSum = sum;
+
+                await RefreshGridSilentlyAsync();
+            }
+            catch
+            {
+                // Best-effort background refresh only.
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _refreshRunning, 0);
+            }
+        }
+
+        private async Task RefreshGridSilentlyAsync()
+        {
+            if (_rows.Count == 0) return;
+
+            string where = "1=1";
+            string search = txtSearch?.Text?.Trim() ?? "";
+            if (!string.IsNullOrEmpty(search))
+            {
+                where += " AND (Code_barres = @searchPattern OR Reference STARTING WITH @searchPattern OR Designation CONTAINING @searchPattern)";
+            }
+            if (!string.IsNullOrEmpty(_currentCategory) && _currentCategory != Strings.stock_all_categories)
+            {
+                where += " AND Category = @category";
+            }
+            int stateIndex = cbStockState?.SelectedIndex ?? 0;
+            if (stateIndex == 1)
+                where += " AND Quant <= 0";
+            else if (stateIndex == 2)
+                where += " AND Quant <= Stock_Min";
+            else if (stateIndex == 3)
+                where += " AND Quant > Stock_Min";
+
+            var parms = new List<FbParameter>();
+            if (!string.IsNullOrEmpty(search))
+                parms.Add(new FbParameter("@searchPattern", search));
+            if (!string.IsNullOrEmpty(_currentCategory) && _currentCategory != Strings.stock_all_categories)
+                parms.Add(new FbParameter("@category", _currentCategory));
+
+            string sql = $"""
+                SELECT FIRST {_rows.Count} SKIP 0
+                       ID_Article, Reference, Code_barres, Designation, Marque, Category, Unit,
+                       Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail
+                FROM Stock WHERE {where}
+                ORDER BY Designation
+                """;
+
+            DataTable dt = await DatabaseService.QueryAsync(sql, parms.ToArray());
+
+            int pageIdx = 0;
+            var currentById = _rows.ToDictionary(r => r.ID_Article, r => r);
+            var ordered = new List<StockReportItem>(dt.Rows.Count);
+            var seen = new HashSet<int>();
+            foreach (DataRow r in dt.Rows)
+            {
+                int id = ToInt(r["ID_Article"]);
+                if (seen.Add(id))
+                {
+                    if (currentById.TryGetValue(id, out var existing))
+                    {
+                        existing.Reference = ToStr(r["Reference"]);
+                        existing.CodeBarres = ToStr(r["Code_barres"]);
+                        existing.Designation = ToStr(r["Designation"]);
+                        existing.Rayon = ToStr(r["Marque"]);
+                        existing.Category = ToStr(r["Category"]);
+                        existing.Unit = ToStr(r["Unit"]);
+                        existing.Quant = ToDec(r["Quant"]);
+                        existing.StockMin = ToDec(r["Stock_Min"]);
+                        existing.PrixAchat = ToDec(r["Prix_Achat"]);
+                        existing.PrixGros = ToDec(r["Prix_Gros"]);
+                        existing.PrixVente = ToDec(r["Prix_Detail"]);
+                        ordered.Add(existing);
+                    }
+                    else
+                    {
+                        ordered.Add(new StockReportItem
+                        {
+                            ID_Article = id,
+                            Reference = ToStr(r["Reference"]),
+                            CodeBarres = ToStr(r["Code_barres"]),
+                            Designation = ToStr(r["Designation"]),
+                            Rayon = ToStr(r["Marque"]),
+                            Category = ToStr(r["Category"]),
+                            Unit = ToStr(r["Unit"]),
+                            Quant = ToDec(r["Quant"]),
+                            StockMin = ToDec(r["Stock_Min"]),
+                            PrixAchat = ToDec(r["Prix_Achat"]),
+                            PrixGros = ToDec(r["Prix_Gros"]),
+                            PrixVente = ToDec(r["Prix_Detail"])
+                        });
+                    }
+                    pageIdx++;
+                }
+            }
+
+            _rows = new System.Collections.ObjectModel.ObservableCollection<StockReportItem>(ordered);
+            dgvStock.ItemsSource = _rows;
+            _hasMore = pageIdx >= PageSize;
+
+            if (pnlEmptyState != null)
+                pnlEmptyState.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            if (lblProductCount != null)
+                lblProductCount.Text = string.Format(Strings.stock_reports_lines, _rows.Count);
+            UpdateCardsFromGrid();
         }
 
         private void UpdateCardsFromGrid()
@@ -192,7 +345,7 @@ namespace Nexus.Views
                 int skip = page * PageSize;
                 string sql = $"""
                     SELECT FIRST {PageSize} SKIP {skip}
-                           Reference, Code_barres, Designation, Marque, Category, Unit,
+                           ID_Article, Reference, Code_barres, Designation, Marque, Category, Unit,
                            Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail
                     FROM Stock WHERE {where}
                     ORDER BY Designation
@@ -204,6 +357,7 @@ namespace Nexus.Views
                 {
                     newRows.Add(new StockReportItem
                     {
+                        ID_Article = ToInt(r["ID_Article"]),
                         Reference = ToStr(r["Reference"]),
                         CodeBarres = ToStr(r["Code_barres"]),
                         Designation = ToStr(r["Designation"]),
@@ -285,6 +439,30 @@ namespace Nexus.Views
 
         private async void BtnPrintStock_Click(object sender, RoutedEventArgs e)
         {
+            var path = await BuildStockPdfAsync();
+            if (path != null)
+                DisplayPdfInPage(path);
+        }
+
+        private async void BtnPrintNow_Click(object sender, RoutedEventArgs e)
+        {
+            var path = await BuildStockPdfAsync();
+            if (path == null) return;
+            var settings = PrintSettingsManager.GetSettings();
+            if (settings.SkipPrintDialog && !string.IsNullOrEmpty(settings.DefaultPrinter))
+            {
+                await PrintDirectly(path, settings);
+            }
+            else
+            {
+                var pdfViewer = new PdfViewerWindow(path, Strings.print);
+                pdfViewer.Owner = Window.GetWindow(this);
+                pdfViewer.ShowDialog();
+            }
+        }
+
+        private async Task<string?> BuildStockPdfAsync()
+        {
             try
             {
                 pnlLoading.Visibility = Visibility.Visible;
@@ -350,9 +528,14 @@ namespace Nexus.Views
                 });
 
                 pnlLoading.Visibility = Visibility.Collapsed;
-                DisplayPdfInPage(path);
+                return path;
             }
-            catch (Exception ex) { MessageBox.Show(string.Format(Strings.stock_reports_error_print, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error); }
+            catch (Exception ex)
+            {
+                pnlLoading.Visibility = Visibility.Collapsed;
+                MessageBox.Show(string.Format(Strings.stock_reports_error_print, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+                return null;
+            }
         }
 
         private async Task PrintDirectly(string pdfPath, DatabaseService.PrintSettings settings)
@@ -762,6 +945,11 @@ namespace Nexus.Views
             _ = LoadGridDataAsync();
         }
 
+        private async void BtnRefresh_Click(object sender, RoutedEventArgs e)
+        {
+            await LoadGridDataAsync();
+        }
+
         private async void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
         {
             if (txtSearchHint != null)
@@ -795,6 +983,7 @@ namespace Nexus.Views
         }
 
         private decimal ToDec(object o) => decimal.TryParse(o?.ToString(), out decimal d) ? d : 0;
+        private int ToInt(object o) => int.TryParse(o?.ToString(), out int i) ? i : 0;
 
         private void LoadPrinters()
         {
