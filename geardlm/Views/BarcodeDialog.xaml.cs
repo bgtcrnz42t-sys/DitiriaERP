@@ -4,6 +4,7 @@ using Nexus.Resources;
 using Nexus.Services;
 using QuestPDF.Fluent;
 using System.IO;
+using System.Linq;
 using System.Printing;
 using System.Windows;
 using System.Windows.Controls;
@@ -82,11 +83,20 @@ namespace Nexus.Views
                 if (!string.IsNullOrWhiteSpace(existingBarcode))
                 {
                     _barcode = existingBarcode;
+                    AutoSelectFormatForContent(_barcode);
                     DisplayBarcode();
                     return;
                 }
             }
             previewContainer.Content = CreateEmptyPreviewVisual();
+        }
+
+        private void AutoSelectFormatForContent(string barcode)
+        {
+            bool isEan = barcode.Length is 12 or 13 && barcode.All(char.IsDigit);
+            int targetIndex = isEan ? 0 : 1;
+            if (cmbBarcodeType.SelectedIndex != targetIndex)
+                cmbBarcodeType.SelectedIndex = targetIndex;
         }
 
         private void DisplayBarcode()
@@ -593,7 +603,12 @@ namespace Nexus.Views
                     }
                 }
             }
-            catch { return null; }
+            catch
+            {
+                if (format == BarcodeFormat.EAN_13)
+                    return GenerateBarcodeImageSource(content, BarcodeFormat.CODE_128, width, height);
+                return null;
+            }
         }
 
         private void BtnZoomIn_Click(object sender, RoutedEventArgs e)
