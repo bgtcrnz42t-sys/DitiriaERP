@@ -712,12 +712,6 @@ namespace Nexus
             OpenTab("salesReports", Strings.nav_reports_wholesale, () => new SalesReportsPage(), btnNavReports);
         }
 
-        private void NavRetailReports_Click(object s, RoutedEventArgs e)
-        {
-            if (!UserSession.CanSell && !UserSession.IsAdmin) return;
-            OpenTab("retailReports", Strings.nav_reports_retail, () => new RetailReportsPage(), btnNavReports);
-        }
-
         private void NavPurchaseReports_Click(object s, RoutedEventArgs e)
         {
             if (!UserSession.CanBuy && !UserSession.IsAdmin) return;

@@ -491,7 +491,7 @@
                                                     Margin="8,0,0,0" Foreground="#4F46E5" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource GridToolButton}" Margin="0,4,0,4" Click="BtnRefresh_Click">
+                    <Button Style="{StaticResource GridToolButton}" Margin="10,4,0,4" Click="BtnRefresh_Click">
                         <fa:PackIconFontAwesome Kind="ArrowsRotateSolid" Width="14" Height="14" Foreground="#3B82F6" VerticalAlignment="Center"/>
                     </Button>
                     <Button Style="{StaticResource GridToolButton}" Margin="0,4,8,4" Click="BtnGenerateSingleBarcode_Click">

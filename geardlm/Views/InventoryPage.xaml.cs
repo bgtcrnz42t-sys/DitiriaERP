@@ -1592,7 +1592,7 @@ namespace Nexus.Views
             {
                 // Check if product has sales
                 int salesCount = await DatabaseService.ExecuteScalarAsync<int>(
-                    "SELECT (SELECT COUNT(*) FROM VentesG WHERE ID_Article = @id OR Reference = (SELECT s.Reference FROM Stock s WHERE s.ID_Article = @id)) + (SELECT COUNT(*) FROM VentesD WHERE ID_Article = @id OR Reference = (SELECT s.Reference FROM Stock s WHERE s.ID_Article = @id)) FROM RDB$DATABASE",
+                    "SELECT (SELECT COUNT(*) FROM VentesG WHERE ID_Article = @id OR Reference = (SELECT s.Reference FROM Stock s WHERE s.ID_Article = @id)) FROM RDB$DATABASE",
                     new[] { new FbParameter("@id", row.IdArticle) });
 
                 if (salesCount > 0)

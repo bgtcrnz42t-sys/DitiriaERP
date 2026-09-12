@@ -15,6 +15,7 @@ namespace Nexus.Views
     public class DashboardVm : INotifyPropertyChanged
     {
         private List<NotificationItem> _allNotifications = new();
+        private string _lastSignature = "";
         private string _currentFilter = "Tout";
         private string _welcomeMessage = "";
         private string _nowText = "";
@@ -142,7 +143,6 @@ namespace Nexus.Views
             notifTasks.Add(LoadVenteDetailsNotifsAsync());
             notifTasks.Add(LoadClientNotifsAsync());
             notifTasks.Add(LoadClientPaymentsNotifsAsync());
-            notifTasks.Add(LoadDventeNotifsAsync());
             notifTasks.Add(LoadFournisseurNotifsAsync());
             notifTasks.Add(LoadFournisseurPaymentsNotifsAsync());
             notifTasks.Add(LoadStockNotifsAsync());
@@ -164,6 +164,34 @@ namespace Nexus.Views
             OnPropertyChanged(nameof(Card2Value));
             OnPropertyChanged(nameof(Card4Title));
             OnPropertyChanged(nameof(Card4Value));
+        }
+
+        public async Task<bool> RefreshIfChangedAsync(bool forceRefresh)
+        {
+            string signature;
+            try
+            {
+                DataTable dt = await DatabaseService.QueryAsync(@"
+                    SELECT
+                        (SELECT COALESCE(MAX(ID_Log), 0) FROM SystemLogs) AS LogMax,
+                        (SELECT COALESCE(MAX(PaymentID), 0) FROM CustomerPayments) AS CPMax,
+                        (SELECT COALESCE(MAX(PaymentID), 0) FROM FournisseurPayments) AS FPMax,
+                        (SELECT COALESCE(MAX(Id_Inventaire), 0) FROM Inventaire) AS InvMax
+                    FROM RDB$DATABASE");
+                DataRow r = dt.Rows[0];
+                signature = $"{SafeInt(r["LogMax"])}|{SafeInt(r["CPMax"])}|{SafeInt(r["FPMax"])}|{SafeInt(r["InvMax"])}";
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[Dashboard] Probe error: {ex.Message}");
+                signature = "";
+            }
+
+            bool changed = forceRefresh || signature != _lastSignature;
+            _lastSignature = signature;
+            if (changed)
+                await RefreshDataAsync();
+            return changed;
         }
 
         private async Task<List<NotificationItem>> LoadAchatNotifsAsync()
@@ -252,48 +280,6 @@ namespace Nexus.Views
                 return list;
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[Dashboard] VenteDetails error: {ex.Message}"); return new(); }
-        }
-
-        private async Task<List<NotificationItem>> LoadDventeNotifsAsync()
-        {
-            try
-            {
-                var list = new List<NotificationItem>();
-                DataTable dt = await DatabaseService.QueryAsync(@"
-                    SELECT FIRST 15 s.*, u.FullName as UserName,
-                        dv.Transaction as TrxNo
-                    FROM SystemLogs s
-                    LEFT JOIN Users u ON s.UserID = u.UserID
-                    LEFT JOIN Dvente dv ON dv.ID_Detail = s.AffectedID
-                    WHERE s.TableName = 'Dvente'
-                    ORDER BY s.ID_Log DESC");
-
-                foreach (DataRow r in dt.Rows)
-                {
-                    string opType = SafeStr(r["OperationType"]);
-                    int affId = SafeInt(r["AffectedID"]);
-                    string newValue = SafeStr(r["NewValue"]);
-                    string userName = SafeStr(r["UserName"]);
-                    DateTime dd = SafeDate(r["LogDate"]);
-                    string title = "";
-                    string trxNo = SafeStr(r["TrxNo"]);
-
-                    if (opType == "DELETE" || string.IsNullOrEmpty(trxNo))
-                        trxNo = string.IsNullOrEmpty(newValue) ? affId.ToString() : newValue;
-
-                    if (opType == "INSERT")
-                        title = string.Format(Strings.notif_sale_retail_insert, trxNo, newValue);
-                    else if (opType == "DELETE")
-                        title = string.Format(Strings.notif_sale_retail_delete, trxNo);
-                    else if (opType == "UPDATE")
-                        title = string.Format(Strings.notif_sale_retail_update, trxNo, newValue);
-                    else continue;
-
-                    list.Add(new NotificationItem { Id = SafeInt(r["ID_Log"]), UserName = userName, Title = title, Status = "Info", CreatedAt = dd, ActionType = "Ventes" });
-                }
-                return list;
-            }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[Dashboard] Dvente error: {ex.Message}"); return new(); }
         }
 
         private async Task<List<NotificationItem>> LoadClientNotifsAsync()
@@ -511,12 +497,16 @@ namespace Nexus.Views
         {
             try
             {
-                DataTable dtStock = await DatabaseService.QueryAsync("SELECT Designation, Reference, Quant FROM Stock WHERE Quant <= Stock_Min ORDER BY Quant ASC");
+                DataTable dtStock = await DatabaseService.QueryAsync(@"
+                    SELECT FIRST 5 s.Designation, s.Reference, s.Quant,
+                        (SELECT COUNT(*) FROM Stock WHERE Quant <= Stock_Min) as Cnt
+                    FROM Stock s
+                    WHERE s.Quant <= Stock_Min
+                    ORDER BY s.Quant ASC");
                 var newItems = new List<LowStockItemRow>();
-                int totalLowStock = 0;
+                int totalLowStock = dtStock.Rows.Count > 0 ? SafeInt(dtStock.Rows[0]["Cnt"]) : 0;
                 foreach (DataRow r in dtStock.Rows)
                 {
-                    totalLowStock++;
                     if (newItems.Count < 5)
                     {
                         newItems.Add(new LowStockItemRow
@@ -576,14 +566,6 @@ namespace Nexus.Views
                     new[] { new FbParameter("@from", fromDate), new FbParameter("@to", toDate) });
                 if (dtVG.Rows.Count > 0)
                     totalSales += SafeDec(dtVG.Rows[0]["Total"]);
-
-                DataTable dtVD = await DatabaseService.QueryAsync(@"
-                    SELECT COALESCE(SUM(Montant), 0) as Total
-                    FROM VentesD
-                    WHERE Date_Vente >= @from AND Date_Vente < @to",
-                    new[] { new FbParameter("@from", fromDate), new FbParameter("@to", toDate) });
-                if (dtVD.Rows.Count > 0)
-                    totalSales += SafeDec(dtVD.Rows[0]["Total"]);
 
                 SalesToday = totalSales;
             }

@@ -160,7 +160,6 @@ namespace Nexus.Services
             {
                 var dt = DatabaseService.Query(@"
                     SELECT (SELECT COUNT(*) FROM VenteDetails WHERE Date_Vente >= CURRENT_DATE) +
-                           (SELECT COUNT(*) FROM Dvente WHERE Date_Vente >= CURRENT_DATE) +
                            (SELECT COUNT(*) FROM AchatDetails WHERE Date_Achat >= CURRENT_DATE) as total FROM RDB$DATABASE");
                 if (dt.Rows.Count > 0)
                 {

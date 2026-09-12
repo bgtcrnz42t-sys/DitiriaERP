@@ -16,6 +16,7 @@ namespace Nexus.Views
     {
         private bool _isLoading;
         private bool _isRefreshing;
+        private int _refreshTicks;
         private readonly DispatcherTimer _autoRefreshTimer;
 
         public DashboardPage()
@@ -27,7 +28,7 @@ namespace Nexus.Views
 
             _autoRefreshTimer = new DispatcherTimer
             {
-                Interval = TimeSpan.FromSeconds(5)
+                Interval = TimeSpan.FromSeconds(10)
             };
             _autoRefreshTimer.Tick += async (s, e) =>
             {
@@ -36,7 +37,7 @@ namespace Nexus.Views
                 try
                 {
                     if (DataContext is DashboardVm vm)
-                        await vm.RefreshDataAsync();
+                        await vm.RefreshIfChangedAsync(++_refreshTicks % 3 == 0);
                 }
                 catch { }
                 finally
@@ -53,6 +54,7 @@ namespace Nexus.Views
                     _isLoading = true;
                     UpdateLoadingState();
                     await vm.RefreshDataAsync();
+                    _refreshTicks = 0;
                     _isLoading = false;
                     UpdateLoadingState();
                 }
@@ -360,7 +362,6 @@ namespace Nexus.Views
                 {
                     "Inventaire" => PackIconFontAwesomeKind.ClipboardListSolid,
                     "Ventes" or "VentesG" => PackIconFontAwesomeKind.ChartLineSolid,
-                    "VentesD" or "Dvente" => PackIconFontAwesomeKind.CartShoppingSolid,
                     "Achats" => PackIconFontAwesomeKind.TruckSolid,
                     "Clients" => PackIconFontAwesomeKind.UserTieSolid,
                     "CustomerPayments" => PackIconFontAwesomeKind.HandHoldingDollarSolid,
@@ -378,7 +379,7 @@ namespace Nexus.Views
             {
                 return ActionType switch
                 {
-                    "Ventes" or "VentesG" or "VentesD" or "Dvente" => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(219, 234, 254)),
+                    "Ventes" or "VentesG" => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(219, 234, 254)),
                     "Achats" => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 237, 213)),
                     "Clients" => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(243, 232, 255)),
                     "CustomerPayments" => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(236, 253, 245)),
@@ -396,7 +397,7 @@ namespace Nexus.Views
             {
                 return ActionType switch
                 {
-                    "Ventes" or "VentesG" or "VentesD" or "Dvente" => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235)),
+                    "Ventes" or "VentesG" => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235)),
                     "Achats" => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(234, 88, 12)),
                     "Clients" => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(124, 58, 237)),
                     "CustomerPayments" => new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74)),
