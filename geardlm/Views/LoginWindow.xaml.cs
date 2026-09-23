@@ -30,6 +30,23 @@ namespace Nexus.Views
 
         private async void Window_Loaded(object sender, RoutedEventArgs e)
         {
+            // First-run / repair setup (Firebird install + service + password).
+            // Runs inside this window only when required; on completion the
+            // existing login flow below continues untouched.
+            if (FirstRunService.IsWizardRequired())
+            {
+                firstRunSetup.Visibility = Visibility.Visible;
+                var setupResult = await firstRunSetup.RunAsync();
+                firstRunSetup.Visibility = Visibility.Collapsed;
+
+                if (setupResult != FirstRunResult.Completed &&
+                    setupResult != FirstRunResult.CompletedWithWarning)
+                {
+                    Application.Current.Shutdown();
+                    return;
+                }
+            }
+
             RefreshLicenceInfo();
             var versionFormat = Strings.app_version;
             int placeholderIdx = versionFormat.IndexOf("{0}");
@@ -277,7 +294,7 @@ namespace Nexus.Views
             txtDbServer.Text = "localhost";
             txtDbName.Text = fdb;
             txtDbUser.Text = "SYSDBA";
-            txtDbPassword.Password = "Imadev9954";
+            txtDbPassword.Password = FirstRunService.DefaultSysdbaPassword;
 
             // Run the exact same connection test used by the Test Connection button
             // (DataSource=localhost + TestConnectionWithError), so both buttons

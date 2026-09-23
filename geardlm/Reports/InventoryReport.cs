@@ -44,7 +44,7 @@ namespace Nexus.Reports
                     page.MarginTop(30);
                     page.MarginBottom(30);
                     page.Size(PageSizes.A4);
-                    page.DefaultTextStyle(x => x.FontSize(8).FontFamily(Fonts.Verdana));
+                    page.DefaultTextStyle(x => x.FontSize(8).FontFamily(Fonts.Lato));
 
                     if (ReportHelper.IsRtl)
                     {

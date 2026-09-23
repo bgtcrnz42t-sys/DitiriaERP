@@ -6102,4 +6102,181 @@ Message : {0}</value>
   <data name="stock_history" xml:space="preserve">
     <value>Historique</value>
   </data>
+  <data name="wizard_sidebar_subtitle" xml:space="preserve">
+    <value>Installation unique</value>
+  </data>
+  <data name="wizard_language_label" xml:space="preserve">
+    <value>Langue</value>
+  </data>
+  <data name="wizard_welcome_title" xml:space="preserve">
+    <value>Bienvenue</value>
+  </data>
+  <data name="wizard_welcome_subtitle" xml:space="preserve">
+    <value>Préparation de votre application pour la première fois. Cela ne se produit qu'une seule fois.</value>
+  </data>
+  <data name="wizard_status_preparing" xml:space="preserve">
+    <value>Préparation…</value>
+  </data>
+  <data name="wizard_btn_retry" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
+  <data name="wizard_btn_exit" xml:space="preserve">
+    <value>Quitter l'installation</value>
+  </data>
+  <data name="wizard_btn_launch" xml:space="preserve">
+    <value>Lancer Nexus</value>
+  </data>
+  <data name="wizard_step_count" xml:space="preserve">
+    <value>Étape {0} sur {1}</value>
+  </data>
+  <data name="wizard_step_count_done" xml:space="preserve">
+    <value>Étape {0} sur {1} — terminée</value>
+  </data>
+  <data name="wizard_confirm_exit_title" xml:space="preserve">
+    <value>Nexus — Quitter l'installation</value>
+  </data>
+  <data name="wizard_confirm_exit_msg" xml:space="preserve">
+    <value>L'installation est encore en cours. Fermer maintenant peut laisser l'installation incomplète.\n\nQuitter l'installation quand même ?</value>
+  </data>
+  <data name="wizard_finish_warn_header" xml:space="preserve">
+    <value>Installation terminée</value>
+  </data>
+  <data name="wizard_finish_warn_subtitle" xml:space="preserve">
+    <value>Tout est prêt, avec une petite remarque.</value>
+  </data>
+  <data name="wizard_finish_ok_header" xml:space="preserve">
+    <value>Installation terminée !</value>
+  </data>
+  <data name="wizard_finish_ok_subtitle" xml:space="preserve">
+    <value>Tout est prêt.</value>
+  </data>
+  <data name="wizard_finish_launch" xml:space="preserve">
+    <value>Vous pouvez maintenant lancer Nexus.</value>
+  </data>
+  <data name="wizard_finish_success" xml:space="preserve">
+    <value>Installation terminée.</value>
+  </data>
+  <data name="wizard_step1" xml:space="preserve">
+    <value>Vérifier Firebird</value>
+  </data>
+  <data name="wizard_step2" xml:space="preserve">
+    <value>Installer Firebird</value>
+  </data>
+  <data name="wizard_step3" xml:space="preserve">
+    <value>Démarrer le service</value>
+  </data>
+  <data name="wizard_step4" xml:space="preserve">
+    <value>Sécuriser le mot de passe</value>
+  </data>
+  <data name="wizard_check_title" xml:space="preserve">
+    <value>Moteur de base de données Firebird</value>
+  </data>
+  <data name="wizard_check_sub" xml:space="preserve">
+    <value>Vérification de l'installation du moteur de base de données Firebird sur cet ordinateur.</value>
+  </data>
+  <data name="wizard_check_running" xml:space="preserve">
+    <value>Détection de Firebird…</value>
+  </data>
+  <data name="wizard_check_installed" xml:space="preserve">
+    <value>Firebird est déjà installé.</value>
+  </data>
+  <data name="wizard_check_skipped" xml:space="preserve">
+    <value>Firebird est déjà installé — ignoré.</value>
+  </data>
+  <data name="wizard_check_notfound" xml:space="preserve">
+    <value>Firebird introuvable — l'installation est requise.</value>
+  </data>
+  <data name="wizard_install_title" xml:space="preserve">
+    <value>Installation de Firebird</value>
+  </data>
+  <data name="wizard_install_sub" xml:space="preserve">
+    <value>Installation du moteur de base de données Firebird. Veuillez patienter — la fenêtre d'installation peut prendre une minute.</value>
+  </data>
+  <data name="wizard_install_preparing" xml:space="preserve">
+    <value>Préparation de l'installeur Firebird…</value>
+  </data>
+  <data name="wizard_install_done" xml:space="preserve">
+    <value>Firebird installé avec succès.</value>
+  </data>
+  <data name="wizard_service_title" xml:space="preserve">
+    <value>Démarrage du service Firebird</value>
+  </data>
+  <data name="wizard_service_sub" xml:space="preserve">
+    <value>Vérification que le service Firebird est en cours d'exécution sur cet ordinateur.</value>
+  </data>
+  <data name="wizard_service_checking" xml:space="preserve">
+    <value>Vérification du service Firebird…</value>
+  </data>
+  <data name="wizard_service_done" xml:space="preserve">
+    <value>Le service Firebird est en cours d'exécution.</value>
+  </data>
+  <data name="wizard_secure_title" xml:space="preserve">
+    <value>Sécurisation de l'accès à la base de données</value>
+  </data>
+  <data name="wizard_secure_sub" xml:space="preserve">
+    <value>Mise à jour du mot de passe SYSDBA par défaut afin que seule l'application puisse accéder à vos données.</value>
+  </data>
+  <data name="wizard_secure_running" xml:space="preserve">
+    <value>Mise à jour du mot de passe SYSDBA…</value>
+  </data>
+  <data name="wizard_warn_password" xml:space="preserve">
+    <value>Firebird était déjà présent avec son propre mot de passe, qui n'a pas pu être modifié automatiquement. Lorsque l'application s'ouvre, l'écran de connexion vous permettra de saisir vos propres identifiants de base de données.</value>
+  </data>
+  <data name="wizard_sv_locating" xml:space="preserve">
+    <value>Recherche de l'installeur Firebird…</value>
+  </data>
+  <data name="wizard_sv_install_start" xml:space="preserve">
+    <value>Démarrage de l'installeur Firebird…\nSi une fenêtre d'autorisation Windows apparaît, cliquez sur Oui pour continuer.</value>
+  </data>
+  <data name="wizard_sv_install_missing" xml:space="preserve">
+    <value>L'installeur Firebird est introuvable dans le dossier de l'application (Prerequisites\\Firebird-5.0.4.1812-0-windows-x64.exe). Réinstallez l'application ou contactez le support.</value>
+  </data>
+  <data name="wizard_sv_install_cant_start" xml:space="preserve">
+    <value>Impossible de démarrer l'installeur Firebird.</value>
+  </data>
+  <data name="wizard_sv_install_timeout" xml:space="preserve">
+    <value>L'installeur Firebird a expiré. Fermez les fenêtres d'autorisation Windows et réessayez.</value>
+  </data>
+  <data name="wizard_sv_install_cancelled" xml:space="preserve">
+    <value>L'installation de Firebird a été annulée (autorisation Windows non accordée) : {0}</value>
+  </data>
+  <data name="wizard_sv_wait_service" xml:space="preserve">
+    <value>Attente de l'apparition du service Firebird…</value>
+  </data>
+  <data name="wizard_sv_no_service" xml:space="preserve">
+    <value>Firebird semble installé mais le service est absent. Relancez l'installation ou contactez le support.</value>
+  </data>
+  <data name="wizard_sv_service_notfound" xml:space="preserve">
+    <value>Le service Firebird est introuvable.</value>
+  </data>
+  <data name="wizard_sv_service_already" xml:space="preserve">
+    <value>Le service Firebird est déjà en cours d'exécution.</value>
+  </data>
+  <data name="wizard_sv_service_starting" xml:space="preserve">
+    <value>Démarrage du service Firebird…</value>
+  </data>
+  <data name="wizard_sv_service_cant_start" xml:space="preserve">
+    <value>Impossible de démarrer le service Firebird. Assurez-vous de disposer des droits administrateur et réessayez.</value>
+  </data>
+  <data name="wizard_sv_service_error" xml:space="preserve">
+    <value>Erreur lors de la vérification du service Firebird : {0}</value>
+  </data>
+  <data name="wizard_sv_service_running" xml:space="preserve">
+    <value>Le service Firebird est en cours d'exécution.</value>
+  </data>
+  <data name="wizard_sv_service_timeout" xml:space="preserve">
+    <value>Le service Firebird n'a pas atteint l'état en cours d'exécution à temps.</value>
+  </data>
+  <data name="wizard_sv_secure_no_isql" xml:space="preserve">
+    <value>L'outil isql de Firebird est introuvable, le mot de passe n'a donc pas été modifié. Si Firebird était déjà installé avec son propre mot de passe, vous pouvez le saisir manuellement dans l'application.</value>
+  </data>
+  <data name="wizard_sv_secure_working" xml:space="preserve">
+    <value>Sécurisation de l'accès à la base de données (mise à jour du mot de passe SYSDBA)…</value>
+  </data>
+  <data name="wizard_sv_secure_done" xml:space="preserve">
+    <value>Mot de passe SYSDBA mis à jour avec succès.</value>
+  </data>
+  <data name="wizard_sv_secure_warn" xml:space="preserve">
+    <value>Le mot de passe par défaut n'a pas pu être modifié — c'est normal lorsque Firebird était déjà installé avec son propre mot de passe. Vous pourrez saisir vos propres identifiants dans l'application.</value>
+  </data>
 </root>

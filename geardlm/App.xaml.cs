@@ -85,6 +85,13 @@ namespace Nexus
             // Auto-backup timer (checks every 60s, runs every 3h)
             LoadBackupState();
             _backupTimer = new System.Threading.Timer(_ => BackupTimerCallback(), null, TimeSpan.Zero, TimeSpan.FromMinutes(1));
+
+            // First-run / repair setup (Firebird install + service + password)
+            // is hosted inside the LoginWindow as an overlay, so the login
+            // window is the single entry point.
+            var login = new Nexus.Views.LoginWindow();
+            MainWindow = login;
+            MainWindow.Show();
         }
 
         private static void ApplyLanguage()

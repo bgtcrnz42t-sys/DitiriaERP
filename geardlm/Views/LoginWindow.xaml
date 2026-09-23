@@ -639,5 +639,8 @@
             </Grid>
         </Grid>
         </Border>
+
+        <!-- First-run setup overlay: full-window, shown only when required -->
+        <views:FirstRunSetupControl x:Name="firstRunSetup" Grid.ColumnSpan="2" Visibility="Collapsed"/>
     </Grid>
 </Window>

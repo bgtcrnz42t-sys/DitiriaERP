@@ -494,7 +494,7 @@
                         </Button>
 
                         <Button Grid.Column="3" x:Name="btnScannerMode" Style="{StaticResource GridToolIconButton}" Background="#334155" 
-                                BorderThickness="0" Padding="8,0" Width="32" Height="32" Click="BtnScannerMode_Click"
+                                BorderThickness="0" Padding="8,0" Width="32" Height="32" Margin="0,0,8,0"  Click="BtnScannerMode_Click"
                                 ToolTip="{x:Static res:Strings.wholesale_scanner_disabled}">
                             <fa:PackIconFontAwesome Kind="BarcodeSolid" Foreground="White" Width="16"/>
                         </Button>

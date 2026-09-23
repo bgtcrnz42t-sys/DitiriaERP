@@ -201,11 +201,11 @@
                         <fa:PackIconFontAwesome Kind="ArrowsRotateSolid" Width="14" Height="14" Foreground="#3B82F6" VerticalAlignment="Center"/>
                     </Button>
                     <Button x:Name="btnViewDetails" Click="BtnViewDetails_Click" Style="{StaticResource GridToolButton}" 
-                            Margin="0,4,0,4" ToolTip="{x:Static res:Strings.purchase_report_details}" IsEnabled="False">
+                            Margin="0,4,8,4" ToolTip="{x:Static res:Strings.purchase_report_details}" IsEnabled="False">
                         <fa:PackIconFontAwesome Kind="CircleInfoSolid" Width="14" Height="14" Foreground="#3B82F6"/>
                     </Button>
                     <Button x:Name="btnDelete" Click="BtnDeleteInvoice_Click" 
-                            Style="{StaticResource GridToolButton}" Margin="0,4,0,4">
+                            Style="{StaticResource GridToolButton}" Margin="0,4,8,4">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="{x:Static res:Strings.dialog_delete}" Foreground="#DC2626" VerticalAlignment="Center"/>
                             <fa:PackIconFontAwesome Kind="TrashCanSolid" Width="12" Height="12" 
