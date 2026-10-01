@@ -71,13 +71,5 @@ namespace Nexus.Services
             }
         }
 
-        public static byte[] BitmapToByteArray(Bitmap bitmap)
-        {
-            using (var stream = new MemoryStream())
-            {
-                bitmap.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
-                return stream.ToArray();
-            }
-        }
     }
 }

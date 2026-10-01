@@ -38,7 +38,6 @@ namespace Nexus.Services
         private static readonly string SetupDoneFile = Path.Combine(
             DatabaseService.DataDir, "setup_done.json");
 
-        public static string ServerPrefsPath => ServerPrefsFile;
 
         private static string S(string key)
         {

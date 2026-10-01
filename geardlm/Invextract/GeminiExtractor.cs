@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -109,16 +109,6 @@ Exemple de réponse attendue:
         progress?.Report(30);
         string mimeType = GetMimeType(imagePath);
         return await CallGeminiAsync(apiKey, imageBytes, mimeType, progress, ct);
-    }
-
-    public async Task<List<PurchaseItem>> ExtractFromBitmapAsync(Bitmap bitmap, string apiKey, IProgress<int>? progress = null, CancellationToken ct = default)
-    {
-        progress?.Report(10);
-        using var ms = new MemoryStream();
-        bitmap.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
-        byte[] imageBytes = ms.ToArray();
-        progress?.Report(30);
-        return await CallGeminiAsync(apiKey, imageBytes, "image/png", progress, ct);
     }
 
     public async Task<List<PurchaseItem>> ExtractFromPdfPagesAsync(List<Bitmap> pages, string apiKey, IProgress<int>? progress = null, CancellationToken ct = default)

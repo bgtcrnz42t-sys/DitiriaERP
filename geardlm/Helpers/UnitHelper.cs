@@ -33,11 +33,6 @@ namespace Nexus.Helpers
             }
         }
 
-        public static List<string> GetUnitNames()
-        {
-            return LoadUnits().Select(u => u.Name).ToList();
-        }
-
         public static List<string> GetLocalizedUnitNames()
         {
             return LoadUnits().Select(u => GetLocalizedName(u.Name)).ToList();

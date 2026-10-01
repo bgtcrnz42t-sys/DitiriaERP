@@ -243,13 +243,6 @@ namespace Nexus.Reports
             });
         }
 
-        private List<SupplierSummaryItem> StatementToSummaryRows()
-        {
-            // Convert statement rows to the payment format if needed
-            // Actually, in specific mode we'll just pass SummaryItems containing only that supplier's payments
-            return SummaryItems ?? new List<SupplierSummaryItem>();
-        }
-
         void ComposeFooter(IContainer container)
         {
             container.PaddingTop(10).BorderTop(1).BorderColor(Colors.Grey.Lighten3).Row(row =>

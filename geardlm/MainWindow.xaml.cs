@@ -582,35 +582,6 @@ namespace Nexus
             _ => 0
         };
 
-        private void CheckDatabaseTables()
-        {
-            if (!DatabaseService.TestConnection())
-            {
-                MessageBox.Show(Nexus.Resources.Strings.main_db_connection_error, Nexus.Resources.Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
-                return;
-            }
-
-            // Get all tables
-            DataTable tables = DatabaseService.GetTables();
-            string tableList = "Tables in database:\n";
-            foreach (DataRow row in tables.Rows)
-            {
-                string tableName = row["RDB$RELATION_NAME"].ToString()?.Trim() ?? "";
-                tableList += $"- {tableName}\n";
-
-                // Get columns for each table
-                DataTable columns = DatabaseService.GetColumns(tableName ?? "");
-                tableList += $"  Columns: ";
-                foreach (DataRow col in columns.Rows)
-                {
-                    tableList += $"{col["RDB$FIELD_NAME"]}, ";
-                }
-                tableList = tableList.TrimEnd(',', ' ') + "\n";
-            }
-
-            MessageBox.Show(tableList, "Database Tables", MessageBoxButton.OK, MessageBoxImage.Information);
-        }
-
         // ── Nav Button Handlers ──────────────────────────────────
         private void NavDashboard_Click(object s, RoutedEventArgs e)
         {
@@ -655,11 +626,6 @@ namespace Nexus
         }
 
         private void NavWholesale_Click(object s, RoutedEventArgs e)
-        {
-            OpenTab("wholesale", Strings.nav_sales_wholesale, () => new WholesalePage(), btnNavSales);
-        }
-
-        private void NavRetail_Click(object s, RoutedEventArgs e)
         {
             OpenTab("wholesale", Strings.nav_sales_wholesale, () => new WholesalePage(), btnNavSales);
         }

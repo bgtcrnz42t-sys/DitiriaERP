@@ -7,18 +7,7 @@ using System.Windows.Media;
 
 namespace Nexus.Converters
 {
-    // 1. Stock & Opacity Converters
-    public class StockOpacityConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            if (value is int quantity) return quantity > 0 ? 1.0 : 0.3;
-            if (value is decimal dq) return dq > 0 ? 1.0 : 0.3;
-            return 1.0;
-        }
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotImplementedException();
-    }
-
+    // 1. Stock Converters
     public class StockWidthConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
@@ -67,22 +56,6 @@ namespace Nexus.Converters
     }
 
     // 3. General UI Converters
-    public class InverseBoolToVisibilityConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => (value is bool b && b) ? Visibility.Collapsed : Visibility.Visible;
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotImplementedException();
-    }
-
-    public class StringToBrushConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            try { return new SolidColorBrush((Color)ColorConverter.ConvertFromString(value?.ToString() ?? "Gray")); }
-            catch { return new SolidColorBrush(Colors.Gray); }
-        }
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotImplementedException();
-    }
-
     public class BoolToBrushConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => (value is bool b && b) ? new SolidColorBrush(Colors.Green) : new SolidColorBrush(Colors.Red);

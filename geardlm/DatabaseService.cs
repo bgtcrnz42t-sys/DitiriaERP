@@ -1019,47 +1019,6 @@ namespace Nexus
             catch { return "GEAR-DEFAULT-SECRET-2026"; }
         }
 
-        public static Reports.ShopInfo GetShopInfo()
-        {
-            var shop = new Reports.ShopInfo();
-            try
-            {
-                var dt = Query("SELECT FIRST 1 ShopName, ShopAddress, ShopPhone, ShopEmail, ShopWebsite, FooterText, LogoPath, LogoImage, ShopTaxId, ShopICE, ShopRC, ShopNIS FROM AppSettings");
-                if (dt.Rows.Count > 0)
-                {
-                    var r = dt.Rows[0];
-                    shop.Name = r["ShopName"]?.ToString() ?? "Nexus Shop";
-                    shop.Address = r["ShopAddress"]?.ToString() ?? "";
-                    shop.Phone = r["ShopPhone"]?.ToString() ?? "";
-                    shop.Email = r["ShopEmail"]?.ToString() ?? "";
-                    shop.Website = r["ShopWebsite"]?.ToString() ?? "";
-                    shop.FooterText = r["FooterText"]?.ToString() ?? "";
-                    shop.LogoPath = r["LogoPath"]?.ToString() ?? "";
-                    shop.TaxId = r["ShopTaxId"]?.ToString() ?? "";
-                    shop.ICE = r["ShopICE"]?.ToString() ?? "";
-                    shop.RC = r["ShopRC"]?.ToString() ?? "";
-                    shop.NIS = r["ShopNIS"]?.ToString() ?? "";
-
-                    if (r["LogoImage"] != DBNull.Value)
-                    {
-                        var rawBytes = (byte[])r["LogoImage"];
-                        shop.LogoBytes = ResizeImageForReport(rawBytes, 50);
-                    }
-                }
-            }
-            catch { }
-
-            var printSettings = PrintSettingsManager.GetSettings();
-            if (printSettings.DisableLogo)
-            {
-                shop.LogoPath = "";
-                shop.LogoBytes = null;
-            }
-            shop.ShowLogo = !printSettings.DisableLogo;
-
-            return shop;
-        }
-
         public static async Task<Reports.ShopInfo> GetShopInfoAsync()
         {
             var shop = new Reports.ShopInfo();

@@ -50,25 +50,6 @@ namespace Nexus.Services
         public static string BaseUrl { get; private set; }
 
         /// <summary>True when the configured monitoring server is reachable.</summary>
-        public static async Task<bool> HasConnectionAsync(CancellationToken ct = default)
-        {
-            if (string.IsNullOrWhiteSpace(BaseUrl))
-            {
-                return false;
-            }
-            try
-            {
-                using var msg = new HttpRequestMessage(HttpMethod.Options, BaseUrl);
-                msg.Headers.TryAddWithoutValidation("User-Agent", "Nexus-Desktop/1.0");
-                using var resp = await Http.SendAsync(msg, HttpCompletionOption.ResponseHeadersRead, ct);
-                return resp.IsSuccessStatusCode || (int)resp.StatusCode >= 400;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
         // ---- Low-level POSTs ----
 
         private static async Task<JsonElement?> PostAsync(string path, object payload, CancellationToken ct = default)
