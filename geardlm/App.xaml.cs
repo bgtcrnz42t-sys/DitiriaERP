@@ -38,6 +38,22 @@ namespace Nexus
             }
             catch { }
 
+            // Register bundled Tajawal fonts (Arabic + Latin) for PDF reports.
+            // Registered explicitly so printing never depends on folder scanning.
+            try
+            {
+                string fontDir = AppContext.BaseDirectory;
+                foreach (string fontFile in new[] { "Tajawal-Regular.ttf", "Tajawal-Bold.ttf" })
+                {
+                    string fontPath = Path.Combine(fontDir, fontFile);
+                    if (File.Exists(fontPath))
+                    {
+                        QuestPDF.Drawing.FontManager.RegisterFontFromFile(fontPath);
+                    }
+                }
+            }
+            catch { }
+
             // Initialize Licensing System (activation handled inside LoginWindow wizard)
             try
             {

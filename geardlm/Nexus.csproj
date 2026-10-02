@@ -43,6 +43,14 @@
     <Content Include="Resources\no_image.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="Fonts\Tajawal-Regular.ttf">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <Link>Tajawal-Regular.ttf</Link>
+    </Content>
+    <Content Include="Fonts\Tajawal-Bold.ttf">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <Link>Tajawal-Bold.ttf</Link>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>

@@ -87,7 +87,7 @@ namespace Nexus.Reports
                 {
                     page.Size(new PageSize(_pageWidth, _pageHeight));
                     page.Margin(_margin);
-                    page.DefaultTextStyle(x => x.FontSize(_baseFont).FontFamily("Courier New"));
+                    page.DefaultTextStyle(x => x.FontSize(_baseFont).FontFamily("Tajawal"));
 
                     if (ReportHelper.IsRtl)
                         page.Content().ContentFromRightToLeft().Column(col => BuildContent(col));

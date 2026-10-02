@@ -39,12 +39,12 @@ namespace Nexus.Reports
             {
                 container.Page(page =>
                 {
-                    page.MarginLeft(15);
-                    page.MarginRight(15);
-                    page.MarginTop(30);
-                    page.MarginBottom(30);
+                    page.MarginLeft(20);
+                    page.MarginRight(20);
+                    page.MarginTop(40);
+                    page.MarginBottom(40);
                     page.Size(PageSizes.A4);
-                    page.DefaultTextStyle(x => x.FontSize(8).FontFamily(Fonts.Lato));
+                    page.DefaultTextStyle(x => x.FontSize(8).FontFamily("Tajawal"));
 
                     if (ReportHelper.IsRtl)
                     {
