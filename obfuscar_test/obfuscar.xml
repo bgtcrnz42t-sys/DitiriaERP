@@ -1,0 +1,38 @@
+<?xml version='1.0'?>
+<Obfuscator>
+  <Var name="InPath" value="C:\D\myproject\geardlm\obfuscar_test\in" />
+  <Var name="OutPath" value="C:\D\myproject\geardlm\obfuscar_test\out" />
+
+  <!-- Global Protection Settings -->
+  <!-- KeepPublicApi=true ensures public methods called across pages never throw MissingMethodException -->
+  <Var name="KeepPublicApi" value="true" />
+  <Var name="HidePrivateApi" value="true" />
+  <Var name="HideStrings" value="true" />
+  <Var name="ReuseNames" value="true" />
+  <Var name="UseUnicodeNames" value="true" />
+  <Var name="UseKoreanNames" value="false" />
+  <Var name="RenameProperties" value="false" />
+  <Var name="RenameEvents" value="false" />
+  <Var name="RenameFields" value="true" />
+  <Var name="RollMethods" value="true" />
+  <Var name="RegenerateDebugInfo" value="false" />
+
+  <Module file="$(InPath)\Nexus.dll">
+    <!-- UI & Presentation Layer exemptions -->
+    <SkipType name="Nexus.Views.*" skipMethods="true" skipFields="true" skipProperties="true" skipEvents="true" skipStringHiding="true" />
+    <SkipType name="Nexus.Controls.*" skipMethods="true" skipFields="true" skipProperties="true" skipEvents="true" skipStringHiding="true" />
+    <SkipType name="Nexus.MainWindow" skipMethods="true" skipFields="true" skipProperties="true" skipEvents="true" skipStringHiding="true" />
+    <SkipType name="Nexus.App" skipMethods="true" skipFields="true" skipProperties="true" skipEvents="true" skipStringHiding="true" />
+    <SkipType name="Nexus.Program" skipMethods="true" skipFields="true" skipProperties="true" skipEvents="true" skipStringHiding="true" />
+
+    <SkipType name="Nexus.Converters.*" skipMethods="true" skipFields="true" skipProperties="true" skipEvents="true" skipStringHiding="true" />
+    <SkipType name="Nexus.Models.*" skipMethods="true" skipFields="true" skipProperties="true" skipEvents="true" skipStringHiding="true" />
+    <SkipType name="Nexus.Reports.*" skipMethods="true" skipFields="true" skipProperties="true" skipEvents="true" skipStringHiding="true" />
+    <SkipType name="Nexus.Resources.*" skipProperties="true" skipMethods="true" skipFields="true" skipStringHiding="true" />
+    <SkipType name="Nexus.Properties.*" skipProperties="true" skipMethods="true" skipFields="true" skipStringHiding="true" />
+
+    <!-- WPF Internal Type Helpers -->
+    <SkipType name="XamlGeneratedNamespace.*" skipMethods="true" skipFields="true" skipProperties="true" skipEvents="true" skipStringHiding="true" />
+    <SkipType name="*__XamlGeneratedCode*" skipMethods="true" skipFields="true" skipProperties="true" skipEvents="true" skipStringHiding="true" />
+  </Module>
+</Obfuscator>
