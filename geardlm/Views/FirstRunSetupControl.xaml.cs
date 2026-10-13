@@ -243,7 +243,7 @@ namespace Nexus.Views
                 var prefs = new
                 {
                     Server = "localhost",
-                    Database = DatabaseService.LocalMdfPath,
+                    Database = DatabaseService.FirebirdDbPath,
                     User = "SYSDBA",
                     Password = FirstRunService.DefaultSysdbaPassword
                 };

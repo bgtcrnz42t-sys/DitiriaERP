@@ -168,6 +168,12 @@
                                     <TextBox x:Name="txtAddress" Style="{StaticResource FieldTextBox}" KeyDown="Field_KeyDown"/>
                                 </Border>
                             </StackPanel>
+                            <StackPanel Margin="0,8,0,0">
+                                <TextBlock Text="{x:Static res:Strings.supplier_dialog_email}" Style="{StaticResource FieldLabel}"/>
+                                <Border Style="{StaticResource FieldBorder}" Margin="0">
+                                    <TextBox x:Name="txtEmail" Style="{StaticResource FieldTextBox}" KeyDown="Field_KeyDown"/>
+                                </Border>
+                            </StackPanel>
                             <StackPanel x:Name="pnlTaxFields">
                                 <StackPanel Margin="0,8,0,0">
                                     <TextBlock Text="{x:Static res:Strings.supplier_dialog_nif}" Style="{StaticResource FieldLabel}"/>

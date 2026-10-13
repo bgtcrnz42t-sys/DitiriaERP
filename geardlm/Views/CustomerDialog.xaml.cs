@@ -12,6 +12,7 @@ namespace Nexus.Views
         public string Nom { get; set; } = "";
         public string Phone { get; set; } = "";
         public string Address { get; set; } = "";
+        public string Email { get; set; } = "";
         public string Nif { get; set; } = "";
         public string Ice { get; set; } = "";
         public string Rc { get; set; } = "";
@@ -76,7 +77,7 @@ namespace Nexus.Views
             }
         }
 
-        public CustomerDialog(int id, string nom, string phone, string address,
+        public CustomerDialog(int id, string nom, string phone, string address, string email,
             string nif, string ice, string rc, string nis, decimal credit, decimal versement, decimal remise, string notes) : this()
         {
             CustomerId = id;
@@ -85,6 +86,7 @@ namespace Nexus.Views
             txtNom.Text = nom;
             txtPhone.Text = phone;
             txtAddress.Text = address;
+            txtEmail.Text = email;
             txtNif.Text = nif;
             txtIce.Text = ice;
             txtRc.Text = rc;
@@ -112,6 +114,8 @@ namespace Nexus.Views
                 else if (sender == txtPhone)
                     txtAddress.Focus();
                 else if (sender == txtAddress)
+                    txtEmail.Focus();
+                else if (sender == txtEmail)
                     txtNif.Focus();
                 else if (sender == txtNif)
                     txtIce.Focus();
@@ -148,6 +152,7 @@ namespace Nexus.Views
             Nom = txtNom.Text.Trim();
             Phone = txtPhone.Text.Trim();
             Address = txtAddress.Text.Trim();
+            Email = txtEmail.Text.Trim();
             Nif = txtNif.Text.Trim();
             Ice = txtIce.Text.Trim();
             Rc = txtRc.Text.Trim();

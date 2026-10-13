@@ -173,6 +173,9 @@
 
 {1}</value>
   </data>
+  <data name="client_dialog_email" xml:space="preserve">
+    <value>Email</value>
+  </data>
   <data name="client_dialog_ice" xml:space="preserve">
     <value>ICE</value>
   </data>
@@ -563,6 +566,15 @@
   </data>
   <data name="export" xml:space="preserve">
     <value>Exporter</value>
+  </data>
+  <data name="hdr_total_credit" xml:space="preserve">
+    <value>Crédit : {0:N0} DA</value>
+  </data>
+  <data name="hdr_total_payment" xml:space="preserve">
+    <value>Paiement : {0:N0} DA</value>
+  </data>
+  <data name="hdr_total_reste" xml:space="preserve">
+    <value>Reste : {0:N0} DA</value>
   </data>
   <data name="inv_and_has" xml:space="preserve">
     <value>a</value>
@@ -983,7 +995,7 @@ Scannez les articles et entrez les quantités physiques.</value>
   <data name="login_name" xml:space="preserve">
     <value>Nom</value>
   </data>
-  <data name="login_no_sql_server" xml:space="preserve">
+  <data name="login_no_firebird_db" xml:space="preserve">
     <value>Aucune base de données Firebird trouvée</value>
   </data>
   <data name="login_password" xml:space="preserve">
@@ -1022,7 +1034,7 @@ Scannez les articles et entrez les quantités physiques.</value>
   <data name="login_signing_in" xml:space="preserve">
     <value>Connexion...</value>
   </data>
-  <data name="login_sql_auth" xml:space="preserve">
+  <data name="login_auth_label" xml:space="preserve">
     <value>Identifiants</value>
   </data>
   <data name="login_start_trial" xml:space="preserve">
@@ -1300,108 +1312,6 @@ Scannez les articles et entrez les quantités physiques.</value>
   </data>
   <data name="notif_stock_update" xml:space="preserve">
     <value>{0} - mis à jour</value>
-  </data>
-  <data name="phone_activate_tcp" xml:space="preserve">
-    <value>Activér TCP/IP pour SQL Server?\n\n?? Nécessite les droits administrateur.</value>
-  </data>
-  <data name="phone_cannot_find_exe" xml:space="preserve">
-    <value>Impossible de trouver le chemin de l'exécutable.</value>
-  </data>
-  <data name="phone_cannot_restart_admin" xml:space="preserve">
-    <value>Impossible de redémarrer en administrateur.\n\nErreur: {0}</value>
-  </data>
-  <data name="phone_cannot_schedule" xml:space="preserve">
-    <value>Impossible de planifier le redémarrage.\n\nErreur: {0}</value>
-  </data>
-  <data name="phone_closed" xml:space="preserve">
-    <value>Fermé</value>
-  </data>
-  <data name="phone_config_done" xml:space="preserve">
-    <value>Configuration terminée!</value>
-  </data>
-  <data name="phone_config_failed_desc" xml:space="preserve">
-    <value>Scannez ce QR Code pour contacter le support avec les détails de l'erreur:</value>
-  </data>
-  <data name="phone_config_failed_title" xml:space="preserve">
-    <value>Configuration échouée</value>
-  </data>
-  <data name="phone_conn_copied" xml:space="preserve">
-    <value>Chaîne de connexion copiée!</value>
-  </data>
-  <data name="phone_copied" xml:space="preserve">
-    <value>Informations copiées!</value>
-  </data>
-  <data name="phone_firewall_rules_added" xml:space="preserve">
-    <value>Règles pare-feu ajoutées.</value>
-  </data>
-  <data name="phone_history_todo" xml:space="preserve">
-    <value>Historique des connexions mobiles - à implémenter.</value>
-  </data>
-  <data name="phone_manual_activation" xml:space="preserve">
-    <value>Activez manuellement via SQL Server Configuration Manager:\n</value>
-  </data>
-  <data name="phone_not_admin" xml:space="preserve">
-    <value>L'application n'est pas exécutée en tant qu'administrateur.\n\nLa configuration automatique nécessite les droits administrateur.\n\nClic droit sur l'icône Nexus ? 'Exécuter en tant qu'administrateur'</value>
-  </data>
-  <data name="phone_not_ready" xml:space="preserve">
-    <value>Non prêt</value>
-  </data>
-  <data name="phone_open" xml:space="preserve">
-    <value>Ouvert</value>
-  </data>
-  <data name="phone_qr_regenerated" xml:space="preserve">
-    <value>QR Code régénéré!</value>
-  </data>
-  <data name="phone_restart_60s" xml:space="preserve">
-    <value>Redémarrage planifié dans 60 secondes.\n\nEnregistrez votre travail maintenant!</value>
-  </data>
-  <data name="phone_restart_after_config" xml:space="preserve">
-    <value>Redémarrage immédiat après la configuration...</value>
-  </data>
-  <data name="phone_restart_failed_perm" xml:space="preserve">
-    <value>Redémarrage échoué - droits insuffisants.\n\nVeuillez redémarrer manuellement.</value>
-  </data>
-  <data name="phone_restart_scheduled" xml:space="preserve">
-    <value>Redémarrage planifié</value>
-  </data>
-  <data name="phone_restart_sql" xml:space="preserve">
-    <value>Redémarrer le service SQL Server?\n\n?? Les connexions actives seront interrompues.</value>
-  </data>
-  <data name="phone_running" xml:space="preserve">
-    <value>En cours</value>
-  </data>
-  <data name="phone_server_ready_title" xml:space="preserve">
-    <value>Serveur prêt!</value>
-  </data>
-  <data name="phone_sql_restarted" xml:space="preserve">
-    <value>SQL Server redémarré avec succès!</value>
-  </data>
-  <data name="phone_start_btn" xml:space="preserve">
-    <value>Démarrer</value>
-  </data>
-  <data name="phone_start_server" xml:space="preserve">
-    <value>Démarrer le serveur</value>
-  </data>
-  <data name="phone_start_server_desc" xml:space="preserve">
-    <value>Active automatiquement: TCP/IP + Ports + Redémarrage PC</value>
-  </data>
-  <data name="phone_state_port" xml:space="preserve">
-    <value>Port 1433: {0}</value>
-  </data>
-  <data name="phone_state_sql" xml:space="preserve">
-    <value>SQL Server: {0}</value>
-  </data>
-  <data name="phone_stopped" xml:space="preserve">
-    <value>Arrêté</value>
-  </data>
-  <data name="phone_tcp_activated" xml:space="preserve">
-    <value>TCP/IP activé!\n\nRedémarrer SQL Server maintenant?</value>
-  </data>
-  <data name="phone_test_failed" xml:space="preserve">
-    <value>Echec:\nVérifiez: SQL démarré, TCP/IP activé, port 1433 ouvert</value>
-  </data>
-  <data name="phone_test_success" xml:space="preserve">
-    <value>Connexion réussie!\n\nServeur: {0}\nBase de données: {1}</value>
   </data>
   <data name="print" xml:space="preserve">
     <value>Imprimer</value>
@@ -2661,10 +2571,10 @@ Confirmez-vous la suppression totale ?</value>
   <data name="settings_skip_print_dialog" xml:space="preserve">
     <value>Ignorer la boîte de dialogue d'impression</value>
   </data>
-  <data name="settings_sql_running" xml:space="preserve">
+  <data name="settings_service_running" xml:space="preserve">
     <value>En cours</value>
   </data>
-  <data name="settings_sql_stopped" xml:space="preserve">
+  <data name="settings_service_stopped" xml:space="preserve">
     <value>Arrêté</value>
   </data>
   <data name="settings_status_col" xml:space="preserve">
@@ -3547,6 +3457,9 @@ Appuyez sur le bouton 'Installer' pour appliquer la mise à jour.</value>
   </data>
   <data name="supplier_dialog_credit_current" xml:space="preserve">
     <value>Crédit Actuel</value>
+  </data>
+  <data name="supplier_dialog_email" xml:space="preserve">
+    <value>Email</value>
   </data>
   <data name="supplier_dialog_financial_section" xml:space="preserve">
     <value>Situation Financière</value>
@@ -4728,115 +4641,6 @@ Cette action est irréversible.</value>
   <data name="login_installing" xml:space="preserve">
     <value>Installation...</value>
   </data>
-  <data name="phone_rights_required_title" xml:space="preserve">
-    <value>Droits requis</value>
-  </data>
-  <data name="phone_restart_planned_title" xml:space="preserve">
-    <value>Redémarrage planifié</value>
-  </data>
-  <data name="phone_tcp_activated_title" xml:space="preserve">
-    <value>TCP/IP Activé</value>
-  </data>
-  <data name="phone_open_manually_title" xml:space="preserve">
-    <value>Ouvrir manuellement</value>
-  </data>
-  <data name="phone_firewall_title" xml:space="preserve">
-    <value>Pare-feu</value>
-  </data>
-  <data name="phone_activation_failed_title" xml:space="preserve">
-    <value>Echec</value>
-  </data>
-  <data name="phone_test_ok_title" xml:space="preserve">
-    <value>Test OK</value>
-  </data>
-  <data name="phone_test_failed_title" xml:space="preserve">
-    <value>Test échoué</value>
-  </data>
-  <data name="phone_restart_sql_title" xml:space="preserve">
-    <value>Redémarrage SQL Server</value>
-  </data>
-  <data name="phone_activate_tcp_title" xml:space="preserve">
-    <value>Activer TCP/IP</value>
-  </data>
-  <data name="phone_activating" xml:space="preserve">
-    <value>Activation...</value>
-  </data>
-  <data name="phone_activate_tcp_auto" xml:space="preserve">
-    <value>ACTIVER TCP/IP AUTO</value>
-  </data>
-  <data name="phone_auto_config_title" xml:space="preserve">
-    <value>Configuration Automatique</value>
-  </data>
-  <data name="phone_auto_config_body" xml:space="preserve">
-    <value>Configuration automatique:
-
-1. Activer TCP/IP + port 1433
-2. Ouvrir le pare-feu
-3. Redémarrer SQL Server
-
-Continuer ? (nécessite administrateur)</value>
-  </data>
-  <data name="phone_enabled" xml:space="preserve">
-    <value>Activé</value>
-  </data>
-  <data name="phone_disabled" xml:space="preserve">
-    <value>Désactivé</value>
-  </data>
-  <data name="phone_port_ok" xml:space="preserve">
-    <value>Port 1433</value>
-  </data>
-  <data name="phone_port_wrong" xml:space="preserve">
-    <value>Mauvais port</value>
-  </data>
-  <data name="phone_firewall_ok_status" xml:space="preserve">
-    <value>OK</value>
-  </data>
-  <data name="phone_firewall_blocked_status" xml:space="preserve">
-    <value>Bloqué</value>
-  </data>
-  <data name="phone_ready" xml:space="preserve">
-    <value>Prêt</value>
-  </data>
-  <data name="phone_step_1_3" xml:space="preserve">
-    <value>Etape 1/3 - Activation TCP/IP et port 1433...</value>
-  </data>
-  <data name="phone_step_2_3" xml:space="preserve">
-    <value>Etape 2/3 - Ouverture des ports du pare-feu...</value>
-  </data>
-  <data name="phone_step_3_3" xml:space="preserve">
-    <value>Etape 3/3 - Redémarrage SQL Server...</value>
-  </data>
-  <data name="phone_whatsapp_generic_error" xml:space="preserve">
-    <value>Bonjour, j'ai besoin d'aide avec Nexus.
-
-? Connexion mobile impossible
-
-</value>
-  </data>
-  <data name="phone_whatsapp_sql_stopped" xml:space="preserve">
-    <value>Bonjour, j'ai besoin d'aide avec Nexus.
-
-? SQL Server est arrêté
-
-</value>
-  </data>
-  <data name="phone_whatsapp_tcp_disabled" xml:space="preserve">
-    <value>Bonjour, j'ai besoin d'aide avec Nexus.
-
-? TCP/IP désactivé
-
-</value>
-  </data>
-  <data name="phone_whatsapp_port_closed" xml:space="preserve">
-    <value>Bonjour, j'ai besoin d'aide avec Nexus.
-
-? Port 1433 fermé</value>
-  </data>
-  <data name="phone_whatsapp_firewall_blocked" xml:space="preserve">
-    <value>Bonjour, j'ai besoin d'aide avec Nexus.
-
-? Pare-feu bloqué</value>
-  </data>
   <data name="pdf_printer_load_error" xml:space="preserve">
     <value>Erreur de chargement des imprimantes : </value>
   </data>
@@ -5040,72 +4844,6 @@ Enregistrer quand même ?</value>
   <data name="pdf_use_as_default" xml:space="preserve">
     <value>Use these settings as default (skip this dialog)</value>
   </data>
-  <data name="phone_admin_required" xml:space="preserve">
-    <value>Droits administrateur requis</value>
-  </data>
-  <data name="phone_auto_activate_desc" xml:space="preserve">
-    <value>Active automatiquement: TCP/IP + Ports + Redémarrage PC</value>
-  </data>
-  <data name="phone_check_status" xml:space="preserve">
-    <value>Afficher l'état de la connexion</value>
-  </data>
-  <data name="phone_config_desc" xml:space="preserve">
-    <value>Connectez l'application mobile Nexus à votre système</value>
-  </data>
-  <data name="phone_config_failed" xml:space="preserve">
-    <value>Configuration échouée</value>
-  </data>
-  <data name="phone_config_title" xml:space="preserve">
-    <value>Configuration Connexion Mobile</value>
-  </data>
-  <data name="phone_connection_info" xml:space="preserve">
-    <value>Informations de connexion:</value>
-  </data>
-  <data name="phone_connection_status" xml:space="preserve">
-    <value>Etat de la connexion:</value>
-  </data>
-  <data name="phone_db_label" xml:space="preserve">
-    <value>Base:</value>
-  </data>
-  <data name="phone_ip_label" xml:space="preserve">
-    <value>IP</value>
-  </data>
-  <data name="phone_label_firewall" xml:space="preserve">
-    <value>Pare-feu:</value>
-  </data>
-  <data name="phone_label_ipall_port" xml:space="preserve">
-    <value>IPAll Port 1433:</value>
-  </data>
-  <data name="phone_label_port" xml:space="preserve">
-    <value>Port 1433:</value>
-  </data>
-  <data name="phone_label_sql" xml:space="preserve">
-    <value>SQL Server:</value>
-  </data>
-  <data name="phone_label_tcpip" xml:space="preserve">
-    <value>TCP/IP:</value>
-  </data>
-  <data name="phone_pc_name" xml:space="preserve">
-    <value>Nom du PC</value>
-  </data>
-  <data name="phone_port_label" xml:space="preserve">
-    <value>Port:</value>
-  </data>
-  <data name="phone_save_work_warning" xml:space="preserve">
-    <value>Veuillez sauvegarder votre travail!</value>
-  </data>
-  <data name="phone_server_label" xml:space="preserve">
-    <value>Serveur:</value>
-  </data>
-  <data name="phone_server_ready" xml:space="preserve">
-    <value>Serveur prêt!</value>
-  </data>
-  <data name="phone_status_restart_desc" xml:space="preserve">
-    <value>Redémarrage immédiat après la configuration...</value>
-  </data>
-  <data name="phone_support_qr_desc" xml:space="preserve">
-    <value>Scannez ce QR Code pour contacter le support avec les détails de l'erreur:</value>
-  </data>
   <data name="pos_add_product" xml:space="preserve">
     <value>Ajouter Produit</value>
   </data>
@@ -5222,9 +4960,6 @@ Enregistrer quand même ?</value>
   </data>
   <data name="server_username_placeholder" xml:space="preserve">
     <value>Serveur</value>
-  </data>
-  <data name="settings_engine_sql" xml:space="preserve">
-    <value>SQL Server</value>
   </data>
   <data name="settings_language_arabic" xml:space="preserve">
     <value>العربية</value>
@@ -5379,41 +5114,11 @@ Enregistrer quand même ?</value>
   <data name="settings_restart_planned_title" xml:space="preserve">
     <value>Redémarrage planifié</value>
   </data>
-  <data name="settings_firewall_rules_added" xml:space="preserve">
-    <value>✓ Règles pare-feu ajoutées pour le port 1433 !</value>
-  </data>
   <data name="settings_firewall_title" xml:space="preserve">
     <value>Pare-feu</value>
   </data>
   <data name="settings_admin_required_msg" xml:space="preserve">
     <value>Erreur: {0}\n\nVeuillez exécuter en tant qu'administrateur.</value>
-  </data>
-  <data name="settings_enable_tcpip_prompt" xml:space="preserve">
-    <value>Activer TCP/IP pour SQL Server ?\n\n⚠️ Nécessite les droits administrateur.</value>
-  </data>
-  <data name="settings_enable_tcpip_title" xml:space="preserve">
-    <value>Activer TCP/IP</value>
-  </data>
-  <data name="settings_tcpip_activated_msg" xml:space="preserve">
-    <value>✓ TCP/IP activé !\n\nRedémarrer SQL Server maintenant ?</value>
-  </data>
-  <data name="settings_tcpip_activated_title" xml:space="preserve">
-    <value>TCP/IP Activé</value>
-  </data>
-  <data name="settings_tcpip_auto_failed_msg" xml:space="preserve">
-    <value>⚠ Échec de l'activation automatique.\n\nActivez manuellement via SQL Server Configuration Manager:\nSQL Server Network Configuration &gt; TCP/IP &gt; Enable</value>
-  </data>
-  <data name="settings_tcpip_auto_failed_title" xml:space="preserve">
-    <value>Échec</value>
-  </data>
-  <data name="settings_restart_sql_prompt" xml:space="preserve">
-    <value>Redémarrer le service SQL Server ?\n\n⚠️ Les connexions actives seront interrompues.</value>
-  </data>
-  <data name="settings_restart_sql_title" xml:space="preserve">
-    <value>Redémarrage SQL Server</value>
-  </data>
-  <data name="settings_sql_restarted" xml:space="preserve">
-    <value>✓ SQL Server redémarré avec succès !</value>
   </data>
   <data name="settings_admin_required_prompt" xml:space="preserve">
     <value>⚠ Redémarrage échoué — droits insuffisants.\n\nRelancer l'application en administrateur ?</value>
@@ -5421,29 +5126,14 @@ Enregistrer quand même ?</value>
   <data name="settings_admin_required_title" xml:space="preserve">
     <value>Droits requis</value>
   </data>
-  <data name="settings_auto_config_prompt" xml:space="preserve">
-    <value>Configuration automatique:\n\n1. Activer TCP/IP + port 1433\n2. Ouvrir le pare-feu\n3. Redémarrer SQL Server\n\nContinuer ? (nécessite administrateur)</value>
-  </data>
   <data name="settings_auto_config_title" xml:space="preserve">
     <value>Configuration Automatique</value>
   </data>
   <data name="settings_config_complete_msg" xml:space="preserve">
     <value>✓ Configuration terminée !\n\nLe système est prêt.</value>
   </data>
-  <data name="settings_config_partial_msg" xml:space="preserve">
-    <value>⚠ Configuration partielle.\n\nTCP/IP: ... Pare-feu: ... SQL: ...\n\nVérifiez manuellement ce qui a échoué.</value>
-  </data>
   <data name="settings_config_partial_title" xml:space="preserve">
     <value>Partiel</value>
-  </data>
-  <data name="settings_tcpip_enabled" xml:space="preserve">
-    <value>✓ Activé</value>
-  </data>
-  <data name="settings_tcpip_disabled" xml:space="preserve">
-    <value>✗ Désactivé</value>
-  </data>
-  <data name="settings_port_1433" xml:space="preserve">
-    <value>✓ Port 1433</value>
   </data>
   <data name="settings_port_wrong" xml:space="preserve">
     <value>✗ Mauvais port</value>
@@ -5454,14 +5144,8 @@ Enregistrer quand même ?</value>
   <data name="settings_firewall_blocked_status" xml:space="preserve">
     <value>✗ Bloqué</value>
   </data>
-  <data name="settings_activate_tcpip_btn" xml:space="preserve">
-    <value>✅ ACTIVER TCP/IP AUTO</value>
-  </data>
   <data name="settings_activating" xml:space="preserve">
     <value>⏳ Activation...</value>
-  </data>
-  <data name="settings_enable_tcp_ip" xml:space="preserve">
-    <value>Activer TCP/IP</value>
   </data>
   <data name="settings_mobile_history_not_impl" xml:space="preserve">
     <value>Historique des connexions mobiles — pas encore implémenté.</value>
@@ -5772,9 +5456,6 @@ Enregistrer quand même ?</value>
   <data name="settings_about_marquee" xml:space="preserve">
     <value>Bandeau</value>
   </data>
-  <data name="settings_about_engine_value" xml:space="preserve">
-    <value>SQL Server</value>
-  </data>
   <data name="dialog_logout_message" xml:space="preserve">
     <value>Voulez-vous vraiment vous déconnecter ?</value>
   </data>
@@ -5822,9 +5503,6 @@ Activez votre licence pour en ajouter plus.</value>
     <value>Erreur d'initialisation.
 
 Message : {0}</value>
-  </data>
-  <data name="phone_history_title" xml:space="preserve">
-    <value>Appareils</value>
   </data>
   <data name="purchase_export_title" xml:space="preserve">
     <value>Achats</value>

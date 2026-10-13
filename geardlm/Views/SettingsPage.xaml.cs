@@ -1469,12 +1469,12 @@ namespace Nexus.Views
         private void CheckMobileConnectionStatus()
         {
             int port = ApiHostService.ActivePort;
-            bool sqlRunning = IsDatabaseConnected();
+            bool dbRunning = IsDatabaseConnected();
             bool apiPortOpen = IsPortOpen(GetLocalIPAddress(), port);
             bool firewallOk = CheckFirewallRuleExists();
             bool isAdmin = IsRunningAsAdministrator();
 
-            bool connectionReady = sqlRunning && apiPortOpen;
+            bool connectionReady = dbRunning && apiPortOpen;
 
             // Update status badge
             if (connectionReady)
@@ -1496,20 +1496,20 @@ namespace Nexus.Views
 
         private void BtnMobileShowStatus_Click(object sender, RoutedEventArgs e)
         {
-            bool sqlRunning = IsDatabaseConnected();
+            bool dbRunning = IsDatabaseConnected();
             bool apiPortOpen = IsPortOpen(GetLocalIPAddress(), 5001);
             bool firewallOk = CheckFirewallRuleExists();
             bool isAdmin = IsRunningAsAdministrator();
 
             string status = $"{Strings.settings_connection_status_msg}" +
-                          $"Firebird: {(sqlRunning ? Strings.settings_sql_running : Strings.settings_sql_stopped)}\n" +
+                          $"Firebird: {(dbRunning ? Strings.settings_service_running : Strings.settings_service_stopped)}\n" +
                           $"Port API 5001 (HTTPS): {(apiPortOpen ? Strings.settings_port_open : Strings.settings_port_closed)}\n" +
                           $"Firewall: {(firewallOk ? Strings.settings_firewall_ok : Strings.settings_firewall_blocked)}\n\n" +
                           $"Admin: {(isAdmin ? Strings.settings_admin_yes : Strings.settings_admin_no)}\n\n" +
-                          $"{(sqlRunning && apiPortOpen ? Strings.settings_mobile_ready : Strings.settings_mobile_incomplete)}";
+                          $"{(dbRunning && apiPortOpen ? Strings.settings_mobile_ready : Strings.settings_mobile_incomplete)}";
 
             MessageBox.Show(status, Strings.settings_mobile_status_title, MessageBoxButton.OK,
-                sqlRunning && apiPortOpen
+                dbRunning && apiPortOpen
                     ? MessageBoxImage.Information
                     : MessageBoxImage.Warning);
         }

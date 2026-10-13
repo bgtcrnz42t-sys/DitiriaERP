@@ -281,7 +281,7 @@ namespace Nexus.Services
         /// </summary>
         private static string BuildIsqlArgs(string tempScriptFile)
         {
-            string? db = DatabaseService.LocalMdfPath;
+            string? db = DatabaseService.FirebirdDbPath;
             if (!string.IsNullOrEmpty(db) && File.Exists(db))
                 return $"-user SYSDBA -password masterkey localhost:\"{db}\" -i \"{tempScriptFile}\"";
             return $"-user SYSDBA -password masterkey -i \"{tempScriptFile}\"";
@@ -294,7 +294,7 @@ namespace Nexus.Services
         /// </summary>
         public static string? GetLocalConnectionString()
         {
-            string? db = DatabaseService.LocalMdfPath;
+            string? db = DatabaseService.FirebirdDbPath;
             if (string.IsNullOrEmpty(db) || !File.Exists(db)) return null;
             return $"Database={db};DataSource=localhost;User=SYSDBA;Password={DefaultSysdbaPassword};Charset=UTF8;ServerType=0;Pooling=true;Connection Lifetime=300;";
         }

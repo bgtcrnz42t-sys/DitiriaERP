@@ -194,13 +194,14 @@ namespace Nexus.Views
             {
                 try
                 {
-                    string sql = @"INSERT INTO Clients (Nom_Client, Telephone, Address, NIF, ICE, RC, NIS, Credit, Versement, Notes, UserID) 
-                                 VALUES (@nom, @phone, @address, @nif, @ice, @rc, @nis, @credit, @versement, @notes, @userId)";
+                    string sql = @"INSERT INTO Clients (Nom_Client, Telephone, Address, Email, NIF, ICE, RC, NIS, Credit, Versement, Notes, UserID) 
+                                 VALUES (@nom, @phone, @address, @email, @nif, @ice, @rc, @nis, @credit, @versement, @notes, @userId)";
                     await DatabaseService.ExecuteAsync(sql, new[]
                     {
                         new FbParameter("@nom", dialog.Nom),
                         new FbParameter("@phone", string.IsNullOrWhiteSpace(dialog.Phone) ? (object)DBNull.Value : dialog.Phone),
                         new FbParameter("@address", string.IsNullOrWhiteSpace(dialog.Address) ? (object)DBNull.Value : dialog.Address),
+                        new FbParameter("@email", string.IsNullOrWhiteSpace(dialog.Email) ? (object)DBNull.Value : dialog.Email),
                         new FbParameter("@nif", string.IsNullOrWhiteSpace(dialog.Nif) ? (object)DBNull.Value : dialog.Nif),
                         new FbParameter("@ice", string.IsNullOrWhiteSpace(dialog.Ice) ? (object)DBNull.Value : dialog.Ice),
                         new FbParameter("@rc", string.IsNullOrWhiteSpace(dialog.Rc) ? (object)DBNull.Value : dialog.Rc),
@@ -229,13 +230,14 @@ namespace Nexus.Views
             {
                 try
                 {
-                    string sql = @"INSERT INTO Fournisseurs (Nom, Phone, Address, NIF, ICE, RC, NIS, Credit, Versement, Notes, UserID) 
-                                 VALUES (@nom, @phone, @address, @nif, @ice, @rc, @nis, @credit, @versement, @notes, @userId)";
+                    string sql = @"INSERT INTO Fournisseurs (Nom, Phone, Address, Email, NIF, ICE, RC, NIS, Credit, Versement, Notes, UserID) 
+                                 VALUES (@nom, @phone, @address, @email, @nif, @ice, @rc, @nis, @credit, @versement, @notes, @userId)";
                     await DatabaseService.ExecuteAsync(sql, new[]
                     {
                         new FbParameter("@nom", dialog.Nom),
                         new FbParameter("@phone", string.IsNullOrWhiteSpace(dialog.Phone) ? (object)DBNull.Value : dialog.Phone),
                         new FbParameter("@address", string.IsNullOrWhiteSpace(dialog.Address) ? (object)DBNull.Value : dialog.Address),
+                        new FbParameter("@email", string.IsNullOrWhiteSpace(dialog.Email) ? (object)DBNull.Value : dialog.Email),
                         new FbParameter("@nif", string.IsNullOrWhiteSpace(dialog.Nif) ? (object)DBNull.Value : dialog.Nif),
                         new FbParameter("@ice", string.IsNullOrWhiteSpace(dialog.Ice) ? (object)DBNull.Value : dialog.Ice),
                         new FbParameter("@rc", string.IsNullOrWhiteSpace(dialog.Rc) ? (object)DBNull.Value : dialog.Rc),

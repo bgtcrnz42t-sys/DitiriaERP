@@ -313,7 +313,7 @@ namespace Nexus
                     return System.IO.Path.GetFileNameWithoutExtension(builder.Database);
             }
             catch { }
-            string? mdf = DatabaseService.LocalMdfPath;
+            string? mdf = DatabaseService.FirebirdDbPath;
             if (!string.IsNullOrEmpty(mdf))
                 return System.IO.Path.GetFileNameWithoutExtension(mdf);
             return "Nexus";

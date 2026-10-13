@@ -130,7 +130,7 @@ namespace Nexus.Views
                 }
 
 
-                string sql = @"SELECT ID_Client, Nom_Client, Telephone, Address, NIF, ICE, RC, NIS, Credit, Versement, Remise, Notes 
+                string sql = @"SELECT ID_Client, Nom_Client, Telephone, Address, Email, NIF, ICE, RC, NIS, Credit, Versement, Remise, Notes 
                           FROM Clients 
                           WHERE (IsActive IS NULL OR IsActive = 1)
                           ORDER BY Nom_Client";
@@ -158,6 +158,7 @@ namespace Nexus.Views
                         Nom = ToStr(r["Nom_Client"]),
                         Phone = ToStr(r["Telephone"]),
                         Address = ToStr(r["Address"]),
+                        Email = dt.Columns.Contains("Email") ? ToStr(r["Email"]) : "",
                         Nif = dt.Columns.Contains("NIF") ? ToStr(r["NIF"]) : "",
                         Ice = dt.Columns.Contains("ICE") ? ToStr(r["ICE"]) : "",
                         Rc = dt.Columns.Contains("RC") ? ToStr(r["RC"]) : "",
@@ -187,18 +188,24 @@ namespace Nexus.Views
         {
             int count = items.Count;
             int activeWithCredit = items.Count(r => r.Credit > 0);
-            decimal totalCredit = items.Sum(r => r.Remise);
+            decimal totalCredit = items.Sum(r => r.Credit);
+            decimal totalPayment = items.Sum(r => r.Versement);
+            decimal totalReste = items.Sum(r => r.Remise);
 
             if (lblTotalCustomers != null)
                 lblTotalCustomers.Text = string.Format(Strings.client_count_format, count);
             if (lblActiveCustomers != null)
                 lblActiveCustomers.Text = string.Format(Strings.client_count_active, activeWithCredit);
-            if (lblTotalCredit != null)
-                lblTotalCredit.Text = string.Format(Strings.client_credit_format, totalCredit);
+            if (lblHdrCredit != null)
+                lblHdrCredit.Text = string.Format(Strings.hdr_total_credit, totalCredit);
+            if (lblHdrPayment != null)
+                lblHdrPayment.Text = string.Format(Strings.hdr_total_payment, totalPayment);
+            if (lblHdrReste != null)
+                lblHdrReste.Text = string.Format(Strings.hdr_total_reste, totalReste);
             if (lblCustomerCount != null)
                 lblCustomerCount.Text = string.Format(Strings.client_count_format, count);
             if (lblTotalAmount != null)
-                lblTotalAmount.Text = string.Format(Strings.client_credit_format, totalCredit);
+                lblTotalAmount.Text = string.Format(Strings.client_credit_format, totalReste);
         }
 
         private void ShowEmptyMessage(bool show)
@@ -353,13 +360,14 @@ namespace Nexus.Views
             {
                 try
                 {
-                    string sql = @"INSERT INTO Clients (Nom_Client, Telephone, Address, NIF, ICE, RC, NIS, Credit, Versement, Notes, UserID) 
-                                 VALUES (@nom, @phone, @address, @nif, @ice, @rc, @nis, @credit, @versement, @notes, @userId)";
+                    string sql = @"INSERT INTO Clients (Nom_Client, Telephone, Address, Email, NIF, ICE, RC, NIS, Credit, Versement, Notes, UserID) 
+                                 VALUES (@nom, @phone, @address, @email, @nif, @ice, @rc, @nis, @credit, @versement, @notes, @userId)";
                     await DatabaseService.ExecuteAsync(sql, new[]
                     {
                         new FbParameter("@nom", dialog.Nom),
                         new FbParameter("@phone", dialog.Phone),
                         new FbParameter("@address", dialog.Address),
+                        new FbParameter("@email", dialog.Email),
                         new FbParameter("@nif", dialog.Nif),
                         new FbParameter("@ice", dialog.Ice),
                         new FbParameter("@rc", dialog.Rc),
@@ -390,20 +398,21 @@ namespace Nexus.Views
                 return;
             }
 
-            var dialog = new CustomerDialog(row.Id, row.Nom, row.Phone, row.Address, row.Nif, row.Ice, row.Rc, row.Nis, row.Credit, row.Versement, row.Remise, row.Notes);
+            var dialog = new CustomerDialog(row.Id, row.Nom, row.Phone, row.Address, row.Email, row.Nif, row.Ice, row.Rc, row.Nis, row.Credit, row.Versement, row.Remise, row.Notes);
             dialog.Owner = Window.GetWindow(this);
             if (dialog.ShowDialog() == true)
             {
                 try
                 {
                     string sql = @"UPDATE Clients SET Nom_Client=@nom, Telephone=@phone, Address=@address, 
-                                 NIF=@nif, ICE=@ice, RC=@rc, NIS=@nis, Notes=@notes WHERE ID_Client=@id";
+                                 NIF=@nif, ICE=@ice, RC=@rc, NIS=@nis, Email=@email, Notes=@notes WHERE ID_Client=@id";
                     await DatabaseService.ExecuteAsync(sql, new[]
                     {
                         new FbParameter("@id", row.Id),
                         new FbParameter("@nom", dialog.Nom),
                         new FbParameter("@phone", dialog.Phone),
                         new FbParameter("@address", dialog.Address),
+                        new FbParameter("@email", dialog.Email),
                         new FbParameter("@nif", dialog.Nif),
                         new FbParameter("@ice", dialog.Ice),
                         new FbParameter("@rc", dialog.Rc),
@@ -829,6 +838,14 @@ namespace Nexus.Views
                 if (lblPaymentsSubtitle != null)
                     lblPaymentsSubtitle.Text = string.Format(Strings.payment_list_subtitle_format,
                         Strings.payment_list_customer, customerName, list.Count);
+
+                if (lblPaymentsSummary != null)
+                {
+                    var sel = _rows.FirstOrDefault(x => x.Id == customerId);
+                    lblPaymentsSummary.Text = sel != null
+                        ? string.Format(Strings.client_credit_summary, sel.Credit, sel.Versement, sel.Credit - sel.Versement)
+                        : "";
+                }
             }
             catch (Exception ex)
             {
@@ -846,6 +863,8 @@ namespace Nexus.Views
                 lblPaymentsEmptyText.Text = Strings.payment_list_select_hint;
             if (lblPaymentsSubtitle != null)
                 lblPaymentsSubtitle.Text = "";
+            if (lblPaymentsSummary != null)
+                lblPaymentsSummary.Text = "";
         }
 
         private async void BtnDeletePayment_Click(object sender, RoutedEventArgs e)
@@ -881,6 +900,7 @@ namespace Nexus.Views
         public string Nom { get; set; } = "";
         public string Phone { get; set; } = "";
         public string Address { get; set; } = "";
+        public string Email { get; set; } = "";
         public string Nif { get; set; } = "";
         public string Ice { get; set; } = "";
         public string Rc { get; set; } = "";

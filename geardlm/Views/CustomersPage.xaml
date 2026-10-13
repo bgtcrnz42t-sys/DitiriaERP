@@ -284,12 +284,30 @@
                         </StackPanel>
                     </Border>
                     <Border Background="#E0F2FE" BorderBrush="#BAE6FD" BorderThickness="1" 
-                            CornerRadius="8" Padding="12,8">
+                            CornerRadius="8" Padding="12,8" Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal">
                             <fa:PackIconFontAwesome Kind="CoinsSolid" Width="16" Height="16" 
                                                     Foreground="#0284C7" Margin="0,0,8,0"/>
-                            <TextBlock x:Name="lblTotalCredit" Text="0 DA" FontSize="12" 
+                            <TextBlock x:Name="lblHdrCredit" Text="0 DA" FontSize="12" 
                                        Foreground="#0369A1" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#DCFCE7" BorderBrush="#BBF7D0" BorderThickness="1" 
+                            CornerRadius="8" Padding="12,8" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="MoneyBillWaveSolid" Width="16" Height="16" 
+                                                    Foreground="#16A34A" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="lblHdrPayment" Text="0 DA" FontSize="12" 
+                                       Foreground="#166534" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#F3E8FF" BorderBrush="#E9D5FF" BorderThickness="1" 
+                            CornerRadius="8" Padding="12,8">
+                        <StackPanel Orientation="Horizontal">
+                            <fa:PackIconFontAwesome Kind="MoneyBillSolid" Width="16" Height="16" 
+                                                    Foreground="#7C3AED" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="lblHdrReste" Text="0 DA" FontSize="12" 
+                                       Foreground="#6D28D9" FontWeight="SemiBold"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -529,42 +547,14 @@
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                            <DataGridTextColumn Header="{x:Static res:Strings.supplier_col_credit}" Binding="{Binding Credit, StringFormat={}{0:N2} DA}" Width="110" FontSize="11" FontWeight="SemiBold">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="VerticalAlignment" Value="Center"/>
-                                        <Setter Property="HorizontalAlignment" Value="Right"/>
-                                        <Setter Property="Padding" Value="4,0"/>
-                                        <Setter Property="Foreground" Value="#1E293B"/>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                        <DataGridTextColumn Header="{x:Static res:Strings.supplier_col_versement}" Binding="{Binding Versement, StringFormat={}{0:N2}}" Width="110" FontSize="11" FontWeight="SemiBold">
+                        <DataGridTextColumn Header="{x:Static res:Strings.client_dialog_email}" Binding="{Binding Email}" Width="*" MinWidth="180" FontSize="11" FontWeight="SemiBold">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="VerticalAlignment" Value="Center"/>
-                                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                                    <Setter Property="HorizontalAlignment" Value="Left"/>
                                     <Setter Property="Padding" Value="4,0"/>
-                                    <Setter Property="Foreground" Value="#16A34A"/>
-                                </Style>
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-                        <DataGridTextColumn Header="{x:Static res:Strings.supplier_col_reste}" Width="100" FontSize="11" FontWeight="SemiBold">
-                            <DataGridTextColumn.Binding>
-                                <MultiBinding StringFormat="{}{0:N2} DA">
-                                    <MultiBinding.Converter>
-                                        <local:ResteConverter/>
-                                    </MultiBinding.Converter>
-                                    <Binding Path="Credit"/>
-                                    <Binding Path="Versement"/>
-                                </MultiBinding>
-                            </DataGridTextColumn.Binding>
-                            <DataGridTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="VerticalAlignment" Value="Center"/>
-                                    <Setter Property="HorizontalAlignment" Value="Right"/>
-                                    <Setter Property="Padding" Value="4,0"/>
-                                    <Setter Property="Foreground" Value="#7C3AED"/>
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                    <Setter Property="Foreground" Value="#475569"/>
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
@@ -614,6 +604,8 @@
                         </StackPanel>
                         <TextBlock x:Name="lblPaymentsSubtitle" Text="" FontSize="10"
                                    Foreground="{StaticResource InvTextMuted}" Margin="0,2,0,0"/>
+                        <TextBlock x:Name="lblPaymentsSummary" Text="" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="#4F46E5" Margin="0,4,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
 

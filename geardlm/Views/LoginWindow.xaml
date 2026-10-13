@@ -249,7 +249,7 @@
                                 <DropShadowEffect BlurRadius="8" ShadowDepth="1" Opacity="0.04" Direction="270" Color="#000000"/>
                             </Border.Effect>
                             <StackPanel>
-                                <TextBlock Text="{x:Static res:Strings.login_sql_auth}" FontSize="12" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,8"/>
+                                <TextBlock Text="{x:Static res:Strings.login_auth_label}" FontSize="12" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,8"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>

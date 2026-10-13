@@ -74,7 +74,7 @@ namespace Nexus
                 // Migrate any remaining legacy files from old locations
                 MigrateLegacyFiles();
 
-                // التحقق من وجود قاعدة فايربيرد — إذا وجدت والـ config يشير لـ SQL Server، نرحل تلقائياً
+                // التحقق من وجود قاعدة فايربيرد — إذا وجدت والـ config يشير لقاعدة بيانات قديمة، نرحل تلقائياً
                 string? fdbPath = GetFirebirdDbPath();
                 if (fdbPath != null && NeedsMigration())
                 {
@@ -207,26 +207,13 @@ namespace Nexus
             catch { return null; }
         }
 
-        private static string? _localDbConnStr;
-
-        public static string? LocalMdfPath
+        public static string? FirebirdDbPath
         {
             get
             {
                 return GetFirebirdDbPath();
             }
         }
-
-        public static string? GetLocalDbConnStr()
-        {
-            string? fdb = GetFirebirdDbPath();
-            if (fdb == null) return null;
-
-            return null;
-        }
-
-        [Obsolete("No longer needed for Firebird")]
-        public static void GrantSqlAccess(string dir) { }
 
         public static string ConnStr
         {
@@ -242,16 +229,12 @@ namespace Nexus
                     return string.Format(ConnStringTemplate, _connDatabase, _connServer, user, pass);
                 }
 
-                if (_localDbConnStr == null)
-                    _localDbConnStr = GetLocalDbConnStr();
-
-                return _localDbConnStr ?? "";
+                return "";
             }
             set
             {
                 try
                 {
-                    _localDbConnStr = null;
                     _rawConnStr = value ?? "";
                     var builder = new FbConnectionStringBuilder(value ?? "");
                     _connServer = builder.DataSource ?? "";
@@ -266,7 +249,6 @@ namespace Nexus
 
         public static void SetConnectionFields(string server, string database, string user, string password)
         {
-            _localDbConnStr = null;
             _connServer = server ?? "";
             _connDatabase = database ?? "";
             _connUser = user ?? "";
@@ -564,56 +546,6 @@ namespace Nexus
                 return null; // success
             }
             catch (Exception ex) { return ex.Message; }
-        }
-
-        public static bool EnsureDbPermissions()
-        {
-            try
-            {
-                var match = System.Text.RegularExpressions.Regex.Match(ConnStr, @"AttachDbFilename=([^;]+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                if (!match.Success) return false;
-
-                string mdfPath = match.Groups[1].Value;
-                if (mdfPath.Contains("|DataDirectory|"))
-                    mdfPath = mdfPath.Replace("|DataDirectory|", AppDomain.CurrentDomain.BaseDirectory);
-                mdfPath = Path.GetFullPath(mdfPath);
-
-                if (!File.Exists(mdfPath)) return false;
-
-                string dir = Path.GetDirectoryName(mdfPath)!;
-                string[] accounts = {
-                    "NT Service\\MSSQL$SQLEXPRESS",
-                    "NT Service\\MSSQLSERVER",
-                    "NT AUTHORITY\\NETWORK SERVICE",
-                    "NT AUTHORITY\\SYSTEM"
-                };
-
-                foreach (var account in accounts)
-                {
-                    try
-                    {
-                        var psi = new ProcessStartInfo("icacls", $@"""{dir}"" /grant ""{account}"":(OI)(CI)F /T /Q")
-                        {
-                            CreateNoWindow = true,
-                            UseShellExecute = false
-                        };
-                        using var proc = Process.Start(psi);
-                        proc?.WaitForExit(5000);
-                        // Also grant on the MDF file specifically
-                        var psi2 = new ProcessStartInfo("icacls", $@"""{mdfPath}"" /grant ""{account}"":F /Q")
-                        {
-                            CreateNoWindow = true,
-                            UseShellExecute = false
-                        };
-                        using var proc2 = Process.Start(psi2);
-                        proc2?.WaitForExit(5000);
-                        return true;
-                    }
-                    catch { continue; }
-                }
-                return false;
-            }
-            catch { return false; }
         }
 
         // License integrity token: set by LicenseService after successful validation

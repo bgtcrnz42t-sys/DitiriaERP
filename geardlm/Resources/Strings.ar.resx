@@ -173,6 +173,9 @@
 
 {1}</value>
   </data>
+  <data name="client_dialog_email" xml:space="preserve">
+    <value>البريد الإلكتروني</value>
+  </data>
   <data name="client_dialog_ice" xml:space="preserve">
     <value>ICE</value>
   </data>
@@ -563,6 +566,15 @@
   </data>
   <data name="export" xml:space="preserve">
     <value>تصدير</value>
+  </data>
+  <data name="hdr_total_credit" xml:space="preserve">
+    <value>الائتمان: {0:N0} دج</value>
+  </data>
+  <data name="hdr_total_payment" xml:space="preserve">
+    <value>الدفع: {0:N0} دج</value>
+  </data>
+  <data name="hdr_total_reste" xml:space="preserve">
+    <value>المتبقي: {0:N0} دج</value>
   </data>
   <data name="inv_and_has" xml:space="preserve">
     <value>و</value>
@@ -983,7 +995,7 @@
   <data name="login_name" xml:space="preserve">
     <value>الاسم</value>
   </data>
-  <data name="login_no_sql_server" xml:space="preserve">
+  <data name="login_no_firebird_db" xml:space="preserve">
     <value>لم يتم العثور على قاعدة بيانات Firebird</value>
   </data>
   <data name="login_password" xml:space="preserve">
@@ -1022,7 +1034,7 @@
   <data name="login_signing_in" xml:space="preserve">
     <value>جار تسجيل الدخول...</value>
   </data>
-  <data name="login_sql_auth" xml:space="preserve">
+  <data name="login_auth_label" xml:space="preserve">
     <value>بيانات الدخول</value>
   </data>
   <data name="login_start_trial" xml:space="preserve">
@@ -1300,108 +1312,6 @@
   </data>
   <data name="notif_stock_update" xml:space="preserve">
     <value>{0} - تم التحديث</value>
-  </data>
-  <data name="phone_activate_tcp" xml:space="preserve">
-    <value>تمكين TCP/IP لخادم SQL؟\n\nيتطلب صلاحيات المسؤول.</value>
-  </data>
-  <data name="phone_cannot_find_exe" xml:space="preserve">
-    <value>لا يمكن العثور على مسار الملف التنفيذي.</value>
-  </data>
-  <data name="phone_cannot_restart_admin" xml:space="preserve">
-    <value>لا يمكن إعادة التشغيل كمسؤول.\n\nخطأ: {0}</value>
-  </data>
-  <data name="phone_cannot_schedule" xml:space="preserve">
-    <value>لا يمكن جدولة إعادة التشغيل.\n\nخطأ: {0}</value>
-  </data>
-  <data name="phone_closed" xml:space="preserve">
-    <value>مغلق</value>
-  </data>
-  <data name="phone_config_done" xml:space="preserve">
-    <value>تم الانتهاء من التكوين!</value>
-  </data>
-  <data name="phone_config_failed_desc" xml:space="preserve">
-    <value>امسح رمز QR هذا للاتصال بالدعم مع تفاصيل الخطأ:</value>
-  </data>
-  <data name="phone_config_failed_title" xml:space="preserve">
-    <value>فشل التكوين</value>
-  </data>
-  <data name="phone_conn_copied" xml:space="preserve">
-    <value>تم نسخ سلسلة الاتصال!</value>
-  </data>
-  <data name="phone_copied" xml:space="preserve">
-    <value>تم نسخ المعلومات!</value>
-  </data>
-  <data name="phone_firewall_rules_added" xml:space="preserve">
-    <value>تمت إضافة قواعد جدار الحماية.</value>
-  </data>
-  <data name="phone_history_todo" xml:space="preserve">
-    <value>سجل الاتصالات المحمولة - قيد التطوير.</value>
-  </data>
-  <data name="phone_manual_activation" xml:space="preserve">
-    <value>قم بالتمكين يدوياً عبر SQL Server Configuration Manager:\n</value>
-  </data>
-  <data name="phone_not_admin" xml:space="preserve">
-    <value>التطبيق لا يعمل كمسؤول.\n\nالتكوين التلقائي يتطلب صلاحيات المسؤول.\n\nانقر بزر الماوس الأيمن على أيقونة Nexus → 'تشغيل كمسؤول'</value>
-  </data>
-  <data name="phone_not_ready" xml:space="preserve">
-    <value>غير جاهز</value>
-  </data>
-  <data name="phone_open" xml:space="preserve">
-    <value>مفتوح</value>
-  </data>
-  <data name="phone_qr_regenerated" xml:space="preserve">
-    <value>تم تجديد رمز QR!</value>
-  </data>
-  <data name="phone_restart_60s" xml:space="preserve">
-    <value>تمت جدولة إعادة التشغيل بعد 60 ثانية.\n\nاحفظ عملك الآن!</value>
-  </data>
-  <data name="phone_restart_after_config" xml:space="preserve">
-    <value>إعادة تشغيل فورية بعد التكوين...</value>
-  </data>
-  <data name="phone_restart_failed_perm" xml:space="preserve">
-    <value>فشلت إعادة التشغيل - صلاحيات غير كافية.\n\nيرجى إعادة التشغيل يدوياً.</value>
-  </data>
-  <data name="phone_restart_scheduled" xml:space="preserve">
-    <value>إعادة تشغيل مجدولة</value>
-  </data>
-  <data name="phone_restart_sql" xml:space="preserve">
-    <value>إعادة تشغيل خدمة SQL Server؟\n\nسيتم قطع الاتصالات النشطة.</value>
-  </data>
-  <data name="phone_running" xml:space="preserve">
-    <value>يعمل</value>
-  </data>
-  <data name="phone_server_ready_title" xml:space="preserve">
-    <value>الخادم جاهز!</value>
-  </data>
-  <data name="phone_sql_restarted" xml:space="preserve">
-    <value>تم إعادة تشغيل SQL Server بنجاح!</value>
-  </data>
-  <data name="phone_start_btn" xml:space="preserve">
-    <value>بدء</value>
-  </data>
-  <data name="phone_start_server" xml:space="preserve">
-    <value>بدء الخادم</value>
-  </data>
-  <data name="phone_start_server_desc" xml:space="preserve">
-    <value>يقوم تلقائياً بتمكين: TCP/IP + المنافذ + إعادة تشغيل الكمبيوتر</value>
-  </data>
-  <data name="phone_state_port" xml:space="preserve">
-    <value>المنفذ 1433: {0}</value>
-  </data>
-  <data name="phone_state_sql" xml:space="preserve">
-    <value>SQL Server: {0}</value>
-  </data>
-  <data name="phone_stopped" xml:space="preserve">
-    <value>متوقف</value>
-  </data>
-  <data name="phone_tcp_activated" xml:space="preserve">
-    <value>تم تمكين TCP/IP!\n\nإعادة تشغيل SQL Server الآن؟</value>
-  </data>
-  <data name="phone_test_failed" xml:space="preserve">
-    <value>فشل:\nتأكد من: SQL يعمل، TCP/IP مفعل، المنفذ 1433 مفتوح</value>
-  </data>
-  <data name="phone_test_success" xml:space="preserve">
-    <value>تم الاتصال بنجاح!\n\nالخادم: {0}\nقاعدة البيانات: {1}</value>
   </data>
   <data name="print" xml:space="preserve">
     <value>طباعة</value>
@@ -2684,10 +2594,10 @@
   <data name="settings_skip_print_dialog" xml:space="preserve">
     <value>تخطي مربع حوار الطباعة</value>
   </data>
-  <data name="settings_sql_running" xml:space="preserve">
+  <data name="settings_service_running" xml:space="preserve">
     <value>قيد التشغيل</value>
   </data>
-  <data name="settings_sql_stopped" xml:space="preserve">
+  <data name="settings_service_stopped" xml:space="preserve">
     <value>متوقف</value>
   </data>
   <data name="settings_status_col" xml:space="preserve">
@@ -3558,6 +3468,9 @@
   </data>
   <data name="supplier_dialog_credit_current" xml:space="preserve">
     <value>الائتمان الحالي</value>
+  </data>
+  <data name="supplier_dialog_email" xml:space="preserve">
+    <value>البريد الإلكتروني</value>
   </data>
   <data name="supplier_dialog_financial_section" xml:space="preserve">
     <value>الوضع المالي</value>
@@ -4739,117 +4652,6 @@
   <data name="login_installing" xml:space="preserve">
     <value>جاري التثبيت...</value>
   </data>
-  <data name="phone_rights_required_title" xml:space="preserve">
-    <value>صلاحيات مطلوبة</value>
-  </data>
-  <data name="phone_restart_planned_title" xml:space="preserve">
-    <value>إعادة التشغيل مجدولة</value>
-  </data>
-  <data name="phone_tcp_activated_title" xml:space="preserve">
-    <value>TCP/IP مفعل</value>
-  </data>
-  <data name="phone_open_manually_title" xml:space="preserve">
-    <value>افتح يدويًا</value>
-  </data>
-  <data name="phone_firewall_title" xml:space="preserve">
-    <value>جدار الحماية</value>
-  </data>
-  <data name="phone_activation_failed_title" xml:space="preserve">
-    <value>فشل</value>
-  </data>
-  <data name="phone_test_ok_title" xml:space="preserve">
-    <value>الاختبار ناجح</value>
-  </data>
-  <data name="phone_test_failed_title" xml:space="preserve">
-    <value>الاختبار فشل</value>
-  </data>
-  <data name="phone_restart_sql_title" xml:space="preserve">
-    <value>إعادة تشغيل SQL Server</value>
-  </data>
-  <data name="phone_activate_tcp_title" xml:space="preserve">
-    <value>تفعيل TCP/IP</value>
-  </data>
-  <data name="phone_activating" xml:space="preserve">
-    <value>جاري التفعيل...</value>
-  </data>
-  <data name="phone_activate_tcp_auto" xml:space="preserve">
-    <value>تفعيل TCP/IP تلقائي</value>
-  </data>
-  <data name="phone_auto_config_title" xml:space="preserve">
-    <value>إعداد تلقائي</value>
-  </data>
-  <data name="phone_auto_config_body" xml:space="preserve">
-    <value>الإعداد التلقائي:
-
-1. تفعيل TCP/IP + المنفذ 1433
-2. فتح جدار الحماية
-3. إعادة تشغيل SQL Server
-
-هل تريد المتابعة؟ (يتطلب صلاحيات المسؤول)</value>
-  </data>
-  <data name="phone_enabled" xml:space="preserve">
-    <value>مفعل</value>
-  </data>
-  <data name="phone_disabled" xml:space="preserve">
-    <value>معطل</value>
-  </data>
-  <data name="phone_port_ok" xml:space="preserve">
-    <value>المنفذ 1433</value>
-  </data>
-  <data name="phone_port_wrong" xml:space="preserve">
-    <value>منفذ خاطئ</value>
-  </data>
-  <data name="phone_firewall_ok_status" xml:space="preserve">
-    <value>موافق</value>
-  </data>
-  <data name="phone_firewall_blocked_status" xml:space="preserve">
-    <value>محظور</value>
-  </data>
-  <data name="phone_ready" xml:space="preserve">
-    <value>جاهز</value>
-  </data>
-  <data name="phone_step_1_3" xml:space="preserve">
-    <value>الخطوة 1/3 - تفعيل TCP/IP والمنفذ 1433...</value>
-  </data>
-  <data name="phone_step_2_3" xml:space="preserve">
-    <value>الخطوة 2/3 - فتح منافذ جدار الحماية...</value>
-  </data>
-  <data name="phone_step_3_3" xml:space="preserve">
-    <value>الخطوة 3/3 - إعادة تشغيل SQL Server...</value>
-  </data>
-  <data name="phone_whatsapp_generic_error" xml:space="preserve">
-    <value>مرحبًا، أحتاج مساعدة مع Nexus.
-
-❌ الاتصال المحمول غير ممكن
-
-</value>
-  </data>
-  <data name="phone_whatsapp_sql_stopped" xml:space="preserve">
-    <value>مرحبًا، أحتاج مساعدة مع Nexus.
-
-❌ SQL Server متوقف
-
-</value>
-  </data>
-  <data name="phone_whatsapp_tcp_disabled" xml:space="preserve">
-    <value>مرحبًا، أحتاج مساعدة مع Nexus.
-
-❌ TCP/IP معطل
-
-</value>
-  </data>
-  <data name="phone_whatsapp_port_closed" xml:space="preserve">
-    <value>مرحبًا، أحتاج مساعدة مع Nexus.
-
-❌ المنفذ 1433 مغلق
-
-</value>
-  </data>
-  <data name="phone_whatsapp_firewall_blocked" xml:space="preserve">
-    <value>مرحبًا، أحتاج مساعدة مع Nexus.
-
-❌ جدار الحماية يحظر</value>
-  </data>
   <data name="pdf_printer_load_error" xml:space="preserve">
     <value>خطأ في تحميل الطابعات: </value>
   </data>
@@ -5053,72 +4855,6 @@
   <data name="pdf_use_as_default" xml:space="preserve">
     <value>استخدم هذه الإعدادات كافتراضية (تخطى هذه النافذة)</value>
   </data>
-  <data name="phone_admin_required" xml:space="preserve">
-    <value>صلاحيات المسؤول مطلوبة</value>
-  </data>
-  <data name="phone_auto_activate_desc" xml:space="preserve">
-    <value>تفعيل تلقائي: TCP/IP + المنافذ + إعادة تشغيل الكمبيوتر</value>
-  </data>
-  <data name="phone_check_status" xml:space="preserve">
-    <value>عرض حالة الاتصال</value>
-  </data>
-  <data name="phone_config_desc" xml:space="preserve">
-    <value>قم بتوصيل تطبيق Nexus المحمول بنظامك</value>
-  </data>
-  <data name="phone_config_failed" xml:space="preserve">
-    <value>فشل التكوين</value>
-  </data>
-  <data name="phone_config_title" xml:space="preserve">
-    <value>إعداد الاتصال المحمول</value>
-  </data>
-  <data name="phone_connection_info" xml:space="preserve">
-    <value>معلومات الاتصال:</value>
-  </data>
-  <data name="phone_connection_status" xml:space="preserve">
-    <value>حالة الاتصال:</value>
-  </data>
-  <data name="phone_db_label" xml:space="preserve">
-    <value>قاعدة البيانات:</value>
-  </data>
-  <data name="phone_ip_label" xml:space="preserve">
-    <value>IP</value>
-  </data>
-  <data name="phone_label_firewall" xml:space="preserve">
-    <value>جدار الحماية:</value>
-  </data>
-  <data name="phone_label_ipall_port" xml:space="preserve">
-    <value>IPAll Port 1433:</value>
-  </data>
-  <data name="phone_label_port" xml:space="preserve">
-    <value>Port 1433:</value>
-  </data>
-  <data name="phone_label_sql" xml:space="preserve">
-    <value>SQL Server:</value>
-  </data>
-  <data name="phone_label_tcpip" xml:space="preserve">
-    <value>TCP/IP:</value>
-  </data>
-  <data name="phone_pc_name" xml:space="preserve">
-    <value>اسم الكمبيوتر</value>
-  </data>
-  <data name="phone_port_label" xml:space="preserve">
-    <value>المنفذ:</value>
-  </data>
-  <data name="phone_save_work_warning" xml:space="preserve">
-    <value>يرجى حفظ عملك!</value>
-  </data>
-  <data name="phone_server_label" xml:space="preserve">
-    <value>الخادم:</value>
-  </data>
-  <data name="phone_server_ready" xml:space="preserve">
-    <value>الخادم جاهز!</value>
-  </data>
-  <data name="phone_status_restart_desc" xml:space="preserve">
-    <value>إعادة تشغيل فورية بعد التكوين...</value>
-  </data>
-  <data name="phone_support_qr_desc" xml:space="preserve">
-    <value>امسح رمز QR هذا للاتصال بالدعم مع تفاصيل الخطأ:</value>
-  </data>
   <data name="pos_add_product" xml:space="preserve">
     <value>إضافة منتج</value>
   </data>
@@ -5235,9 +4971,6 @@
   </data>
   <data name="server_username_placeholder" xml:space="preserve">
     <value>الخادم</value>
-  </data>
-  <data name="settings_engine_sql" xml:space="preserve">
-    <value>SQL Server</value>
   </data>
   <data name="settings_language_arabic" xml:space="preserve">
     <value>العربية</value>
@@ -5392,41 +5125,11 @@
   <data name="settings_restart_planned_title" xml:space="preserve">
     <value>إعادة تشغيل مقررة</value>
   </data>
-  <data name="settings_firewall_rules_added" xml:space="preserve">
-    <value>✓ تمت إضافة قواعد جدار الحماية للمنفذ 1433!</value>
-  </data>
   <data name="settings_firewall_title" xml:space="preserve">
     <value>جدار الحماية</value>
   </data>
   <data name="settings_admin_required_msg" xml:space="preserve">
     <value>خطأ: {0}\n\nيرجى التشغيل كمسؤول.</value>
-  </data>
-  <data name="settings_enable_tcpip_prompt" xml:space="preserve">
-    <value>تفعيل TCP/IP لـ SQL Server؟\n\n⚠️ يتطلب صلاحيات المسؤول.</value>
-  </data>
-  <data name="settings_enable_tcpip_title" xml:space="preserve">
-    <value>تفعيل TCP/IP</value>
-  </data>
-  <data name="settings_tcpip_activated_msg" xml:space="preserve">
-    <value>✓ تم تفعيل TCP/IP!\n\nإعادة تشغيل SQL Server الآن؟</value>
-  </data>
-  <data name="settings_tcpip_activated_title" xml:space="preserve">
-    <value>TCP/IP مفعل</value>
-  </data>
-  <data name="settings_tcpip_auto_failed_msg" xml:space="preserve">
-    <value>⚠ فشل التفعيل التلقائي.\n\nيرجى التفعيل يدوياً عبر SQL Server Configuration Manager: SQL Server Network Configuration &gt; TCP/IP &gt; Enable</value>
-  </data>
-  <data name="settings_tcpip_auto_failed_title" xml:space="preserve">
-    <value>فشل</value>
-  </data>
-  <data name="settings_restart_sql_prompt" xml:space="preserve">
-    <value>إعادة تشغيل خدمة SQL Server؟\n\n⚠️ سيتم قطع الاتصالات النشطة.</value>
-  </data>
-  <data name="settings_restart_sql_title" xml:space="preserve">
-    <value>إعادة تشغيل SQL Server</value>
-  </data>
-  <data name="settings_sql_restarted" xml:space="preserve">
-    <value>✓ تمت إعادة تشغيل SQL Server بنجاح!</value>
   </data>
   <data name="settings_admin_required_prompt" xml:space="preserve">
     <value>⚠ فشلت إعادة التشغيل — صلاحيات غير كافية.\n\nإعادة تشغيل التطبيق كمسؤول؟</value>
@@ -5434,29 +5137,14 @@
   <data name="settings_admin_required_title" xml:space="preserve">
     <value>صلاحيات مطلوبة</value>
   </data>
-  <data name="settings_auto_config_prompt" xml:space="preserve">
-    <value>التهيئة التلقائية:\n\n1. تفعيل TCP/IP + المنفذ 1433\n2. فتح جدار الحماية\n3. إعادة تشغيل SQL Server\n\nاستمرار؟ (يتطلب مسؤول)</value>
-  </data>
   <data name="settings_auto_config_title" xml:space="preserve">
     <value>تهيئة تلقائية</value>
   </data>
   <data name="settings_config_complete_msg" xml:space="preserve">
     <value>✓ اكتملت التهيئة!\n\nالنظام جاهز.</value>
   </data>
-  <data name="settings_config_partial_msg" xml:space="preserve">
-    <value>⚠ تهيئة جزئية.\n\nTCP/IP: ... جدار الحماية: ... SQL: ...\n\nيرجى التحقق يدوياً مما فشل.</value>
-  </data>
   <data name="settings_config_partial_title" xml:space="preserve">
     <value>جزئي</value>
-  </data>
-  <data name="settings_tcpip_enabled" xml:space="preserve">
-    <value>✓ مفعل</value>
-  </data>
-  <data name="settings_tcpip_disabled" xml:space="preserve">
-    <value>✗ معطل</value>
-  </data>
-  <data name="settings_port_1433" xml:space="preserve">
-    <value>✓ المنفذ 1433</value>
   </data>
   <data name="settings_port_wrong" xml:space="preserve">
     <value>✗ منفذ خاطئ</value>
@@ -5467,14 +5155,8 @@
   <data name="settings_firewall_blocked_status" xml:space="preserve">
     <value>✗ محظور</value>
   </data>
-  <data name="settings_activate_tcpip_btn" xml:space="preserve">
-    <value>✅ تفعيل TCP/IP تلقائياً</value>
-  </data>
   <data name="settings_activating" xml:space="preserve">
     <value>⏳ جاري التفعيل...</value>
-  </data>
-  <data name="settings_enable_tcp_ip" xml:space="preserve">
-    <value>تفعيل TCP/IP</value>
   </data>
   <data name="settings_mobile_history_not_impl" xml:space="preserve">
     <value>سجل الاتصالات المحمولة — غير مطبق بعد.</value>
@@ -5785,9 +5467,6 @@
   <data name="settings_about_marquee" xml:space="preserve">
     <value>الشريط</value>
   </data>
-  <data name="settings_about_engine_value" xml:space="preserve">
-    <value>SQL Server</value>
-  </data>
   <data name="dialog_logout_message" xml:space="preserve">
     <value>هل أنت متأكد من تسجيل الخروج؟</value>
   </data>
@@ -5835,9 +5514,6 @@
     <value>خطأ في التهيئة.
 
 الرسالة: {0}</value>
-  </data>
-  <data name="phone_history_title" xml:space="preserve">
-    <value>الأجهزة</value>
   </data>
   <data name="purchase_export_title" xml:space="preserve">
     <value>المشتريات</value>

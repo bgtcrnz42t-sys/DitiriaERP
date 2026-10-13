@@ -280,10 +280,10 @@ namespace Nexus.Views
             lblDbStatus.Visibility = Visibility.Collapsed;
 
             // Fill all connection fields automatically using the embedded database.
-            string? fdb = DatabaseService.LocalMdfPath;
+            string? fdb = DatabaseService.FirebirdDbPath;
             if (fdb == null)
             {
-                lblDbStatus.Text = Strings.login_no_sql_server;
+                lblDbStatus.Text = Strings.login_no_firebird_db;
                 lblDbStatus.Foreground = new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44));
                 lblDbStatus.Visibility = Visibility.Visible;
                 btnAutoDetect.IsEnabled = true;
