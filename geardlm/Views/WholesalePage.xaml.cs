@@ -88,12 +88,6 @@ namespace Nexus.Views
             this.PreviewKeyDown += Page_PreviewKeyDown;
         }
 
-        private void BtnBack_Click(object sender, RoutedEventArgs e)
-        {
-            if (NavigationService is { CanGoBack: true })
-                NavigationService.GoBack();
-        }
-
         private async void WholesalePage_Loaded(object sender, RoutedEventArgs e)
         {
             _stockRefreshTimer.Start();

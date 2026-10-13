@@ -39,12 +39,6 @@ namespace Nexus.Views
             this.Unloaded += SupplierReportsPage_Unloaded;
         }
 
-        private void BtnBack_Click(object sender, RoutedEventArgs e)
-        {
-            if (NavigationService is { CanGoBack: true })
-                NavigationService.GoBack();
-        }
-
         private async void SupplierReportsPage_Loaded(object sender, RoutedEventArgs e)
         {
             txtShortcutsMarquee.Text = Models.DeveloperInfo.DevMarquee;

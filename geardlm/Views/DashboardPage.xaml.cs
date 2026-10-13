@@ -121,7 +121,7 @@ namespace Nexus.Views
         private void BtnNewSale_Click(object sender, System.Windows.RoutedEventArgs e)
         {
             if (!UserSession.CanSell && !UserSession.IsAdmin) return;
-            NavigationService?.Navigate(new WholesalePage());
+            (Window.GetWindow(this) as MainWindow)?.OpenWholesaleTab();
         }
 
         private async void BtnAddStock_Click(object sender, System.Windows.RoutedEventArgs e)
@@ -268,27 +268,27 @@ namespace Nexus.Views
         private void BtnSalesReport_Click(object sender, System.Windows.RoutedEventArgs e)
         {
             if (!UserSession.CanSell && !UserSession.IsAdmin) return;
-            NavigationService?.Navigate(new SalesReportsPage());
+            (Window.GetWindow(this) as MainWindow)?.OpenSalesReportsTab();
         }
         private void BtnStockReport_Click(object sender, System.Windows.RoutedEventArgs e)
         {
             if (!UserSession.CanAccessStock && !UserSession.IsAdmin) return;
-            NavigationService?.Navigate(new StockReportsPage());
+            (Window.GetWindow(this) as MainWindow)?.OpenStockReportsTab();
         }
         private void BtnCustomerReport_Click(object sender, System.Windows.RoutedEventArgs e)
         {
             if (!UserSession.CanManageClients && !UserSession.IsAdmin) return;
-            NavigationService?.Navigate(new CustomerReportsPage());
+            (Window.GetWindow(this) as MainWindow)?.OpenCustomerReportsTab();
         }
         private void BtnSupplierReport_Click(object sender, System.Windows.RoutedEventArgs e)
         {
             if (!UserSession.CanManageSuppliers && !UserSession.IsAdmin) return;
-            NavigationService?.Navigate(new SupplierReportsPage());
+            (Window.GetWindow(this) as MainWindow)?.OpenSupplierReportsTab();
         }
         private void BtnPurchaseReport_Click(object sender, System.Windows.RoutedEventArgs e)
         {
             if (!UserSession.CanBuy && !UserSession.IsAdmin) return;
-            NavigationService?.Navigate(new PurchaseReportsPage());
+            (Window.GetWindow(this) as MainWindow)?.OpenPurchaseReportsTab();
         }
         private void BtnNewPurchase_Click(object sender, System.Windows.RoutedEventArgs e)
         {

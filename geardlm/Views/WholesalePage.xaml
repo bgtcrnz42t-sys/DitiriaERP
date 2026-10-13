@@ -245,32 +245,8 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 
-                <!-- Back + Icon -->
+                <!-- Icon -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="btnBack" Click="BtnBack_Click" Background="Transparent" BorderThickness="0" Cursor="Hand" Margin="0,0,12,0"
-                            Width="32" Height="32" VerticalAlignment="Center" ToolTip="{x:Static res:Strings.nav_back}" FocusVisualStyle="{x:Null}">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="bd" Background="Transparent" CornerRadius="8">
-                                    <Grid>
-                                        <fa:PackIconFontAwesome x:Name="icoBack" Kind="ArrowLeftSolid" Width="15" Height="15" Foreground="#94A3B8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        <fa:PackIconFontAwesome x:Name="icoBackRtl" Kind="ArrowRightSolid" Width="15" Height="15" Foreground="#94A3B8" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
-                                    </Grid>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="bd" Property="Background" Value="#334155"/>
-                                        <Setter TargetName="icoBack" Property="Foreground" Value="White"/>
-                                        <Setter TargetName="icoBackRtl" Property="Foreground" Value="White"/>
-                                    </Trigger>
-                                    <Trigger Property="FlowDirection" Value="RightToLeft">
-                                        <Setter TargetName="icoBack" Property="Visibility" Value="Collapsed"/>
-                                        <Setter TargetName="icoBackRtl" Property="Visibility" Value="Visible"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
                     <Border Background="#3B82F6" CornerRadius="8" Width="40" Height="40" Margin="0,0,14,0">
                         <fa:PackIconFontAwesome Kind="CashRegisterSolid" Width="16" Height="16" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>

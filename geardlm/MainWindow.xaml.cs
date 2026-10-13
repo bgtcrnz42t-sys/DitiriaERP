@@ -571,7 +571,7 @@ namespace Nexus
         private static int GetTabDigit(Key k) => k switch
         {
             Key.D1 or Key.NumPad1 => 1,
-           Key.D2 or Key.NumPad2 => 2,
+            Key.D2 or Key.NumPad2 => 2,
             Key.D3 or Key.NumPad3 => 3,
             Key.D4 or Key.NumPad4 => 4,
             Key.D5 or Key.NumPad5 => 5,
@@ -683,6 +683,14 @@ namespace Nexus
             if (!UserSession.CanBuy && !UserSession.IsAdmin) return;
             OpenTab("purchaseReports", Strings.nav_reports_purchases, () => new PurchaseReportsPage(), btnNavReports);
         }
+
+        // Public tab openers so pages (e.g. Dashboard) can open reports as tabs like the navbar
+        public void OpenSupplierReportsTab() => OpenTab("supplierReports", Strings.nav_reports_suppliers, () => new SupplierReportsPage(), btnNavReports);
+        public void OpenCustomerReportsTab() => OpenTab("customerReports", Strings.nav_reports_clients, () => new CustomerReportsPage(), btnNavReports);
+        public void OpenStockReportsTab() => OpenTab("stockReports", Strings.nav_reports_stock, () => new StockReportsPage(), btnNavReports);
+        public void OpenSalesReportsTab() => OpenTab("salesReports", Strings.nav_reports_wholesale, () => new SalesReportsPage(), btnNavReports);
+        public void OpenPurchaseReportsTab() => OpenTab("purchaseReports", Strings.nav_reports_purchases, () => new PurchaseReportsPage(), btnNavReports);
+        public void OpenWholesaleTab() => OpenTab("wholesale", Strings.nav_sales_wholesale, () => new WholesalePage(), btnNavSales);
 
         private void NavSettings_Click(object s, RoutedEventArgs e)
         {
