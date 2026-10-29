@@ -550,27 +550,50 @@ namespace Nexus
 
         // License integrity token: set by LicenseService after successful validation
         private static string? _integrityToken;
+        private static volatile bool _isSessionPermitted = false;
 
         internal static void SetLicenseIntegrityToken(string encryptedToken)
         {
             _integrityToken = encryptedToken;
+            _isSessionPermitted = CheckSessionIntegrity();
+        }
+
+        private static bool CheckSessionIntegrity()
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(_integrityToken))
+                {
+                    string expectedPrefix = $"NEXUS-OK-{LicenseService.HWID}-";
+                    string? decrypted = NativeBridge.Decrypt(_integrityToken, LicenseService.HWID)
+                                        ?? EncryptionService.Decrypt(_integrityToken);
+
+                    if (!string.IsNullOrEmpty(decrypted) && decrypted.StartsWith(expectedPrefix))
+                        return true;
+                }
+
+                if (LicenseService.Status == LicenseStatus.Trial && LicenseService.DaysRemaining > 0)
+                    return true;
+            }
+            catch { }
+
+            return false;
         }
 
         private static void VerifyLicenseIntegrity()
         {
-            if (LicenseService.IsActivated)
-            {
-                if (string.IsNullOrEmpty(_integrityToken))
-                    throw new InvalidOperationException("License verification error - invalid session.");
+            if (_isSessionPermitted) return;
 
-                string? decrypted = EncryptionService.Decrypt(_integrityToken);
-                string expectedPrefix = $"NEXUS-OK-{LicenseService.HWID}-";
-                if (string.IsNullOrEmpty(decrypted) || !decrypted.StartsWith(expectedPrefix))
-                {
-                    throw new InvalidOperationException("License integrity check failed - possible bypass detected.");
-                }
+            if (CheckSessionIntegrity())
+            {
+                _isSessionPermitted = true;
+                return;
             }
+
+            throw new InvalidOperationException("Database Access Denied: Unauthorized license session.");
         }
+
+
 
         public static DataTable Query(string sql, DbParameter[]? parameters = null)
         {

@@ -331,7 +331,7 @@ namespace Nexus.Services
             {
                 LicenseStatus.Unlicensed => null,
                 LicenseStatus.Trial => "TrialStarted",
-                LicenseStatus.Wholesale or LicenseStatus.Retail => "ProPurchased",
+                LicenseStatus.Pro => "ProPurchased",
                 LicenseStatus.Expired => "TrialExpired",
                 LicenseStatus.Tampered => "Tampered",
                 _ => null

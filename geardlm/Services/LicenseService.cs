@@ -15,8 +15,8 @@ namespace Nexus.Services
     {
         Unlicensed,
         Trial,
-        Wholesale,
-        Retail,
+        Pro,
+
         Expired,
         Tampered
     }
@@ -46,7 +46,7 @@ namespace Nexus.Services
         public static string HWID { get; private set; } = "";
         public static int DaysRemaining { get; private set; } = 0;
         public static string LicenseType => "Pro";
-        public static bool IsActivated => Status == LicenseStatus.Wholesale || Status == LicenseStatus.Retail;
+        public static bool IsActivated => Status == LicenseStatus.Pro;
 
         static LicenseService()
         {
@@ -105,7 +105,7 @@ namespace Nexus.Services
                     }
                     else if (type == "Wholesale" || type == "Retail" || type == "Pro")
                     {
-                        Status = LicenseStatus.Wholesale;
+                        Status = LicenseStatus.Pro;
                     }
                     else
                     {
@@ -118,7 +118,7 @@ namespace Nexus.Services
                 }
 
                 // Cryptographic token binding: only genuine Aegis validation sets this
-                if (Status == LicenseStatus.Wholesale || Status == LicenseStatus.Retail || Status == LicenseStatus.Trial)
+                if (Status == LicenseStatus.Pro || Status == LicenseStatus.Trial)
                 {
                     DatabaseService.SetLicenseIntegrityToken(
                         EncryptionService.Encrypt($"NEXUS-OK-{HWID}-{(int)Status}"));
