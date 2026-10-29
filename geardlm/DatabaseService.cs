@@ -558,10 +558,18 @@ namespace Nexus
 
         private static void VerifyLicenseIntegrity()
         {
-            if (_integrityToken == null) return; // Allow initial validation query
-            string? decrypted = EncryptionService.Decrypt(_integrityToken);
-            if (string.IsNullOrEmpty(decrypted))
-                throw new InvalidOperationException("License integrity check failed — possible bypass detected");
+            if (LicenseService.IsActivated)
+            {
+                if (string.IsNullOrEmpty(_integrityToken))
+                    throw new InvalidOperationException("License verification error - invalid session.");
+
+                string? decrypted = EncryptionService.Decrypt(_integrityToken);
+                string expectedPrefix = $"NEXUS-OK-{LicenseService.HWID}-";
+                if (string.IsNullOrEmpty(decrypted) || !decrypted.StartsWith(expectedPrefix))
+                {
+                    throw new InvalidOperationException("License integrity check failed - possible bypass detected.");
+                }
+            }
         }
 
         public static DataTable Query(string sql, DbParameter[]? parameters = null)

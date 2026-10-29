@@ -1,0 +1,112 @@
+<?xml version='1.0'?>
+<Obfuscator>
+
+  <!-- ============================================================== -->
+  <!--  INPUT = fresh Release build                                    -->
+  <!--  OUTPUT = protected build in obfuscar_test/out                 -->
+  <!-- ============================================================== -->
+  <Var name="InPath"  value="C:\D\myproject\geardlm\obfuscar_test\in\net10.0-windows" />
+  <Var name="OutPath" value="C:\D\myproject\geardlm\obfuscar_test\out" />
+
+  <!-- ============================================================== -->
+  <!--  GLOBAL SETTINGS                                               -->
+  <!-- ============================================================== -->
+  <Var name="KeepPublicApi"       value="false" />
+  <Var name="HidePrivateApi"      value="true"  />
+  <Var name="HideStrings"         value="true"  />
+  <Var name="ReuseNames"          value="true"  />
+  <Var name="UseUnicodeNames"     value="true"  />
+  <Var name="RenameProperties"    value="false" />
+  <Var name="RenameEvents"        value="false" />
+  <Var name="RenameFields"        value="true"  />
+  <Var name="RollMethods"         value="false" />
+  <Var name="RegenerateDebugInfo" value="false" />
+
+  <Module file="$(InPath)\Nexus.dll">
+
+    <!-- ============================================================ -->
+    <!--  BLOCK 1 — WPF ENTRY POINTS & COMPILER ARTIFACTS            -->
+    <!-- ============================================================ -->
+    <SkipType name="Nexus.Program"
+              skipMethods="true" skipProperties="true"
+              skipEvents="true"  skipFields="true" skipStringHiding="true" />
+
+    <SkipType name="Nexus.App"
+              skipMethods="true" skipProperties="true"
+              skipEvents="true"  skipFields="true" skipStringHiding="true" />
+
+    <SkipType name="XamlGeneratedNamespace.*"
+              skipMethods="true" skipProperties="true"
+              skipEvents="true"  skipFields="true" skipStringHiding="true" />
+
+    <!-- ============================================================ -->
+    <!--  BLOCK 2 — LOCALIZATION & RESOURCES                         -->
+    <!-- ============================================================ -->
+    <SkipType name="Nexus.Resources.*"
+              skipMethods="true"  skipProperties="true"
+              skipFields="true"   skipStringHiding="true" />
+
+    <SkipType name="Nexus.Properties.*"
+              skipMethods="true"  skipProperties="true"
+              skipFields="true"   skipStringHiding="true" />
+
+    <!-- ============================================================ -->
+    <!--  BLOCK 3 — MODELS & VIEWMODELS (DataGrid & XAML bindings)   -->
+    <!-- ============================================================ -->
+    <SkipType name="Nexus.Models.*"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+
+    <SkipType name="Nexus.Views.DashboardVm"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+
+    <!-- ============================================================ -->
+    <!--  BLOCK 4 — WPF XAML VIEWS, CONTROLS, CONVERTERS, HELPERS    -->
+    <!--  CRITICAL: skipMethods="true" preserves all event handlers  -->
+    <!--  (BtnLogin_Click, NavDashboard_Click, Loaded, KeyDown, etc) -->
+    <!--  skipFields="true" preserves all x:Name control references  -->
+    <!--  WITHOUT THIS, WPF BAML CRASHES ON STARTUP OR BUTTON CLICK! -->
+    <!-- ============================================================ -->
+    <SkipType name="Nexus.MainWindow"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+
+    <SkipType name="Nexus.Views.*"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+
+    <SkipType name="Nexus.Controls.*"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+
+    <SkipType name="Nexus.Converters.*"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+
+    <SkipType name="Nexus.Helpers.*"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+
+    <!-- Aegis external interface implementation -->
+    <SkipType name="Nexus.Services.GearDLMHardwareIdentifier"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" />
+
+    <!-- ============================================================ -->
+    <!--  BLOCK 5 — SENSITIVE BACKEND SERVICES (MAXIMUM SECURITY)    -->
+    <!--  Type names are preserved so internal C# callers match,     -->
+    <!--  BUT all methods, fields, and strings are heavily encrypted -->
+    <!--  and renamed to unreadable Unicode symbols!                 -->
+    <!--                                                              -->
+    <!--  LicenseService, EncryptionService, DatabaseService,        -->
+    <!--  LicenseClient, PasswordHasher, UserSession, Reports,       -->
+    <!--  Invextract: all their algorithms, keys, and queries are    -->
+    <!--  hidden from dnSpy/ILSpy!                                   -->
+    <!-- ============================================================ -->
+    <SkipType name="Nexus.Services.LicenseService" />
+    <SkipType name="Nexus.Services.LicenseClient" />
+    <SkipType name="Nexus.Services.EncryptionService" />
+    <SkipType name="Nexus.Services.PasswordHasher" />
+    <SkipType name="Nexus.Services.UserSession" />
+    <SkipType name="Nexus.Services.ApiHostedService" />
+    <SkipType name="Nexus.Services.*" />
+    <SkipType name="Nexus.DatabaseService" />
+    <SkipType name="Nexus.Reports.*" />
+    <SkipType name="Nexus.Invextract.*" />
+
+  </Module>
+
+</Obfuscator>

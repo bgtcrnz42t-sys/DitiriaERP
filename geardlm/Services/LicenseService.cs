@@ -110,6 +110,17 @@ namespace Nexus.Services
                 {
                     Status = LicenseStatus.Tampered;
                 }
+
+                // Cryptographic token binding: only genuine Aegis validation sets this
+                if (Status == LicenseStatus.Wholesale || Status == LicenseStatus.Retail || Status == LicenseStatus.Trial)
+                {
+                    DatabaseService.SetLicenseIntegrityToken(
+                        EncryptionService.Encrypt($"NEXUS-OK-{HWID}-{(int)Status}"));
+                }
+                else
+                {
+                    DatabaseService.SetLicenseIntegrityToken("");
+                }
             }
             catch
             {
