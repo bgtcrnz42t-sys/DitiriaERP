@@ -6,7 +6,7 @@
   "compilationOptions": {},
   "targets": {
     ".NETCoreApp,Version=v10.0": {
-      "Nexus/26.10.12": {
+      "Nexus/26.11.12": {
         "dependencies": {
           "Aegis": "1.4.0",
           "FirebirdSql.Data.FirebirdClient": "10.3.4",
@@ -368,7 +368,7 @@
     }
   },
   "libraries": {
-    "Nexus/26.10.12": {
+    "Nexus/26.11.12": {
       "type": "project",
       "serviceable": false,
       "sha512": ""

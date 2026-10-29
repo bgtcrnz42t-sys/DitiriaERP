@@ -16,7 +16,7 @@
   <Var name="HideStrings"         value="true"  />
   <Var name="ReuseNames"          value="true"  />
   <Var name="UseUnicodeNames"     value="true"  />
-  <Var name="RenameProperties"    value="false" />
+  <Var name="RenameProperties"    value="true"  />
   <Var name="RenameEvents"        value="false" />
   <Var name="RenameFields"        value="true"  />
   <Var name="RollMethods"         value="false" />
@@ -87,25 +87,11 @@
 
     <!-- ============================================================ -->
     <!--  BLOCK 5 — SENSITIVE BACKEND SERVICES (MAXIMUM SECURITY)    -->
-    <!--  Type names are preserved so internal C# callers match,     -->
-    <!--  BUT all methods, fields, and strings are heavily encrypted -->
-    <!--  and renamed to unreadable Unicode symbols!                 -->
-    <!--                                                              -->
-    <!--  LicenseService, EncryptionService, DatabaseService,        -->
-    <!--  LicenseClient, PasswordHasher, UserSession, Reports,       -->
-    <!--  Invextract: all their algorithms, keys, and queries are    -->
-    <!--  hidden from dnSpy/ILSpy!                                   -->
+    <!--  All backend types, methods, properties, fields, and        -->
+    <!--  strings are heavily encrypted and renamed to unreadable    -->
+    <!--  Unicode symbols!                                           -->
     <!-- ============================================================ -->
-    <SkipType name="Nexus.Services.LicenseService" />
-    <SkipType name="Nexus.Services.LicenseClient" />
-    <SkipType name="Nexus.Services.EncryptionService" />
-    <SkipType name="Nexus.Services.PasswordHasher" />
-    <SkipType name="Nexus.Services.UserSession" />
-    <SkipType name="Nexus.Services.ApiHostedService" />
-    <SkipType name="Nexus.Services.*" />
-    <SkipType name="Nexus.DatabaseService" />
-    <SkipType name="Nexus.Reports.*" />
-    <SkipType name="Nexus.Invextract.*" />
+    <!-- Fully obfuscate Nexus.Services.*, DatabaseService, Reports, Invextract -->
 
   </Module>
 

@@ -67,6 +67,12 @@ namespace Nexus.Services
 
         public static void Initialize()
         {
+            // Anti-debugger probe: if dnSpy/x64dbg is attached, silently flag as tampered
+            if (NativeBridge.IsDebuggerDetected())
+            {
+                Status = LicenseStatus.Tampered;
+                return;
+            }
             try
             {
                 Directory.CreateDirectory(AppDataDir);
@@ -191,6 +197,13 @@ namespace Nexus.Services
 
         private static string GenerateHWID()
         {
+            try
+            {
+                string? nativeHwid = NativeBridge.GetHWID();
+                if (!string.IsNullOrEmpty(nativeHwid))
+                    return nativeHwid;
+            }
+            catch { }
             try
             {
                 using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Cryptography"))

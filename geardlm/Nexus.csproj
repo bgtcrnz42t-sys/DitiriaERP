@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
 	
@@ -10,7 +10,7 @@
     <AssemblyName>Nexus</AssemblyName>
     
     <RootNamespace>Nexus</RootNamespace>
-    <Version>26.10.12</Version>
+    <Version>26.11.12</Version>
     <StartupObject>Nexus.Program</StartupObject>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
     <ApplicationIcon>Nesxus26.ico</ApplicationIcon>
@@ -38,6 +38,9 @@
     <Content Remove="C:\Users\Admin\.nuget\packages\pdfiumviewer.native.x86.v8-xfa\2018.4.8.256\Build\x86\pdfium.dll" />
     <Content Remove="C:\Users\Admin\.nuget\packages\pdfiumviewer.native.x86_64.v8-xfa\2018.4.8.256\Build\x64\pdfium.dll" />
     <Content Include="pdfium.dll">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="NexusCoreNative.dll">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <Content Include="Resources\no_image.png">
@@ -126,7 +129,18 @@
     </None>
   </ItemGroup>
 
+  <!-- Strip debug symbols and PDB generation for Release builds -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
   <Target Name="VelopackPack" AfterTargets="Publish" Condition="'$(PublishReadyToRun)'=='true'">
+    <!-- Remove all PDB debug symbols before packaging with Velopack -->
+    <ItemGroup>
+      <PdbFilesToDelete Include="$(PublishDir)**\*.pdb" />
+    </ItemGroup>
+    <Delete Files="@(PdbFilesToDelete)" ContinueOnError="true" />
     <Exec Command="vpk pack --packId Nexus --packVersion $(Version) --packDir $(PublishDir) --mainExe Nexus.exe" ContinueOnError="true" />
   </Target>
 
