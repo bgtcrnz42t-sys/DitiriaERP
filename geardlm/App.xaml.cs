@@ -140,6 +140,7 @@ namespace Nexus
             catch { }
 
             StopApiHost();
+            StopRustDeskProcesses();
         }
 
         private static void ShutdownApp()
@@ -154,8 +155,21 @@ namespace Nexus
 
                 // Stop the API host before shutdown
                 StopApiHost();
+                StopRustDeskProcesses();
 
                 app.Shutdown();
+            }
+            catch { }
+        }
+
+        private static void StopRustDeskProcesses()
+        {
+            try
+            {
+                foreach (var p in System.Diagnostics.Process.GetProcessesByName("rustdesk"))
+                {
+                    try { p.Kill(); } catch { }
+                }
             }
             catch { }
         }

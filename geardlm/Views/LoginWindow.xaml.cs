@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using FirebirdSql.Data.FirebirdClient;
 using Nexus.Resources;
 using Nexus.Services;
@@ -757,25 +758,15 @@ namespace Nexus.Views
             }
         }
 
+
+
+
         private void BtnRustDesk_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                string rustExe = System.IO.Path.Combine(
-                    AppContext.BaseDirectory, "Prerequisites", "rustdesk-1.4.9-x86_64.exe");
-                if (System.IO.File.Exists(rustExe))
-                {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(rustExe)
-                    {
-                        UseShellExecute = true,
-                        WorkingDirectory = System.IO.Path.GetDirectoryName(rustExe)
-                    });
-                }
-                else
-                {
-                    MessageBox.Show(Nexus.Resources.Strings.contact_rustdesk_missing,
-                        Nexus.Resources.Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Information);
-                }
+                var dialog = new RemoteSupportDialog { Owner = this };
+                dialog.ShowDialog();
             }
             catch (Exception ex)
             {
