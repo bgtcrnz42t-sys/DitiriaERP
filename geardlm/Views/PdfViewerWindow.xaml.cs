@@ -426,5 +426,73 @@ namespace Nexus.Views
                 _pdfDocument = null;
             }
         }
+    
+        private string GetActivePdfPath()
+        {
+            return (cbPrintType?.SelectedIndex == 1 && !string.IsNullOrEmpty(_ticketPdfPath))
+                ? _ticketPdfPath
+                : _pdfPath;
+        }
+
+        private (string invoiceNo, string clientName, decimal total) GetInvoiceMetadata()
+        {
+            string invoiceNo = "";
+            string clientName = "";
+            decimal total = 0;
+
+            if (_saleInvoiceContext?.Items != null && _saleInvoiceContext.Items.Count > 0)
+            {
+                var first = _saleInvoiceContext.Items[0];
+                invoiceNo = first.InvoiceNo ?? "";
+                clientName = first.Client ?? "";
+                total = _saleInvoiceContext.Items.Sum(i => i.Qty * i.Price);
+            }
+
+            if (string.IsNullOrEmpty(invoiceNo))
+            {
+                string activePdf = GetActivePdfPath();
+                invoiceNo = Path.GetFileNameWithoutExtension(activePdf)
+                    .Replace("Ticket_", "")
+                    .Replace("Facture_", "")
+                    .Replace("Invoice_", "");
+            }
+
+            return (invoiceNo, clientName, total);
+        }
+
+        private async Task<DatabaseService.InvoiceCustomerInfo?> ResolveCustomerAsync()
+        {
+            var meta = GetInvoiceMetadata();
+            return await DatabaseService.GetCustomerForInvoiceAsync(meta.invoiceNo, explicitClientId: 0, explicitClientName: meta.clientName);
+        }
+
+        private async void BtnSendInvoice_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                string activePdf = GetActivePdfPath();
+                if (!File.Exists(activePdf)) return;
+
+                var meta = GetInvoiceMetadata();
+                var cust = await ResolveCustomerAsync();
+
+                var dlg = new SendInvoiceDialog(
+                    meta.invoiceNo,
+                    activePdf,
+                    clientId: cust?.ClientId ?? 0,
+                    customerName: cust?.ClientName ?? meta.clientName,
+                    phone: cust?.Phone ?? "",
+                    email: cust?.Email ?? "",
+                    total: meta.total)
+                {
+                    Owner = this
+                };
+                dlg.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
     }
 }

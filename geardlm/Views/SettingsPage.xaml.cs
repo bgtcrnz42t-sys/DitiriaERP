@@ -194,6 +194,7 @@ namespace Nexus.Views
                     pnlSystem.Visibility = Visibility.Visible;
                     CheckMobileConnectionStatus();
                     await LoadGeminiSettingsAsync();
+                    await LoadGmailSettingsAsync();
                     break;
                 case 7: pnlAbout.Visibility = Visibility.Visible; break;
                 case 8:
@@ -1222,6 +1223,144 @@ namespace Nexus.Views
             }
         }
 
+        private string _gmailAppPassword = "";
+        private bool _showGmailPassword;
+
+        private async Task LoadGmailSettingsAsync()
+        {
+            try
+            {
+                if (brdGmailSettings != null)
+                {
+                    brdGmailSettings.Visibility = UserSession.IsAdmin ? Visibility.Visible : Visibility.Collapsed;
+                }
+
+                if (!UserSession.IsAdmin) return;
+
+                var settings = await DatabaseService.GetGmailSettingsAsync();
+                txtGmailUser.Text = settings.GmailUser;
+                _gmailAppPassword = settings.GmailAppPassword;
+                txtGmailSenderName.Text = settings.SenderName;
+
+                _showGmailPassword = false;
+                ApplyGmailPasswordMask();
+            }
+            catch { }
+        }
+
+        private void ApplyGmailPasswordMask()
+        {
+            if (txtGmailPassword == null) return;
+            if (_showGmailPassword)
+            {
+                txtGmailPassword.Text = _gmailAppPassword;
+                icoToggleGmailPassword.Kind = MahApps.Metro.IconPacks.PackIconFontAwesomeKind.EyeSlashSolid;
+            }
+            else
+            {
+                txtGmailPassword.Text = string.IsNullOrEmpty(_gmailAppPassword) ? "" : new string('•', Math.Min(_gmailAppPassword.Length, 16));
+                icoToggleGmailPassword.Kind = MahApps.Metro.IconPacks.PackIconFontAwesomeKind.EyeSolid;
+            }
+        }
+
+        private void BtnToggleGmailPassword_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_showGmailPassword && !txtGmailPassword.Text.Contains('•'))
+            {
+                _gmailAppPassword = txtGmailPassword.Text.Trim();
+            }
+            _showGmailPassword = !_showGmailPassword;
+            ApplyGmailPasswordMask();
+        }
+
+        private void BtnOpen2FASettings_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("https://myaccount.google.com/signinoptions/two-step-verification") { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private void BtnGetGmailAppPassword_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("https://myaccount.google.com/apppasswords") { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private async void BtnTestGmail_Click(object sender, RoutedEventArgs e)
+        {
+            string email = txtGmailUser.Text.Trim();
+            string rawPass = txtGmailPassword.Text.Trim();
+            string pass = rawPass.Contains('•') ? _gmailAppPassword : rawPass;
+            string senderName = txtGmailSenderName.Text.Trim();
+
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(pass))
+            {
+                MessageBox.Show(Strings.settings_gmail_missing_creds, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            btnTestGmail.IsEnabled = false;
+            btnTestGmail.Content = Strings.settings_test_in_progress;
+
+            try
+            {
+                var result = await InvoiceDeliveryService.TestGmailConnectionAsync(email, pass, senderName);
+                if (result.success)
+                {
+                    _gmailAppPassword = pass;
+                    MessageBox.Show(result.message, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                else
+                {
+                    MessageBox.Show(result.message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                btnTestGmail.IsEnabled = true;
+                btnTestGmail.Content = Strings.settings_gmail_test_btn;
+            }
+        }
+
+        private async void BtnSaveGmail_Click(object sender, RoutedEventArgs e)
+        {
+            string email = txtGmailUser.Text.Trim();
+            string rawPass = txtGmailPassword.Text.Trim();
+            string pass = rawPass.Contains('•') ? _gmailAppPassword : rawPass;
+            string senderName = txtGmailSenderName.Text.Trim();
+
+            _gmailAppPassword = pass;
+
+            btnSaveGmail.IsEnabled = false;
+            try
+            {
+                await DatabaseService.SaveGmailSettingsAsync(email, pass, senderName);
+                MessageBox.Show(Strings.settings_saved, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                btnSaveGmail.IsEnabled = true;
+            }
+        }
         private void LoadPrintSettings()
         {
             LoadPrintersList();

@@ -5957,4 +5957,157 @@ Message : {0}</value>
   <data name="wizard_sv_secure_warn" xml:space="preserve">
     <value>Le mot de passe par défaut n'a pas pu être modifié — c'est normal lorsque Firebird était déjà installé avec son propre mot de passe. Vous pourrez saisir vos propres identifiants dans l'application.</value>
   </data>
+  <data name="settings_gmail_title" xml:space="preserve">
+    <value>Google Gmail (Envoi factures)</value>
+  </data>
+  <data name="settings_gmail_desc" xml:space="preserve">
+    <value>Connectez votre compte Gmail pour envoyer les factures par e-mail directement aux clients.</value>
+  </data>
+  <data name="settings_gmail_user_label" xml:space="preserve">
+    <value>Adresse Gmail</value>
+  </data>
+  <data name="settings_gmail_pass_label" xml:space="preserve">
+    <value>Mot de passe d'application (16 caractères)</value>
+  </data>
+  <data name="settings_gmail_sender_label" xml:space="preserve">
+    <value>Nom d'expéditeur affiché (Optionnel)</value>
+  </data>
+  <data name="settings_gmail_get_pass_btn" xml:space="preserve">
+    <value>Créer un mot de passe d'application Google</value>
+  </data>
+  <data name="settings_gmail_test_btn" xml:space="preserve">
+    <value>Tester la connexion</value>
+  </data>
+  <data name="settings_gmail_test_success" xml:space="preserve">
+    <value>E-mail de test envoyé avec succès à {0} !</value>
+  </data>
+  <data name="settings_gmail_missing_creds" xml:space="preserve">
+    <value>Veuillez saisir votre adresse Gmail et le mot de passe d'application.</value>
+  </data>
+  <data name="settings_gmail_not_configured" xml:space="preserve">
+    <value>Gmail n'est pas configuré. Veuillez vous rendre dans les Paramètres (Admin) pour le configurer.</value>
+  </data>
+  <data name="send_invoice_title" xml:space="preserve">
+    <value>Envoyer la facture au client</value>
+  </data>
+  <data name="send_invoice_whatsapp" xml:space="preserve">
+    <value>Envoyer par WhatsApp</value>
+  </data>
+  <data name="send_invoice_email" xml:space="preserve">
+    <value>Envoyer par Gmail</value>
+  </data>
+  <data name="send_invoice_client_phone" xml:space="preserve">
+    <value>Numéro de téléphone du client</value>
+  </data>
+  <data name="send_invoice_client_email" xml:space="preserve">
+    <value>Adresse e-mail du client</value>
+  </data>
+  <data name="send_invoice_save_contact" xml:space="preserve">
+    <value>Enregistrer ces coordonnées dans le profil client</value>
+  </data>
+  <data name="send_invoice_sending" xml:space="preserve">
+    <value>Envoi de la facture par Gmail en cours...</value>
+  </data>
+  <data name="send_invoice_sent_success" xml:space="preserve">
+    <value>Facture envoyée avec succès par e-mail !</value>
+  </data>
+  <data name="send_invoice_invalid_phone" xml:space="preserve">
+    <value>Veuillez saisir un numéro de téléphone valide.</value>
+  </data>
+  <data name="send_invoice_invalid_email" xml:space="preserve">
+    <value>Veuillez saisir une adresse e-mail valide.</value>
+  </data>
+  <data name="send_invoice_wa_ready" xml:space="preserve">
+    <value>WhatsApp ouvert et facture collée automatiquement !</value>
+  </data>
+  <data name="send_invoice_wa_pdf_hint" xml:space="preserve">
+    <value>Ci-joint votre facture en PDF. (Appuyez sur Ctrl+V pour coller le fichier)</value>
+  </data>
+  <data name="send_invoice_email_greeting" xml:space="preserve">
+    <value>Bonjour</value>
+  </data>
+  <data name="send_invoice_email_body_prefix" xml:space="preserve">
+    <value>Veuillez trouver ci-joint votre facture</value>
+  </data>
+  <data name="send_invoice_email_thanks" xml:space="preserve">
+    <value>Merci pour votre confiance envers</value>
+  </data>
+  <data name="sale_send_invoice" xml:space="preserve">
+    <value>Envoyer (WhatsApp / Email)</value>
+  </data>
+  <data name="sale_total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="sale_paid" xml:space="preserve">
+    <value>Payé</value>
+  </data>
+  <data name="sale_remaining" xml:space="preserve">
+    <value>Reste</value>
+  </data>
+  <data name="settings_gmail_guide_title" xml:space="preserve">
+    <value>Comment configurer l'envoi Google Gmail (Mot de passe d'application)</value>
+  </data>
+  <data name="settings_gmail_guide_step1" xml:space="preserve">
+    <value>1. Activez la validation en deux étapes dans votre compte Google.</value>
+  </data>
+  <data name="settings_gmail_guide_step2" xml:space="preserve">
+    <value>2. Ouvrez Mots de passe des applications et créez-en un nommé 'Nexus'.</value>
+  </data>
+  <data name="settings_gmail_guide_step3" xml:space="preserve">
+    <value>3. Copiez le code à 16 caractères et collez-le ci-dessous dans 'Mot de passe d'application'.</value>
+  </data>
+  <data name="settings_gmail_link_2fa" xml:space="preserve">
+    <value>1. Activer la validation en deux étapes</value>
+  </data>
+  <data name="settings_gmail_link_apppass" xml:space="preserve">
+    <value>2. Créer mot de passe d'application</value>
+  </data>
+  <data name="send_invoice_msg_label" xml:space="preserve">
+    <value>Texte du message avec la facture</value>
+  </data>
+  <data name="send_invoice_copy_msg" xml:space="preserve">
+    <value>Copier le texte</value>
+  </data>
+  <data name="send_invoice_msg_copied" xml:space="preserve">
+    <value>✓ Texte copié !</value>
+  </data>
+  <data name="send_invoice_copy_file" xml:space="preserve">
+    <value>Copier le fichier PDF</value>
+  </data>
+  <data name="send_invoice_file_copied" xml:space="preserve">
+    <value>✓ Fichier copié (coller dans WhatsApp)</value>
+  </data>
+  <data name="send_invoice_drag_hint" xml:space="preserve">
+    <value>💡 Glissez-déposez le fichier dans WhatsApp ou copiez-le</value>
+  </data>
+  <data name="send_invoice_attached_file" xml:space="preserve">
+    <value>Fichier joint</value>
+  </data>
+  <data name="send_invoice_wa_web_ready" xml:space="preserve">
+    <value>WhatsApp Web ouvert ! La facture est copiée, collez-la (Ctrl+V) dans la discussion.</value>
+  </data>
+  <data name="send_invoice_save_template" xml:space="preserve">
+    <value>Enregistrer modèle</value>
+  </data>
+  <data name="send_invoice_template_saved" xml:space="preserve">
+    <value>✓ Modèle enregistré !</value>
+  </data>
+  <data name="send_invoice_reset_template" xml:space="preserve">
+    <value>Réinitialiser</value>
+  </data>
+  <data name="send_invoice_vars_hint" xml:space="preserve">
+    <value>Variables disponibles : {client}, {invoice}, {total}, {paid}, {remaining}, {shop}</value>
+  </data>
+  <data name="settings_msg_template_title" xml:space="preserve">
+    <value>Modèle de message des factures (WhatsApp &amp; Email)</value>
+  </data>
+  <data name="settings_msg_template_desc" xml:space="preserve">
+    <value>Personnalisez le message envoyé avec les factures via les variables</value>
+  </data>
+  <data name="send_invoice_preview_values" xml:space="preserve">
+    <value>Aperçu des valeurs</value>
+  </data>
+  <data name="send_invoice_edit_template" xml:space="preserve">
+    <value>Modifier le modèle</value>
+  </data>
 </root>

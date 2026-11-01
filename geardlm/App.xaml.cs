@@ -342,7 +342,10 @@ namespace Nexus
         
         private void App_DispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
         {
-            MessageBox.Show(string.Format(Nexus.Resources.Strings.app_error_msg, e.Exception.Message, e.Exception.StackTrace),
+            string msg = e.Exception.InnerException != null 
+                ? $"{e.Exception.Message}\n\n-> {e.Exception.InnerException.Message}" 
+                : e.Exception.Message;
+            MessageBox.Show(string.Format(Nexus.Resources.Strings.app_error_msg, msg, e.Exception.StackTrace),
                 Nexus.Resources.Strings.app_error_title, MessageBoxButton.OK, MessageBoxImage.Error);
             e.Handled = true;
         }

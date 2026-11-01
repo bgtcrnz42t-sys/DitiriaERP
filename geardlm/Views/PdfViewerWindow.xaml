@@ -1,4 +1,4 @@
-﻿<Window x:Class="Nexus.Views.PdfViewerWindow"
+<Window x:Class="Nexus.Views.PdfViewerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:res="clr-namespace:Nexus.Resources"
@@ -148,7 +148,7 @@
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>         <!-- PDF Preview (Chrome Dark Background) -->
-            <ColumnDefinition Width="300"/>       <!-- Chrome-style Sidebar (Dark Background) -->
+            <ColumnDefinition Width="320"/>       <!-- Chrome-style Sidebar (Dark Background) -->
         </Grid.ColumnDefinitions>
 
         <!-- Left: PDF Preview Area (Chrome Dark Theme) -->
@@ -321,6 +321,33 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
+
+                    <!-- Send / Share Invoice Button (Icon Only) -->
+                    <Button Grid.Column="0" x:Name="btnSendInvoice" Width="36" Height="36" Click="BtnSendInvoice_Click" HorizontalAlignment="Left"
+                            Background="#10B981" Foreground="White" BorderThickness="0" Cursor="Hand"
+                            ToolTip="{x:Static res:Strings.send_invoice_title}">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}" CornerRadius="18">
+                                                <fa:PackIconFontAwesome Kind="PaperPlaneSolid" Width="14" Height="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Opacity" Value="0.9"/>
+                                    </Trigger>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter Property="Opacity" Value="0.8"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
 
                     <!-- Print Button (Pill Shaped - Blue) -->
                     <Button Grid.Column="1" Content="{x:Static res:Strings.pdf_print_btn}" Height="36" Width="80" Click="BtnPrint_Click" Margin="0,0,8,0"

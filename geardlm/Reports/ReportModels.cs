@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Nexus.Helpers;
 using System.ComponentModel;
@@ -8,6 +8,7 @@ namespace Nexus.Reports
     public class ShopInfo
     {
         public string Name { get; set; } = "";
+        public string ShopName => Name;
         public string Address { get; set; } = "";
         public string Phone { get; set; } = "";
         public string Email { get; set; } = "";
@@ -138,6 +139,7 @@ namespace Nexus.Reports
     {
         public int ID { get; set; }
         public string Name { get; set; } = "";
+        public string ShopName => Name;
         public string Phone { get; set; } = "";
         public decimal Credit { get; set; }
         public decimal Versement { get; set; }

@@ -1224,5 +1224,237 @@ private static byte[]? ResizeImageForReport(byte[]? imageBytes, int maxPixels)
             }
             catch { return Array.Empty<byte>(); }
         }
+    
+        public class GmailSettings
+        {
+            public string GmailUser { get; set; } = "";
+            public string GmailAppPassword { get; set; } = "";
+            public string SenderName { get; set; } = "";
+            public bool IsConfigured => !string.IsNullOrWhiteSpace(GmailUser) && !string.IsNullOrWhiteSpace(GmailAppPassword);
+        }
+
+        public static void EnsureGmailSettingsColumns()
+        {
+            if (string.IsNullOrEmpty(ConnStr)) return;
+            try
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                ExecIgnore(conn, "ALTER TABLE AppSettings ADD GmailUser VARCHAR(150)");
+                ExecIgnore(conn, "ALTER TABLE AppSettings ADD GmailAppPassword VARCHAR(255)");
+                ExecIgnore(conn, "ALTER TABLE AppSettings ADD GmailSenderName VARCHAR(100)");
+                ExecIgnore(conn, "ALTER TABLE AppSettings ADD InvoiceMsgTemplate VARCHAR(2000)");
+                ExecIgnore(conn, "ALTER TABLE Clients ADD Email VARCHAR(150)");
+            }
+            catch { }
+        }
+
+        public static async Task<GmailSettings> GetGmailSettingsAsync()
+        {
+            var settings = new GmailSettings();
+            try
+            {
+                EnsureGmailSettingsColumns();
+                var dt = await QueryAsync("SELECT FIRST 1 GmailUser, GmailAppPassword, GmailSenderName, ShopName FROM AppSettings WHERE ID = 1");
+                if (dt.Rows.Count > 0)
+                {
+                    settings.GmailUser = dt.Rows[0]["GmailUser"]?.ToString() ?? "";
+                    settings.GmailAppPassword = dt.Rows[0]["GmailAppPassword"]?.ToString() ?? "";
+                    string customSender = dt.Rows[0]["GmailSenderName"]?.ToString() ?? "";
+                    settings.SenderName = !string.IsNullOrWhiteSpace(customSender)
+                        ? customSender
+                        : (dt.Rows[0]["ShopName"]?.ToString() ?? "Nexus");
+                }
+            }
+            catch { }
+            return settings;
+        }
+
+        public static async Task SaveGmailSettingsAsync(string user, string password, string senderName)
+        {
+            try
+            {
+                EnsureGmailSettingsColumns();
+                await ExecuteAsync("UPDATE AppSettings SET GmailUser = @u, GmailAppPassword = @p, GmailSenderName = @s WHERE ID = 1",
+                    new FbParameter[]
+                    {
+                        new("@u", FbDbType.VarChar, 150) { Value = (object?)user?.Trim() ?? DBNull.Value },
+                        new("@p", FbDbType.VarChar, 255) { Value = (object?)password?.Trim() ?? DBNull.Value },
+                        new("@s", FbDbType.VarChar, 100) { Value = (object?)senderName?.Trim() ?? DBNull.Value }
+                    });
+            }
+            catch { }
+        }
+
+        public static async Task<string> GetInvoiceMessageTemplateAsync()
+        {
+            try
+            {
+                EnsureGmailSettingsColumns();
+                var dt = await QueryAsync("SELECT FIRST 1 InvoiceMsgTemplate FROM AppSettings WHERE ID = 1");
+                if (dt.Rows.Count > 0)
+                {
+                    return dt.Rows[0]["InvoiceMsgTemplate"]?.ToString() ?? "";
+                }
+            }
+            catch { }
+            return "";
+        }
+
+        public static async Task SaveInvoiceMessageTemplateAsync(string template)
+        {
+            try
+            {
+                EnsureGmailSettingsColumns();
+                await ExecuteAsync("UPDATE AppSettings SET InvoiceMsgTemplate = @t WHERE ID = 1",
+                    new FbParameter[]
+                    {
+                        new("@t", FbDbType.VarChar, 2000) { Value = (object?)template?.Trim() ?? DBNull.Value }
+                    });
+            }
+            catch { }
+        }
+
+
+
+        public class InvoiceCustomerInfo
+        {
+            public int ClientId { get; set; }
+            public string ClientName { get; set; } = "";
+            public string Phone { get; set; } = "";
+            public string Email { get; set; } = "";
+            public bool HasPhone => !string.IsNullOrWhiteSpace(Phone);
+            public bool HasEmail => !string.IsNullOrWhiteSpace(Email);
+        }
+
+        public static async Task<InvoiceCustomerInfo?> GetCustomerForInvoiceAsync(string invoiceNo, int explicitClientId = 0, string? explicitClientName = null)
+        {
+            try
+            {
+                EnsureGmailSettingsColumns();
+
+                // 1. If explicitClientId > 0, query Clients directly
+                if (explicitClientId > 0)
+                {
+                    var dt = await QueryAsync(
+                        "SELECT FIRST 1 ID_Client, Nom_Client, Telephone, Email FROM Clients WHERE ID_Client = @id",
+                        new[] { new FbParameter("@id", explicitClientId) });
+                    if (dt.Rows.Count > 0)
+                    {
+                        var r = dt.Rows[0];
+                        return new InvoiceCustomerInfo
+                        {
+                            ClientId = Convert.ToInt32(r["ID_Client"]),
+                            ClientName = r["Nom_Client"]?.ToString() ?? "",
+                            Phone = r["Telephone"]?.ToString() ?? "",
+                            Email = r["Email"]?.ToString() ?? ""
+                        };
+                    }
+                }
+
+                string cleanInv = (invoiceNo ?? "")
+                    .Replace("Ticket_", "")
+                    .Replace("Facture_", "")
+                    .Replace("Invoice_", "")
+                    .Trim();
+
+                // 2. Query by invoice number in VentesG (Wholesale sales)
+                if (!string.IsNullOrEmpty(cleanInv))
+                {
+                    var dt = await QueryAsync(@"
+                        SELECT FIRST 1 c.ID_Client, c.Nom_Client, c.Telephone, c.Email
+                        FROM VentesG vg
+                        JOIN Clients c ON vg.ID_Client = c.ID_Client
+                        WHERE vg.N_Facture = @inv AND vg.ID_Client > 0",
+                        new[] { new FbParameter("@inv", cleanInv) });
+
+                    if (dt.Rows.Count > 0)
+                    {
+                        var r = dt.Rows[0];
+                        return new InvoiceCustomerInfo
+                        {
+                            ClientId = Convert.ToInt32(r["ID_Client"]),
+                            ClientName = r["Nom_Client"]?.ToString() ?? "",
+                            Phone = r["Telephone"]?.ToString() ?? "",
+                            Email = r["Email"]?.ToString() ?? ""
+                        };
+                    }
+
+                    // 3. Query by invoice number in VenteDetails
+                    dt = await QueryAsync(@"
+                        SELECT FIRST 1 c.ID_Client, c.Nom_Client, c.Telephone, c.Email
+                        FROM VenteDetails vd
+                        JOIN Clients c ON vd.ID_Client = c.ID_Client
+                        WHERE vd.N_Facture = @inv AND vd.ID_Client > 0",
+                        new[] { new FbParameter("@inv", cleanInv) });
+
+                    if (dt.Rows.Count > 0)
+                    {
+                        var r = dt.Rows[0];
+                        return new InvoiceCustomerInfo
+                        {
+                            ClientId = Convert.ToInt32(r["ID_Client"]),
+                            ClientName = r["Nom_Client"]?.ToString() ?? "",
+                            Phone = r["Telephone"]?.ToString() ?? "",
+                            Email = r["Email"]?.ToString() ?? ""
+                        };
+                    }
+                }
+
+                // 4. Fallback: match by client name if known
+                if (!string.IsNullOrWhiteSpace(explicitClientName) &&
+                    !explicitClientName.Equals("Client Passager", StringComparison.OrdinalIgnoreCase) &&
+                    !explicitClientName.Equals("زبون عابر", StringComparison.OrdinalIgnoreCase) &&
+                    !explicitClientName.Equals("Passager", StringComparison.OrdinalIgnoreCase))
+                {
+                    var dt = await QueryAsync(@"
+                        SELECT FIRST 1 ID_Client, Nom_Client, Telephone, Email
+                        FROM Clients
+                        WHERE LOWER(Nom_Client) = LOWER(@name) AND (IsActive IS NULL OR IsActive = 1)",
+                        new[] { new FbParameter("@name", explicitClientName.Trim()) });
+
+                    if (dt.Rows.Count > 0)
+                    {
+                        var r = dt.Rows[0];
+                        return new InvoiceCustomerInfo
+                        {
+                            ClientId = Convert.ToInt32(r["ID_Client"]),
+                            ClientName = r["Nom_Client"]?.ToString() ?? "",
+                            Phone = r["Telephone"]?.ToString() ?? "",
+                            Email = r["Email"]?.ToString() ?? ""
+                        };
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[GetCustomerForInvoiceAsync] Error: {ex.Message}");
+            }
+
+            return null;
+        }
+
+        public static async Task SaveCustomerContactAsync(int clientId, string phone, string email)
+        {
+            if (clientId <= 0) return;
+            try
+            {
+                EnsureGmailSettingsColumns();
+                await ExecuteAsync(@"
+                    UPDATE Clients 
+                    SET Telephone = COALESCE(NULLIF(@phone, ''), Telephone),
+                        Email = COALESCE(NULLIF(@email, ''), Email)
+                    WHERE ID_Client = @id",
+                    new FbParameter[]
+                    {
+                        new("@id", FbDbType.Integer) { Value = clientId },
+                        new("@phone", FbDbType.VarChar, 50) { Value = (object?)phone?.Trim() ?? DBNull.Value },
+                        new("@email", FbDbType.VarChar, 150) { Value = (object?)email?.Trim() ?? DBNull.Value }
+                    });
+            }
+            catch { }
+        }
+
+
     }
 }

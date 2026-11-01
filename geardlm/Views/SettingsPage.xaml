@@ -1,4 +1,4 @@
-﻿<Page x:Class="Nexus.Views.SettingsPage"
+<Page x:Class="Nexus.Views.SettingsPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:fa="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.FontAwesome"
@@ -1243,6 +1243,70 @@
                                             <TextBox x:Name="txtGeminiModel" Style="{StaticResource FieldTextBox}" FontSize="11" FontFamily="Consolas" Text="—"/>
                                         </StackPanel>
                                         <Button x:Name="btnTestGemini" Grid.Column="1" Content="{x:Static res:Strings.settings_test_btn}" Style="{StaticResource CompactOutlineButton}" Margin="8,20,0,0" Height="28" Click="BtnTestGemini_Click"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                                                        <!-- Google Gmail Integration -->
+                            <Border x:Name="brdGmailSettings" Style="{StaticResource SettingsCard}" Padding="16" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <Border Background="#FEF2F2" Width="32" Height="32" CornerRadius="8" Margin="0,0,12,0">
+                                            <fa:PackIconFontAwesome Kind="EnvelopeSolid" Width="14" Height="14" Foreground="#EA4335" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{x:Static res:Strings.settings_gmail_title}" FontSize="13" FontWeight="Bold" Foreground="#991B1B"/>
+                                            <TextBlock Text="{x:Static res:Strings.settings_gmail_desc}" FontSize="10" Foreground="#F87171" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <!-- Instructions Guide Box -->
+                                    <Border Background="#FFFBEB" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,14">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                <fa:PackIconFontAwesome Kind="CircleInfoSolid" Width="13" Height="13" Foreground="#D97706" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <TextBlock Text="{x:Static res:Strings.settings_gmail_guide_title}" FontWeight="Bold" FontSize="11.5" Foreground="#92400E"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{x:Static res:Strings.settings_gmail_guide_step1}" FontSize="10.5" Foreground="#78350F" TextWrapping="Wrap" Margin="0,0,0,3"/>
+                                            <TextBlock Text="{x:Static res:Strings.settings_gmail_guide_step2}" FontSize="10.5" Foreground="#78350F" TextWrapping="Wrap" Margin="0,0,0,3"/>
+                                            <TextBlock Text="{x:Static res:Strings.settings_gmail_guide_step3}" FontSize="10.5" Foreground="#78350F" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Content="{x:Static res:Strings.settings_gmail_link_2fa}" Style="{StaticResource CompactOutlineButton}" Height="22" FontSize="9" Padding="8,0" Margin="0,0,8,0" Click="BtnOpen2FASettings_Click" BorderBrush="#FCD34D" Foreground="#B45309" Background="#FEF3C7"/>
+                                                <Button Content="{x:Static res:Strings.settings_gmail_link_apppass}" Style="{StaticResource CompactOutlineButton}" Height="22" FontSize="9" Padding="8,0" Click="BtnGetGmailAppPassword_Click" BorderBrush="#FECACA" Foreground="#DC2626" Background="#FEF2F2"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <!-- Gmail Address -->
+                                            <TextBlock Text="{x:Static res:Strings.settings_gmail_user_label}" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="txtGmailUser" Style="{StaticResource FieldTextBox}" FontSize="11" FontFamily="Consolas" FlowDirection="LeftToRight"/>
+
+                                            <!-- App Password -->
+                                            <TextBlock Text="{x:Static res:Strings.settings_gmail_pass_label}" Style="{StaticResource FieldLabel}" Margin="0,8,0,0"/>
+                                            <Grid>
+                                                <TextBox x:Name="txtGmailPassword" Style="{StaticResource FieldTextBox}" TextWrapping="NoWrap" FontSize="11" FontFamily="Consolas" Padding="12,0,36,0" FlowDirection="LeftToRight"/>
+                                                <Button x:Name="btnToggleGmailPassword" Width="28" Height="28" Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalAlignment="Right" Click="BtnToggleGmailPassword_Click" ToolTip="{x:Static res:Strings.settings_toggle_key_visibility}">
+                                                    <fa:PackIconFontAwesome x:Name="icoToggleGmailPassword" Kind="EyeSolid" Width="14" Height="14" Foreground="#94A3B8"/>
+                                                </Button>
+                                            </Grid>
+                                            <Button Content="{x:Static res:Strings.settings_gmail_get_pass_btn}" Style="{StaticResource CompactOutlineButton}" Height="22" FontSize="9" Padding="8,0" Margin="4,4,0,0" Click="BtnGetGmailAppPassword_Click" HorizontalAlignment="Left" BorderBrush="#FECACA" Foreground="#DC2626" Background="#FEF2F2"/>
+
+                                            <!-- Optional Sender Name -->
+                                            <TextBlock Text="{x:Static res:Strings.settings_gmail_sender_label}" Style="{StaticResource FieldLabel}" Margin="0,8,0,0"/>
+                                            <TextBox x:Name="txtGmailSenderName" Style="{StaticResource FieldTextBox}" FontSize="11"/>
+                                        </StackPanel>
+
+                                        <!-- Test & Save Buttons -->
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Top" Margin="8,20,0,0">
+                                            <Button x:Name="btnTestGmail" Content="{x:Static res:Strings.settings_gmail_test_btn}" Style="{StaticResource CompactOutlineButton}" Height="28" Padding="12,0" Click="BtnTestGmail_Click" Margin="0,0,0,8"/>
+                                            <Button x:Name="btnSaveGmail" Content="{x:Static res:Strings.dialog_save}" Style="{StaticResource CompactSuccessButton}" Height="28" Padding="12,0" Click="BtnSaveGmail_Click"/>
+                                        </StackPanel>
                                     </Grid>
                                 </StackPanel>
                             </Border>

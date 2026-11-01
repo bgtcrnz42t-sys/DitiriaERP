@@ -5995,4 +5995,157 @@
   <data name="wizard_sv_secure_warn" xml:space="preserve">
     <value>تعذر تغيير كلمة المرور الافتراضية — هذا أمر طبيعي عندما يكون Firebird مثبتًا بالفعل بكلمة مرور خاصة به. ستتمكن من إدخال بيانات الاعتماد الخاصة بك في التطبيق.</value>
   </data>
+  <data name="settings_gmail_title" xml:space="preserve">
+    <value>Google Gmail (إرسال الفواتير)</value>
+  </data>
+  <data name="settings_gmail_desc" xml:space="preserve">
+    <value>ربط حساب Google Gmail لإرسال فواتير المبيعات للعملاء بالبريد مباشرة.</value>
+  </data>
+  <data name="settings_gmail_user_label" xml:space="preserve">
+    <value>عنوان بريد Gmail</value>
+  </data>
+  <data name="settings_gmail_pass_label" xml:space="preserve">
+    <value>كلمة مرور التطبيقات (App Password - 16 حرفاً)</value>
+  </data>
+  <data name="settings_gmail_sender_label" xml:space="preserve">
+    <value>اسم المرسل المعروض (اختياري)</value>
+  </data>
+  <data name="settings_gmail_get_pass_btn" xml:space="preserve">
+    <value>إنشاء كلمة مرور التطبيقات من Google</value>
+  </data>
+  <data name="settings_gmail_test_btn" xml:space="preserve">
+    <value>فحص الإرسال</value>
+  </data>
+  <data name="settings_gmail_test_success" xml:space="preserve">
+    <value>تم إرسال بريد الاختبار بنجاح إلى {0}!</value>
+  </data>
+  <data name="settings_gmail_missing_creds" xml:space="preserve">
+    <value>يرجى إدخال بريد Gmail وكلمة مرور التطبيق الخاصة به.</value>
+  </data>
+  <data name="settings_gmail_not_configured" xml:space="preserve">
+    <value>لم يتم ضبط حساب Gmail بعد. يرجى التوجه إلى شاشة الإعدادات (المدير) لضبط البريد.</value>
+  </data>
+  <data name="send_invoice_title" xml:space="preserve">
+    <value>إرسال الفاتورة إلى العميل</value>
+  </data>
+  <data name="send_invoice_whatsapp" xml:space="preserve">
+    <value>إرسال عبر واتساب</value>
+  </data>
+  <data name="send_invoice_email" xml:space="preserve">
+    <value>إرسال عبر Gmail</value>
+  </data>
+  <data name="send_invoice_client_phone" xml:space="preserve">
+    <value>رقم هاتف العميل</value>
+  </data>
+  <data name="send_invoice_client_email" xml:space="preserve">
+    <value>بريد العميل الإلكتروني</value>
+  </data>
+  <data name="send_invoice_save_contact" xml:space="preserve">
+    <value>حفظ هذه البيانات في ملف العميل</value>
+  </data>
+  <data name="send_invoice_sending" xml:space="preserve">
+    <value>جاري إرسال الفاتورة عبر Gmail...</value>
+  </data>
+  <data name="send_invoice_sent_success" xml:space="preserve">
+    <value>تم إرسال الفاتورة بنجاح عبر البريد الإلكتروني!</value>
+  </data>
+  <data name="send_invoice_invalid_phone" xml:space="preserve">
+    <value>يرجى إدخال رقم هاتف صحيح للعميل.</value>
+  </data>
+  <data name="send_invoice_invalid_email" xml:space="preserve">
+    <value>يرجى إدخال بريد إلكتروني صحيح للعميل.</value>
+  </data>
+  <data name="send_invoice_wa_ready" xml:space="preserve">
+    <value>تم فتح تطبيق واتساب ولصق الفاتورة تلقائياً!</value>
+  </data>
+  <data name="send_invoice_wa_pdf_hint" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="send_invoice_email_greeting" xml:space="preserve">
+    <value>مرحباً</value>
+  </data>
+  <data name="send_invoice_email_body_prefix" xml:space="preserve">
+    <value>تجدون طيه مرفقاً ملف فاتورتكم رقم</value>
+  </data>
+  <data name="send_invoice_email_thanks" xml:space="preserve">
+    <value>شكراً لتعاملكم مع</value>
+  </data>
+  <data name="sale_send_invoice" xml:space="preserve">
+    <value>إرسال (واتساب / إيميل)</value>
+  </data>
+  <data name="sale_total" xml:space="preserve">
+    <value>المجموع</value>
+  </data>
+  <data name="sale_paid" xml:space="preserve">
+    <value>المدفوع</value>
+  </data>
+  <data name="sale_remaining" xml:space="preserve">
+    <value>المتبقي</value>
+  </data>
+  <data name="settings_gmail_guide_title" xml:space="preserve">
+    <value>طريقة إعداد إرسال الفواتير عبر Google Gmail (كلمة مرور التطبيق)</value>
+  </data>
+  <data name="settings_gmail_guide_step1" xml:space="preserve">
+    <value>1. تفعيل ميزة "التحقق بخطوتين" (2-Step Verification) في حسابك على Google.</value>
+  </data>
+  <data name="settings_gmail_guide_step2" xml:space="preserve">
+    <value>2. فتح صفحة كلمات مرور التطبيقات (App passwords) وإنشاء كلمة مرور جديدة باسم 'Nexus'.</value>
+  </data>
+  <data name="settings_gmail_guide_step3" xml:space="preserve">
+    <value>3. نسخ الكود المكوّن من 16 حرفاً ولصقه أدناه في خانة "كلمة مرور التطبيق".</value>
+  </data>
+  <data name="settings_gmail_link_2fa" xml:space="preserve">
+    <value>1. تفعيل التحقق بخطوتين</value>
+  </data>
+  <data name="settings_gmail_link_apppass" xml:space="preserve">
+    <value>2. إنشاء كلمة مرور التطبيق</value>
+  </data>
+  <data name="send_invoice_msg_label" xml:space="preserve">
+    <value>نص الرسالة المرفقة مع الفاتورة</value>
+  </data>
+  <data name="send_invoice_copy_msg" xml:space="preserve">
+    <value>نسخ النص</value>
+  </data>
+  <data name="send_invoice_msg_copied" xml:space="preserve">
+    <value>✓ تم نسخ النص!</value>
+  </data>
+  <data name="send_invoice_copy_file" xml:space="preserve">
+    <value>نسخ ملف الفاتورة (PDF)</value>
+  </data>
+  <data name="send_invoice_file_copied" xml:space="preserve">
+    <value>✓ تم نسخ الملف (الصق في واتساب)</value>
+  </data>
+  <data name="send_invoice_drag_hint" xml:space="preserve">
+    <value>💡 يمكنك سحب الملف وإفلاته في واتساب أو الضغط على نسخ ثم لصق (Ctrl+V)</value>
+  </data>
+  <data name="send_invoice_attached_file" xml:space="preserve">
+    <value>الملف المرفق</value>
+  </data>
+  <data name="send_invoice_wa_web_ready" xml:space="preserve">
+    <value>تم فتح واتساب ويب في المتصفح! تم نسخ الفاتورة، يمكنك لصقها (Ctrl+V) في المحادثة.</value>
+  </data>
+  <data name="send_invoice_save_template" xml:space="preserve">
+    <value>حفظ كقالب</value>
+  </data>
+  <data name="send_invoice_template_saved" xml:space="preserve">
+    <value>✓ تم حفظ القالب!</value>
+  </data>
+  <data name="send_invoice_reset_template" xml:space="preserve">
+    <value>استعادة الافتراضي</value>
+  </data>
+  <data name="send_invoice_vars_hint" xml:space="preserve">
+    <value>المتغيرات المتاحة: {client}، {invoice}، {total}، {paid}، {remaining}، {shop}</value>
+  </data>
+  <data name="settings_msg_template_title" xml:space="preserve">
+    <value>قالب رسائل الفواتير (واتساب وبريد إلكتروني)</value>
+  </data>
+  <data name="settings_msg_template_desc" xml:space="preserve">
+    <value>تخصيص نص الرسالة المرسل تلقائياً مع الفاتورة باستخدام المتغيرات الذكية</value>
+  </data>
+  <data name="send_invoice_preview_values" xml:space="preserve">
+    <value>معاينة القيم</value>
+  </data>
+  <data name="send_invoice_edit_template" xml:space="preserve">
+    <value>تعديل القالب</value>
+  </data>
 </root>

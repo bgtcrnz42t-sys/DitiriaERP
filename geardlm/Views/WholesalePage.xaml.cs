@@ -1,4 +1,4 @@
-﻿using FirebirdSql.Data.FirebirdClient;
+using FirebirdSql.Data.FirebirdClient;
 using MahApps.Metro.IconPacks;
 using Nexus.Helpers;
 using Nexus.Reports;
@@ -346,6 +346,7 @@ namespace Nexus.Views
             public int ID_Client { get; set; }
             public string Nom_Client { get; set; } = "";
             public string Phone { get; set; } = "";
+            public string Email { get; set; } = "";
             public string NIF { get; set; } = "";
             public string ICE { get; set; } = "";
             public string RC { get; set; } = "";
@@ -373,7 +374,8 @@ namespace Nexus.Views
         {
             try
             {
-                DataTable dt = await DatabaseService.QueryAsync("SELECT ID_Client, Nom_Client, Telephone, NIF, ICE, RC, NIS FROM Clients WHERE (IsActive IS NULL OR IsActive = 1) ORDER BY Nom_Client");
+                DatabaseService.EnsureGmailSettingsColumns();
+                DataTable dt = await DatabaseService.QueryAsync("SELECT ID_Client, Nom_Client, Telephone, Email, NIF, ICE, RC, NIS FROM Clients WHERE (IsActive IS NULL OR IsActive = 1) ORDER BY Nom_Client");
                 var customers = new List<CustomerItem>();
 
                 foreach (DataRow row in dt.Rows)
@@ -383,6 +385,7 @@ namespace Nexus.Views
                         ID_Client = Convert.ToInt32(row["ID_Client"]),
                         Nom_Client = row["Nom_Client"] == DBNull.Value ? "" : row["Nom_Client"].ToString() ?? "",
                         Phone = dt.Columns.Contains("Telephone") ? (row["Telephone"] == DBNull.Value ? "" : row["Telephone"].ToString() ?? "") : "",
+                        Email = dt.Columns.Contains("Email") ? (row["Email"] == DBNull.Value ? "" : row["Email"].ToString() ?? "") : "",
                         NIF = dt.Columns.Contains("NIF") ? (row["NIF"] == DBNull.Value ? "" : row["NIF"].ToString() ?? "") : "",
                         ICE = dt.Columns.Contains("ICE") ? (row["ICE"] == DBNull.Value ? "" : row["ICE"].ToString() ?? "") : "",
                         RC = dt.Columns.Contains("RC") ? (row["RC"] == DBNull.Value ? "" : row["RC"].ToString() ?? "") : "",
@@ -1721,9 +1724,9 @@ namespace Nexus.Views
                 if (pageWidth < 0) pageWidth = 227f;
                 string path = Path.Combine(Path.GetTempPath(), $"Ticket_{string.Join("_", transactionId.Split(Path.GetInvalidFileNameChars()))}.pdf");
                 bool wholesale = _isWholesale;
+                var items = new List<WholesaleSaleItem>();
                 await Task.Run(() =>
                 {
-                    var items = new List<WholesaleSaleItem>();
 
                     foreach (var product in _selectedProducts)
                     {
@@ -1754,7 +1757,14 @@ namespace Nexus.Views
                     doc.GeneratePdf(path);
                 });
 
-                var pdfViewer = new PdfViewerWindow(path, string.Format(Strings.sale_ticket_ref, transactionId));
+                var pdfViewer = new PdfViewerWindow(path, string.Format(Strings.sale_ticket_ref, transactionId), ticketPdfPath: path,
+                    saleInvoiceContext: new PdfViewerWindow.SaleInvoiceContext
+                    {
+                        Items = items,
+                        Shop = shop,
+                        TitleFactory = () => Strings.sale_wholesale_ticket_title,
+                        SubTitleFactory = () => string.Format(Strings.sale_invoice_ref, transactionId)
+                    });
                 pdfViewer.Owner = Window.GetWindow(this);
                 pdfViewer.ShowDialog();
             }
@@ -1999,6 +2009,77 @@ namespace Nexus.Views
                 pnlLoading.Visibility = _isLoading ? Visibility.Visible : Visibility.Collapsed;
             if (pnlLoadMore != null)
                 pnlLoadMore.Visibility = _isLoadingMore ? Visibility.Visible : Visibility.Collapsed;
+        }
+    
+        private async void BtnSendInvoice_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (_selectedProducts.Count == 0)
+                {
+                    MessageBox.Show(Strings.wholesale_cart_empty, Strings.wholesale_title_print, MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                var shop = await DatabaseService.GetShopInfoAsync();
+                string clientName = _isWholesale ? Strings.sale_wholesale_default_client : Strings.sale_retail_passenger;
+                string clientPhone = "";
+                string clientEmail = "";
+                int clientId = 0;
+
+                if (_selectedClient is CustomerItem c && c.ID_Client > 0)
+                {
+                    clientName = c.Nom_Client;
+                    clientPhone = c.Phone;
+                    clientEmail = c.Email;
+                    clientId = c.ID_Client;
+                }
+
+                string transactionId = _currentInvoiceNumber;
+                string path = Path.Combine(Path.GetTempPath(), $"Facture_{string.Join("_", transactionId.Split(Path.GetInvalidFileNameChars()))}.pdf");
+
+                var items = _selectedProducts.Select(p => new WholesaleSaleItem
+                {
+                    InvoiceNo = transactionId,
+                    Designation = p.Designation,
+                    Reference = p.Reference,
+                    Marque = p.Marque,
+                    Category = p.Category ?? "",
+                    CodeBarres = p.CodeBarres ?? "",
+                    Client = clientName,
+                    Qty = p.SelectedQuant,
+                    Price = p.CurrentPrice,
+                    Unit = p.Unit,
+                    Date = DateTime.Now
+                }).ToList();
+
+                await Task.Run(() =>
+                {
+                    var doc = new WholesaleSummaryReport(items, shop,
+                        () => Strings.sale_wholesale_ticket_title,
+                        () => string.Format(Strings.sale_invoice_ref, transactionId),
+                        isInvoiceMode: true);
+                    doc.GeneratePdf(path);
+                });
+
+                decimal total = _selectedProducts.Sum(p => p.SelectedQuant * p.CurrentPrice);
+                var dlg = new SendInvoiceDialog(
+                    transactionId,
+                    path,
+                    clientId: clientId,
+                    customerName: clientName,
+                    phone: clientPhone,
+                    email: clientEmail,
+                    total: total)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+                dlg.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
     }
 }
