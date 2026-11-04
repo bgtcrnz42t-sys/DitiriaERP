@@ -493,40 +493,39 @@ namespace Nexus.Views
                 int clientId = _currentPreviewClient?.ID ?? 0;
                 string customerName = _currentPreviewClient?.Name ?? Strings.client_report_title;
                 string phone = _currentPreviewClient?.Phone ?? "";
-                string email = "";
                 decimal total = _currentPreviewClient?.Credit ?? 0m;
                 decimal paid = _currentPreviewClient?.Versement ?? 0m;
-                decimal remaining = _currentPreviewClient?.Remise ?? 0m;
-                decimal debt = _currentPreviewClient != null ? (_currentPreviewClient.Credit - _currentPreviewClient.Versement) : 0m;
+                decimal debt = total - paid;
+                if (debt <= 0 && _currentPreviewClient != null && _currentPreviewClient.Remise > 0)
+                    debt = _currentPreviewClient.Remise;
 
                 if (clientId > 0)
                 {
                     try
                     {
-                        var dtClient = await DatabaseService.QueryAsync("SELECT Email, Telephone FROM Clients WHERE ID_Client = @id", new[] { new FbParameter("@id", clientId) });
+                        var dtClient = await DatabaseService.QueryAsync("SELECT Email, Telephone, Credit, Versement FROM Clients WHERE ID_Client = @id", new[] { new FbParameter("@id", clientId) });
                         if (dtClient.Rows.Count > 0)
                         {
-                            email = dtClient.Rows[0]["Email"]?.ToString() ?? "";
                             if (string.IsNullOrWhiteSpace(phone))
                                 phone = dtClient.Rows[0]["Telephone"]?.ToString() ?? "";
+                            if (dtClient.Rows[0]["Credit"] != DBNull.Value)
+                                total = Convert.ToDecimal(dtClient.Rows[0]["Credit"]);
+                            if (dtClient.Rows[0]["Versement"] != DBNull.Value)
+                                paid = Convert.ToDecimal(dtClient.Rows[0]["Versement"]);
+                            debt = total - paid;
                         }
                     }
                     catch { }
                 }
 
-                string docNo = _currentPreviewClient != null ? $"STMT-{_currentPreviewClient.ID}" : "REPORT-CUSTOMERS";
-
-                var dlg = new SendInvoiceDialog(
-                    docNo,
-                    activePdf,
+                var dlg = new SendDebtReminderDialog(
                     clientId: clientId,
                     customerName: customerName,
                     phone: phone,
-                    email: email,
-                    total: total,
-                    paid: paid,
-                    remaining: remaining,
-                    creditApres: debt)
+                    debt: Math.Max(0m, debt),
+                    pdfPath: activePdf,
+                    totalCredit: total,
+                    versement: paid)
                 {
                     Owner = Window.GetWindow(this)
                 };
@@ -575,7 +574,12 @@ namespace Nexus.Views
         {
             if (item == null || item.ID <= 0) return;
 
-            decimal debt = item.Credit - item.Versement;
+            decimal totalCredit = item.Credit;
+            decimal versement = item.Versement;
+            decimal debt = totalCredit - versement;
+            if (debt <= 0 && item.Remise > 0)
+                debt = item.Remise;
+
             if (debt <= 0)
             {
                 MessageBox.Show(Strings.client_account_not_settled, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
@@ -588,7 +592,10 @@ namespace Nexus.Views
                     clientId: item.ID,
                     customerName: item.Name,
                     phone: item.Phone ?? "",
-                    debt: debt)
+                    debt: debt,
+                    pdfPath: null,
+                    totalCredit: totalCredit,
+                    versement: versement)
                 {
                     Owner = Window.GetWindow(this)
                 };

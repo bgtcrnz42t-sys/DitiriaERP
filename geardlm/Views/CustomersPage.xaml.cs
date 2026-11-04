@@ -908,7 +908,9 @@ namespace Nexus.Views
         {
             if (dgvCustomers?.SelectedItem is not CustomerRow row) return;
 
-            decimal remise = row.Credit - row.Versement;
+            decimal totalCredit = row.Credit;
+            decimal versement = row.Versement;
+            decimal remise = totalCredit - versement;
             if (remise <= 0)
             {
                 MessageBox.Show(Strings.client_account_not_settled, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
@@ -921,7 +923,10 @@ namespace Nexus.Views
                     clientId: row.Id,
                     customerName: row.Nom,
                     phone: row.Phone ?? "",
-                    debt: remise)
+                    debt: remise,
+                    pdfPath: null,
+                    totalCredit: totalCredit,
+                    versement: versement)
                 {
                     Owner = Window.GetWindow(this)
                 };

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Data;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -9,7 +11,9 @@ using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
+using FirebirdSql.Data.FirebirdClient;
 using Microsoft.Win32;
+using QuestPDF.Fluent;
 using Nexus.Reports;
 using Nexus.Resources;
 
@@ -80,6 +84,17 @@ namespace Nexus.Services
             decimal debt,
             ShopInfo? shop = null)
         {
+            return FormatDebtReminderTemplate(template, customerName, debt, 0m, 0m, shop);
+        }
+
+        public static string FormatDebtReminderTemplate(
+            string? template,
+            string customerName,
+            decimal debt,
+            decimal totalCredit,
+            decimal versement,
+            ShopInfo? shop = null)
+        {
             if (string.IsNullOrWhiteSpace(template))
             {
                 template = GetDefaultDebtReminderTemplate();
@@ -89,12 +104,22 @@ namespace Nexus.Services
             string shopName = !string.IsNullOrWhiteSpace(shop.ShopName) ? shop.ShopName : "Nexus";
             string client = !string.IsNullOrWhiteSpace(customerName) ? customerName : Strings.sale_retail_passenger;
 
+            string strDebt = debt > 0 ? $"{debt:N0}" : "0";
+            string strCredit = totalCredit > 0 ? $"{totalCredit:N0}" : "0";
+            string strVersement = versement > 0 ? $"{versement:N0}" : "0";
+
             return template
                 .Replace("{client}", client)
                 .Replace("{client_name}", client)
-                .Replace("{debt}", debt > 0 ? $"{debt:N0}" : "0")
-                .Replace("{remaining}", debt > 0 ? $"{debt:N0}" : "0")
-                .Replace("{total}", debt > 0 ? $"{debt:N0}" : "0")
+                .Replace("{debt}", strDebt)
+                .Replace("{remaining}", strDebt)
+                .Replace("{reste}", strDebt)
+                .Replace("{credit}", strCredit)
+                .Replace("{total_credit}", strCredit)
+                .Replace("{versement}", strVersement)
+                .Replace("{paid}", strVersement)
+                .Replace("{paye}", strVersement)
+                .Replace("{total}", strCredit != "0" ? strCredit : strDebt)
                 .Replace("{shop}", shopName)
                 .Replace("{shop_name}", shopName)
                 .Replace("{phone}", shop.Phone ?? "")
@@ -313,16 +338,92 @@ namespace Nexus.Services
             }
         }
 
-        public static (bool success, string message) OpenWhatsAppWithInvoice(
+        public static async Task<string?> GenerateCustomerStatementPdfAsync(int clientId, string? customerName = null)
+        {
+            if (clientId <= 0) return null;
+            try
+            {
+                var shop = await DatabaseService.GetShopInfoAsync();
+
+                string sql = @"
+                    SELECT cp.Date_Versement, c.Nom_Client, cp.Notes, c.Credit, cp.Versement 
+                    FROM CustomerPayments cp 
+                    LEFT JOIN Clients c ON cp.ID_Client = c.ID_Client 
+                    WHERE cp.ID_Client = @id
+                    ORDER BY cp.Date_Versement DESC";
+                DataTable dtPayments = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@id", clientId) });
+
+                DataTable dtC = await DatabaseService.QueryAsync("SELECT Nom_Client, Credit FROM Clients WHERE ID_Client = @id",
+                    new[] { new FbParameter("@id", clientId) });
+
+                decimal specificCredit = 0m;
+                if (dtC.Rows.Count > 0)
+                {
+                    if (dtC.Rows[0]["Credit"] != DBNull.Value)
+                        specificCredit = Convert.ToDecimal(dtC.Rows[0]["Credit"]);
+                    if (string.IsNullOrWhiteSpace(customerName) && dtC.Rows[0]["Nom_Client"] != DBNull.Value)
+                        customerName = dtC.Rows[0]["Nom_Client"]?.ToString() ?? "";
+                }
+
+                if (string.IsNullOrWhiteSpace(customerName))
+                    customerName = Strings.settings_client_label;
+
+                string title = string.Format(Strings.client_report_account_statement, customerName);
+                string safeName = string.Join("_", customerName.Split(Path.GetInvalidFileNameChars()));
+                string path = Path.Combine(Path.GetTempPath(), $"Kashf_Client_{safeName}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
+
+                await Task.Run(() =>
+                {
+                    var items = new List<SupplierSummaryItem>();
+                    foreach (DataRow r in dtPayments.Rows)
+                    {
+                        DateTime d = DateTime.MinValue;
+                        if (r["Date_Versement"] != DBNull.Value)
+                        {
+                            if (r["Date_Versement"] is DateTime dtVal) d = dtVal;
+                            else DateTime.TryParse(r["Date_Versement"].ToString(), out d);
+                        }
+
+                        decimal v = 0m;
+                        if (r["Versement"] != DBNull.Value)
+                            decimal.TryParse(r["Versement"].ToString(), out v);
+
+                        decimal gc = 0m;
+                        if (r["Credit"] != DBNull.Value)
+                            decimal.TryParse(r["Credit"].ToString(), out gc);
+
+                        items.Add(new SupplierSummaryItem
+                        {
+                            Date = d,
+                            Name = r["Nom_Client"]?.ToString() ?? "",
+                            Notes = r["Notes"]?.ToString() ?? "",
+                            GlobalCredit = gc,
+                            Versement = v
+                        });
+                    }
+
+                    var report = new CustomerAccountReport(
+                        shop,
+                        () => Strings.client_report_statement_client,
+                        () => title);
+                    report.CustomerName = customerName;
+                    report.SummaryItems = items;
+                    report.SpecificCustomerCredit = specificCredit;
+                    report.GeneratePdf(path);
+                });
+
+                return path;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public static (bool success, string message) OpenWhatsAppWithFile(
             string phone,
-            string invoiceNo,
-            string pdfPath,
-            string customerName,
-            ShopInfo? shop = null,
-            decimal total = 0,
-            decimal paid = 0,
-            decimal remaining = 0,
-            string? customMessage = null)
+            string? pdfPath,
+            string message)
         {
             if (string.IsNullOrWhiteSpace(phone))
             {
@@ -335,18 +436,13 @@ namespace Nexus.Services
                 return (false, Strings.send_invoice_invalid_phone);
             }
 
-            shop ??= new ShopInfo();
-            string message = !string.IsNullOrWhiteSpace(customMessage)
-                ? customMessage
-                : BuildInvoiceMessage(invoiceNo, customerName, shop, total, paid, remaining);
-
             // 1. Copy the PDF file to Windows Clipboard as FileDrop
-            bool fileExists = File.Exists(pdfPath);
+            bool fileExists = !string.IsNullOrWhiteSpace(pdfPath) && File.Exists(pdfPath);
             if (fileExists)
             {
                 try
                 {
-                    var files = new System.Collections.Specialized.StringCollection { pdfPath };
+                    var files = new System.Collections.Specialized.StringCollection { pdfPath! };
                     Clipboard.SetFileDropList(files);
                 }
                 catch { }
@@ -362,13 +458,13 @@ namespace Nexus.Services
                     string desktopUri = $"whatsapp://send?phone={cleanPhone}&text={Uri.EscapeDataString(message)}";
                     Process.Start(new ProcessStartInfo(desktopUri) { UseShellExecute = true });
 
-                    // 3. Automatically paste the facture file into WhatsApp input after it opens
+                    // 3. Automatically paste the file into WhatsApp input after it opens
                     if (fileExists)
                     {
                         Task.Run(async () =>
                         {
                             // Give WhatsApp Desktop time to open and activate the chat window
-                            await Task.Delay(1800);
+                            await Task.Delay(2000);
                             SimulateCtrlV();
                         });
                     }
@@ -392,41 +488,28 @@ namespace Nexus.Services
             }
         }
 
+        public static (bool success, string message) OpenWhatsAppWithInvoice(
+            string phone,
+            string invoiceNo,
+            string pdfPath,
+            string customerName,
+            ShopInfo? shop = null,
+            decimal total = 0,
+            decimal paid = 0,
+            decimal remaining = 0,
+            string? customMessage = null)
+        {
+            shop ??= new ShopInfo();
+            string message = !string.IsNullOrWhiteSpace(customMessage)
+                ? customMessage
+                : BuildInvoiceMessage(invoiceNo, customerName, shop, total, paid, remaining);
+
+            return OpenWhatsAppWithFile(phone, pdfPath, message);
+        }
+
         public static (bool success, string message) SendWhatsAppTextMessage(string phone, string message)
         {
-            if (string.IsNullOrWhiteSpace(phone))
-            {
-                return (false, Strings.send_invoice_invalid_phone);
-            }
-
-            string cleanPhone = FormatPhoneNumber(phone);
-            if (string.IsNullOrEmpty(cleanPhone))
-            {
-                return (false, Strings.send_invoice_invalid_phone);
-            }
-
-            bool hasDesktop = IsWhatsAppDesktopInstalled();
-            if (hasDesktop)
-            {
-                try
-                {
-                    string desktopUri = $"whatsapp://send?phone={cleanPhone}&text={Uri.EscapeDataString(message)}";
-                    Process.Start(new ProcessStartInfo(desktopUri) { UseShellExecute = true });
-                    return (true, Strings.send_invoice_wa_ready);
-                }
-                catch { }
-            }
-
-            try
-            {
-                string webUrl = $"https://web.whatsapp.com/send?phone={cleanPhone}&text={Uri.EscapeDataString(message)}";
-                Process.Start(new ProcessStartInfo(webUrl) { UseShellExecute = true });
-                return (true, Strings.send_invoice_wa_web_ready);
-            }
-            catch (Exception ex)
-            {
-                return (false, ex.Message);
-            }
+            return OpenWhatsAppWithFile(phone, null, message);
         }
 
         public static string FormatPhoneNumber(string rawPhone)

@@ -4,7 +4,7 @@
         xmlns:res="clr-namespace:Nexus.Resources"
         xmlns:fa="http://metro.mahapps.com/winfx/xaml/iconpacks"
         Title="{x:Static res:Strings.send_debt_reminder_title}"
-        Width="500" SizeToContent="Height"
+        Width="520" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         Background="Transparent"
@@ -125,7 +125,7 @@
             <Grid Grid.Row="1" Margin="20,16,20,14">
                 <StackPanel>
                     <!-- Client & Debt Summary Banner -->
-                    <Border Background="#F1F5F9" CornerRadius="10" Padding="12,10" Margin="0,0,0,12">
+                    <Border Background="#F1F5F9" CornerRadius="10" Padding="12,9" Margin="0,0,0,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -136,24 +136,87 @@
                             <fa:PackIconFontAwesome Kind="UserSolid" Width="13" Height="13" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <TextBlock x:Name="txtCustomerNameDisplay" Grid.Column="1" Text="Client" FontSize="12.5" FontWeight="Bold" Foreground="#1E293B" VerticalAlignment="Center"/>
 
-                            <!-- Debt Badge -->
-                            <Border Grid.Column="2" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="6" Padding="8,4">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <fa:PackIconFontAwesome Kind="HandHoldingDollarSolid" Width="11" Height="11" Foreground="#DC2626" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                    <TextBlock x:Name="lblDebtBadge" Text="0.00 DA" FontSize="11.5" FontWeight="Bold" Foreground="#DC2626"/>
-                                </StackPanel>
-                            </Border>
+                            <!-- Badges (Credit / Versement / Reste) -->
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border x:Name="brdCreditBadge" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="6,3" Margin="0,0,5,0">
+                                    <TextBlock x:Name="lblCreditBadge" Text="0.00 DA" FontSize="10.5" FontWeight="SemiBold" Foreground="#1D4ED8"/>
+                                </Border>
+                                <Border x:Name="brdVersementBadge" Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1" CornerRadius="6" Padding="6,3" Margin="0,0,5,0">
+                                    <TextBlock x:Name="lblVersementBadge" Text="0.00 DA" FontSize="10.5" FontWeight="SemiBold" Foreground="#047857"/>
+                                </Border>
+                                <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="6" Padding="7,3">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <fa:PackIconFontAwesome Kind="HandHoldingDollarSolid" Width="10.5" Height="10.5" Foreground="#DC2626" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                        <TextBlock x:Name="lblDebtBadge" Text="0.00 DA" FontSize="11" FontWeight="Bold" Foreground="#DC2626"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
                         </Grid>
                     </Border>
 
-                    <!-- Phone Field -->
-                    <StackPanel Margin="0,0,0,12">
-                        <StackPanel Orientation="Horizontal" Margin="2,0,0,4">
-                            <fa:PackIconFontAwesome Kind="WhatsappBrands" Width="11" Height="11" Foreground="#16A34A" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                            <TextBlock Text="{x:Static res:Strings.send_invoice_client_phone}" FontSize="11" FontWeight="SemiBold" Foreground="#475569"/>
+                    <!-- Phone and Email Grid -->
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Phone Field -->
+                        <StackPanel Grid.Column="0">
+                            <StackPanel Orientation="Horizontal" Margin="2,0,0,4">
+                                <fa:PackIconFontAwesome Kind="WhatsappBrands" Width="11" Height="11" Foreground="#16A34A" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <TextBlock Text="{x:Static res:Strings.send_invoice_client_phone}" FontSize="11" FontWeight="SemiBold" Foreground="#475569"/>
+                            </StackPanel>
+                            <TextBox x:Name="txtPhone" Style="{StaticResource DialogTextBox}" FlowDirection="LeftToRight"/>
                         </StackPanel>
-                        <TextBox x:Name="txtPhone" Style="{StaticResource DialogTextBox}" FlowDirection="LeftToRight"/>
-                    </StackPanel>
+
+                        <!-- Email Field -->
+                        <StackPanel Grid.Column="2">
+                            <StackPanel Orientation="Horizontal" Margin="2,0,0,4">
+                                <fa:PackIconFontAwesome Kind="EnvelopeSolid" Width="11" Height="11" Foreground="#2563EB" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <TextBlock Text="{x:Static res:Strings.send_invoice_client_email}" FontSize="11" FontWeight="SemiBold" Foreground="#475569"/>
+                            </StackPanel>
+                            <TextBox x:Name="txtEmail" Style="{StaticResource DialogTextBox}" FlowDirection="LeftToRight"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Attached Statement PDF File Card -->
+                    <Border x:Name="brdAttachedFile" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="12,8" Margin="0,0,0,10"
+                            Cursor="Hand" ToolTip="{x:Static res:Strings.send_invoice_drag_hint}" MouseLeftButtonDown="AttachedFile_MouseLeftButtonDown">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Background="#FEF2F2" Width="32" Height="32" CornerRadius="8" Margin="0,0,10,0">
+                                <fa:PackIconFontAwesome Kind="FilePdfSolid" Width="15" Height="15" Foreground="#EA4335" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="lblPdfFileName" Text="Kashf_Client.pdf" FontSize="11.5" FontWeight="Bold" Foreground="#0F172A"/>
+                                <TextBlock x:Name="lblPdfFileSize" Text="PDF • Ready to send" FontSize="10" Foreground="#64748B" Margin="0,1,0,0"/>
+                            </StackPanel>
+
+                            <Button Grid.Column="2" x:Name="btnCopyPdf" Click="BtnCopyPdf_Click"
+                                    Height="28" Padding="10,0" Background="#F1F5F9" Foreground="#334155" BorderBrush="#CBD5E1" BorderThickness="1"
+                                    FontSize="10.5" FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <fa:PackIconFontAwesome x:Name="icoCopyPdf" Kind="CopyRegular" Width="11" Height="11" Foreground="#475569" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="txtCopyPdfLabel" Text="{x:Static res:Strings.send_invoice_copy_file}" FontSize="10.5" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
 
                     <!-- Message Text Field Section Header -->
                     <Grid Margin="2,0,0,4">
@@ -168,13 +231,19 @@
                     </Grid>
 
                     <!-- Variable Quick-Insert Chips (Vibrant Individual Color Badges) -->
-                    <StackPanel Orientation="Horizontal" Margin="2,2,0,6">
+                    <WrapPanel Margin="2,2,0,6">
                         <Button Content="+ {client}" Tag="{}{client}" Style="{StaticResource TagChipButton}"
                                 Background="#EFF6FF" Foreground="#1D4ED8" BorderBrush="#BFDBFE"
                                 Click="BtnInsertVar_Click" ToolTip="{x:Static res:Strings.settings_debt_msg_template_hint}"/>
                         <Button Content="+ {debt}" Tag="{}{debt}" Style="{StaticResource TagChipButton}"
                                 Background="#FEF2F2" Foreground="#B91C1C" BorderBrush="#FECACA"
                                 Click="BtnInsertVar_Click" ToolTip="{x:Static res:Strings.send_debt_reminder_balance}"/>
+                        <Button Content="+ {credit}" Tag="{}{credit}" Style="{StaticResource TagChipButton}"
+                                Background="#FFF1F2" Foreground="#BE123C" BorderBrush="#FECDD3"
+                                Click="BtnInsertVar_Click" ToolTip="{x:Static res:Strings.supplier_col_credit}"/>
+                        <Button Content="+ {versement}" Tag="{}{versement}" Style="{StaticResource TagChipButton}"
+                                Background="#ECFDF5" Foreground="#047857" BorderBrush="#A7F3D0"
+                                Click="BtnInsertVar_Click" ToolTip="{x:Static res:Strings.supplier_col_versement}"/>
                         <Button Content="+ {shop}" Tag="{}{shop}" Style="{StaticResource TagChipButton}"
                                 Background="#FFFBEB" Foreground="#B45309" BorderBrush="#FDE68A"
                                 Click="BtnInsertVar_Click" ToolTip="{x:Static res:Strings.settings_store_name}"/>
@@ -184,11 +253,11 @@
                         <Button Content="+ {date}" Tag="{}{date}" Style="{StaticResource TagChipButton}"
                                 Background="#F8FAFC" Foreground="#475569" BorderBrush="#E2E8F0"
                                 Click="BtnInsertVar_Click" ToolTip="Date"/>
-                    </StackPanel>
+                    </WrapPanel>
 
                     <!-- Message RichTextBox with Colored Variables & Values -->
                     <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="8,6" Margin="0,0,0,6">
-                        <RichTextBox x:Name="rtbMessage" Height="100" AcceptsReturn="True"
+                        <RichTextBox x:Name="rtbMessage" Height="90" AcceptsReturn="True"
                                      VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent"
                                      FontSize="11.5" Foreground="#1E293B">
                             <RichTextBox.Resources>
@@ -201,7 +270,7 @@
                     </Border>
 
                     <!-- Template Toolbar (Save & Reset) -->
-                    <Grid Margin="2,0,0,12">
+                    <Grid Margin="2,0,0,10">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="btnSaveTemplate" Click="BtnSaveTemplate_Click" Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="2,0" Margin="0,0,12,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -221,16 +290,42 @@
                         <TextBlock Text="{x:Static res:Strings.send_invoice_vars_hint}" FontSize="9" Foreground="#94A3B8" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                     </Grid>
 
-                    <!-- WhatsApp Send Button -->
-                    <Button Click="BtnWhatsApp_Click"
-                            Background="#16A34A" Foreground="White" BorderThickness="0"
-                            Style="{StaticResource DialogButton}" Height="40">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <fa:PackIconFontAwesome Kind="WhatsappBrands" Width="16" Height="16" Foreground="White" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="txtWhatsAppBtnLabel" Text="{x:Static res:Strings.send_invoice_whatsapp}" FontSize="12" FontWeight="Bold"/>
-                        </StackPanel>
-                    </Button>
+                    <!-- Action Buttons (WhatsApp + Email) -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- WhatsApp Send Button -->
+                        <Button Grid.Column="0" Click="BtnWhatsApp_Click"
+                                Background="#16A34A" Foreground="White" BorderThickness="0"
+                                Style="{StaticResource DialogButton}" Height="38" Margin="0,0,6,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <fa:PackIconFontAwesome Kind="WhatsappBrands" Width="15" Height="15" Foreground="White" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="txtWhatsAppBtnLabel" Text="{x:Static res:Strings.send_invoice_whatsapp}" FontSize="11.5" FontWeight="Bold"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Email Send Button -->
+                        <Button Grid.Column="1" Click="BtnEmail_Click"
+                                Background="#2563EB" Foreground="White" BorderThickness="0"
+                                Style="{StaticResource DialogButton}" Height="38" Margin="6,0,0,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <fa:PackIconFontAwesome Kind="EnvelopeSolid" Width="13" Height="13" Foreground="White" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{x:Static res:Strings.send_invoice_email}" FontSize="11.5" FontWeight="Bold"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
                 </StackPanel>
+
+                <!-- Sending / Generating Overlay -->
+                <Border x:Name="pnlSending" Background="#CCFFFFFF" CornerRadius="12" Visibility="Collapsed">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <fa:PackIconFontAwesome Kind="CircleNotchSolid" Spin="True" Width="26" Height="26" Foreground="#2563EB" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBlock x:Name="lblSendingStatus" Text="{x:Static res:Strings.send_invoice_sending}" FontSize="12" FontWeight="SemiBold" Foreground="#334155"/>
+                    </StackPanel>
+                </Border>
             </Grid>
 
             <!-- Footer -->

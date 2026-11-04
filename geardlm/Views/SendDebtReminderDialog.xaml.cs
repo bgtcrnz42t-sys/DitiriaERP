@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -7,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using FirebirdSql.Data.FirebirdClient;
 using Nexus.Reports;
 using Nexus.Resources;
 using Nexus.Services;
@@ -18,25 +21,36 @@ namespace Nexus.Views
         // Distinct Colors for Variables & Values
         private static readonly SolidColorBrush BrushClient = new(Color.FromRgb(29, 78, 216));      // #1D4ED8 Blue
         private static readonly SolidColorBrush BrushDebt = new(Color.FromRgb(185, 28, 28));        // #B91C1C Red
+        private static readonly SolidColorBrush BrushCredit = new(Color.FromRgb(190, 18, 60));      // #BE123C Rose
+        private static readonly SolidColorBrush BrushVersement = new(Color.FromRgb(4, 120, 87));    // #047857 Emerald
         private static readonly SolidColorBrush BrushShop = new(Color.FromRgb(180, 83, 9));         // #B45309 Amber
         private static readonly SolidColorBrush BrushMeta = new(Color.FromRgb(71, 85, 105));        // #475569 Slate
         private static readonly SolidColorBrush BrushDefault = new(Color.FromRgb(30, 41, 59));      // #1E293B Dark Slate
 
         private readonly int _clientId;
         private string _customerName;
-        private readonly decimal _debt;
+        private decimal _debt;
+        private decimal _totalCredit;
+        private decimal _versement;
+        private string? _pdfPath;
         private ShopInfo? _shop;
 
         public SendDebtReminderDialog(
             int clientId = 0,
             string customerName = "",
             string phone = "",
-            decimal debt = 0)
+            decimal debt = 0,
+            string? pdfPath = null,
+            decimal totalCredit = 0,
+            decimal versement = 0)
         {
             InitializeComponent();
             _clientId = clientId;
             _customerName = customerName;
             _debt = debt;
+            _pdfPath = pdfPath;
+            _totalCredit = totalCredit;
+            _versement = versement;
 
             if (Enum.TryParse<FlowDirection>(Strings.app_flow_direction, out var dir))
             {
@@ -44,8 +58,22 @@ namespace Nexus.Views
             }
 
             txtCustomerNameDisplay.Text = !string.IsNullOrWhiteSpace(_customerName) ? _customerName : Strings.sale_retail_passenger;
-            lblDebtBadge.Text = $"{_debt:N0} DA";
+            UpdateBadges();
             txtPhone.Text = phone ?? "";
+        }
+
+        private void UpdateBadges()
+        {
+            lblDebtBadge.Text = $"{_debt:N0} DA";
+            if (lblCreditBadge != null)
+                lblCreditBadge.Text = $"{Strings.supplier_col_credit}: {_totalCredit:N0} DA";
+            if (lblVersementBadge != null)
+                lblVersementBadge.Text = $"{Strings.supplier_col_versement}: {_versement:N0} DA";
+
+            if (brdCreditBadge != null)
+                brdCreditBadge.Visibility = _totalCredit > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (brdVersementBadge != null)
+                brdVersementBadge.Visibility = _versement > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private async void Window_Loaded(object sender, RoutedEventArgs e)
@@ -60,6 +88,79 @@ namespace Nexus.Views
                     ? (Strings.send_invoice_whatsapp + " (Desktop)")
                     : (Strings.send_invoice_whatsapp + " (Web)");
 
+                // Load contact and balance details from database if needed
+                if (_clientId > 0)
+                {
+                    try
+                    {
+                        var dtC = await DatabaseService.QueryAsync(
+                            "SELECT Nom_Client, Telephone, Email, Credit, Versement FROM Clients WHERE ID_Client = @id",
+                            new[] { new FbParameter("@id", _clientId) });
+                        if (dtC.Rows.Count > 0)
+                        {
+                            var r0 = dtC.Rows[0];
+                            if (string.IsNullOrWhiteSpace(_customerName) && r0["Nom_Client"] != DBNull.Value)
+                                _customerName = r0["Nom_Client"]?.ToString() ?? "";
+                            if (string.IsNullOrWhiteSpace(txtPhone.Text) && r0["Telephone"] != DBNull.Value)
+                                txtPhone.Text = r0["Telephone"]?.ToString() ?? "";
+                            if (string.IsNullOrWhiteSpace(txtEmail.Text) && r0["Email"] != DBNull.Value)
+                                txtEmail.Text = r0["Email"]?.ToString() ?? "";
+                            if (_totalCredit <= 0 && r0["Credit"] != DBNull.Value)
+                                _totalCredit = Convert.ToDecimal(r0["Credit"]);
+                            if (_versement <= 0 && r0["Versement"] != DBNull.Value)
+                                _versement = Convert.ToDecimal(r0["Versement"]);
+                            if (_debt <= 0)
+                                _debt = Math.Max(0m, _totalCredit - _versement);
+
+                            txtCustomerNameDisplay.Text = !string.IsNullOrWhiteSpace(_customerName) ? _customerName : Strings.sale_retail_passenger;
+                            UpdateBadges();
+                        }
+                    }
+                    catch { }
+                }
+
+                // Handle statement PDF
+                if (!string.IsNullOrEmpty(_pdfPath) && File.Exists(_pdfPath))
+                {
+                    lblPdfFileName.Text = Path.GetFileName(_pdfPath);
+                    try
+                    {
+                        var fi = new FileInfo(_pdfPath);
+                        lblPdfFileSize.Text = $"PDF • {fi.Length / 1024} KB";
+                    }
+                    catch
+                    {
+                        lblPdfFileSize.Text = "PDF";
+                    }
+                }
+                else if (_clientId > 0)
+                {
+                    lblPdfFileName.Text = string.Format(Strings.client_report_account_statement, _customerName);
+                    lblPdfFileSize.Text = Strings.send_invoice_sending + "...";
+
+                    _ = Task.Run(async () =>
+                    {
+                        var path = await InvoiceDeliveryService.GenerateCustomerStatementPdfAsync(_clientId, _customerName);
+                        if (!string.IsNullOrEmpty(path) && File.Exists(path))
+                        {
+                            _pdfPath = path;
+                            Dispatcher.Invoke(() =>
+                            {
+                                lblPdfFileName.Text = Path.GetFileName(_pdfPath);
+                                try
+                                {
+                                    var fi = new FileInfo(_pdfPath);
+                                    lblPdfFileSize.Text = $"PDF • {fi.Length / 1024} KB";
+                                }
+                                catch
+                                {
+                                    lblPdfFileSize.Text = "PDF";
+                                }
+                            });
+                        }
+                    });
+                }
+
                 // Pre-populate message with actual VALUES and distinct colored highlights
                 string customTmpl = await DatabaseService.GetDebtReminderTemplateAsync();
                 string template = !string.IsNullOrWhiteSpace(customTmpl)
@@ -67,7 +168,7 @@ namespace Nexus.Views
                     : InvoiceDeliveryService.GetDefaultDebtReminderTemplate();
 
                 string populatedMsg = InvoiceDeliveryService.FormatDebtReminderTemplate(
-                    template, _customerName, _debt, _shop);
+                    template, _customerName, _debt, _totalCredit, _versement, _shop);
 
                 RenderColoredMessage(populatedMsg);
 
@@ -83,7 +184,9 @@ namespace Nexus.Views
         {
             string lower = tag.ToLowerInvariant();
             if (lower.Contains("client")) return BrushClient;
-            if (lower.Contains("debt") || lower.Contains("remaining") || lower.Contains("total")) return BrushDebt;
+            if (lower.Contains("credit") && !lower.Contains("apres")) return BrushCredit;
+            if (lower.Contains("versement") || lower.Contains("paid") || lower.Contains("paye")) return BrushVersement;
+            if (lower.Contains("debt") || lower.Contains("remaining") || lower.Contains("reste") || lower.Contains("total")) return BrushDebt;
             if (lower.Contains("shop")) return BrushShop;
             if (lower.Contains("date") || lower.Contains("phone")) return BrushMeta;
             return BrushDefault;
@@ -94,7 +197,11 @@ namespace Nexus.Views
             string lower = tag.ToLowerInvariant();
             if (lower.Contains("client"))
                 return !string.IsNullOrWhiteSpace(_customerName) ? _customerName : Strings.sale_retail_passenger;
-            if (lower.Contains("debt") || lower.Contains("remaining") || lower.Contains("total"))
+            if (lower.Contains("credit") && !lower.Contains("apres"))
+                return _totalCredit > 0 ? $"{_totalCredit:N0}" : "0";
+            if (lower.Contains("versement") || lower.Contains("paid") || lower.Contains("paye"))
+                return _versement > 0 ? $"{_versement:N0}" : "0";
+            if (lower.Contains("debt") || lower.Contains("remaining") || lower.Contains("reste") || lower.Contains("total"))
                 return _debt > 0 ? $"{_debt:N0}" : "0";
             if (lower.Contains("shop"))
                 return !string.IsNullOrWhiteSpace(_shop?.ShopName) ? _shop.ShopName : "Nexus";
@@ -121,6 +228,18 @@ namespace Nexus.Views
                 targets.Add(($"{_debt:N2}", BrushDebt, true));
             }
 
+            if (_totalCredit > 0)
+            {
+                targets.Add(($"{_totalCredit:N0}", BrushCredit, true));
+                targets.Add(($"{_totalCredit:N2}", BrushCredit, true));
+            }
+
+            if (_versement > 0)
+            {
+                targets.Add(($"{_versement:N0}", BrushVersement, true));
+                targets.Add(($"{_versement:N2}", BrushVersement, true));
+            }
+
             string shopName = _shop?.ShopName ?? "";
             if (!string.IsNullOrWhiteSpace(shopName))
                 targets.Add((shopName, BrushShop, true));
@@ -136,6 +255,10 @@ namespace Nexus.Views
             targets.Add(("{client_name}", BrushClient, true));
             targets.Add(("{debt}", BrushDebt, true));
             targets.Add(("{remaining}", BrushDebt, true));
+            targets.Add(("{credit}", BrushCredit, true));
+            targets.Add(("{total_credit}", BrushCredit, true));
+            targets.Add(("{versement}", BrushVersement, true));
+            targets.Add(("{paid}", BrushVersement, true));
             targets.Add(("{shop}", BrushShop, true));
             targets.Add(("{shop_name}", BrushShop, true));
             targets.Add(("{phone}", BrushMeta, true));
@@ -250,6 +373,18 @@ namespace Nexus.Views
                 tmpl = tmpl.Replace($"{_debt:N2}", "{debt}");
             }
 
+            if (_totalCredit > 0)
+            {
+                tmpl = tmpl.Replace($"{_totalCredit:N0}", "{credit}");
+                tmpl = tmpl.Replace($"{_totalCredit:N2}", "{credit}");
+            }
+
+            if (_versement > 0)
+            {
+                tmpl = tmpl.Replace($"{_versement:N0}", "{versement}");
+                tmpl = tmpl.Replace($"{_versement:N2}", "{versement}");
+            }
+
             string shopName = _shop?.ShopName ?? "";
             if (!string.IsNullOrWhiteSpace(shopName))
             {
@@ -314,10 +449,45 @@ namespace Nexus.Views
                 _shop ??= await DatabaseService.GetShopInfoAsync();
                 string defaultTmpl = InvoiceDeliveryService.GetDefaultDebtReminderTemplate();
                 string populatedMsg = InvoiceDeliveryService.FormatDebtReminderTemplate(
-                    defaultTmpl, _customerName, _debt, _shop);
+                    defaultTmpl, _customerName, _debt, _totalCredit, _versement, _shop);
                 RenderColoredMessage(populatedMsg);
             }
             catch { }
+        }
+
+        private async void BtnCopyPdf_Click(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrEmpty(_pdfPath) || !File.Exists(_pdfPath)) return;
+            try
+            {
+                var files = new System.Collections.Specialized.StringCollection { _pdfPath };
+                Clipboard.SetFileDropList(files);
+
+                btnCopyPdf.Background = new SolidColorBrush(Color.FromRgb(220, 252, 231));
+                btnCopyPdf.Foreground = new SolidColorBrush(Color.FromRgb(22, 101, 52));
+                txtCopyPdfLabel.Text = Strings.send_invoice_file_copied;
+
+                await Task.Delay(2000);
+
+                btnCopyPdf.Background = new SolidColorBrush(Color.FromRgb(241, 245, 249));
+                btnCopyPdf.Foreground = new SolidColorBrush(Color.FromRgb(51, 65, 85));
+                txtCopyPdfLabel.Text = Strings.send_invoice_copy_file;
+            }
+            catch { }
+        }
+
+        private void AttachedFile_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ClickCount == 1 && !string.IsNullOrEmpty(_pdfPath) && File.Exists(_pdfPath))
+            {
+                try
+                {
+                    var files = new System.Collections.Specialized.StringCollection { _pdfPath };
+                    var data = new DataObject(DataFormats.FileDrop, files);
+                    DragDrop.DoDragDrop((DependencyObject)sender, data, DragDropEffects.Copy);
+                }
+                catch { }
+            }
         }
 
         private async void BtnCopyMessage_Click(object sender, RoutedEventArgs e)
@@ -338,7 +508,7 @@ namespace Nexus.Views
             catch { }
         }
 
-        private void BtnWhatsApp_Click(object sender, RoutedEventArgs e)
+        private async void BtnWhatsApp_Click(object sender, RoutedEventArgs e)
         {
             string phone = txtPhone.Text.Trim();
             if (string.IsNullOrWhiteSpace(phone))
@@ -349,15 +519,100 @@ namespace Nexus.Views
             }
 
             string message = GetCurrentMessageText();
-            var (success, resultMsg) = InvoiceDeliveryService.SendWhatsAppTextMessage(phone, message);
+
+            // Ensure statement PDF is generated
+            if (string.IsNullOrEmpty(_pdfPath) || !File.Exists(_pdfPath))
+            {
+                pnlSending.Visibility = Visibility.Visible;
+                lblSendingStatus.Text = Strings.send_invoice_sending;
+                try
+                {
+                    _pdfPath = await InvoiceDeliveryService.GenerateCustomerStatementPdfAsync(_clientId, _customerName);
+                }
+                finally
+                {
+                    pnlSending.Visibility = Visibility.Collapsed;
+                }
+            }
+
+            var (success, resultMsg) = InvoiceDeliveryService.OpenWhatsAppWithFile(phone, _pdfPath, message);
             if (success)
             {
+                MessageBox.Show(resultMsg, Strings.sale_recorded, MessageBoxButton.OK, MessageBoxImage.Information);
                 DialogResult = true;
                 Close();
             }
             else
             {
                 MessageBox.Show(resultMsg, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private async void BtnEmail_Click(object sender, RoutedEventArgs e)
+        {
+            string email = txtEmail.Text.Trim();
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                MessageBox.Show(Strings.send_invoice_invalid_email, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+                txtEmail.Focus();
+                return;
+            }
+
+            // Ensure statement PDF is ready
+            if (string.IsNullOrEmpty(_pdfPath) || !File.Exists(_pdfPath))
+            {
+                pnlSending.Visibility = Visibility.Visible;
+                lblSendingStatus.Text = Strings.send_invoice_sending;
+                try
+                {
+                    _pdfPath = await InvoiceDeliveryService.GenerateCustomerStatementPdfAsync(_clientId, _customerName);
+                }
+                finally
+                {
+                    pnlSending.Visibility = Visibility.Collapsed;
+                }
+            }
+
+            if (string.IsNullOrEmpty(_pdfPath) || !File.Exists(_pdfPath))
+            {
+                MessageBox.Show("PDF statement not found.", Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            pnlSending.Visibility = Visibility.Visible;
+            lblSendingStatus.Text = Strings.send_invoice_sending;
+            try
+            {
+                string message = GetCurrentMessageText();
+                var (success, resultMsg) = await InvoiceDeliveryService.SendInvoiceEmailAsync(
+                    email,
+                    $"STMT-{_clientId}",
+                    _pdfPath,
+                    _customerName,
+                    _shop,
+                    total: _totalCredit,
+                    paid: _versement,
+                    remaining: _debt,
+                    customMessage: message);
+
+                if (success)
+                {
+                    MessageBox.Show(resultMsg, Strings.sale_recorded, MessageBoxButton.OK, MessageBoxImage.Information);
+                    DialogResult = true;
+                    Close();
+                }
+                else
+                {
+                    MessageBox.Show(resultMsg, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                pnlSending.Visibility = Visibility.Collapsed;
             }
         }
 
