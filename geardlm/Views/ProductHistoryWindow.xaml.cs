@@ -84,6 +84,8 @@ namespace Nexus.Views
                         {
                             Design = rawDesign,
                             QuantInitiale = quant,
+                            QuantRestante = (row.Table.Columns.Contains("QuantRestante") && row["QuantRestante"] != DBNull.Value) ? Convert.ToDecimal(row["QuantRestante"]).ToString("G29") : "0",
+                            DatePeremption = (row.Table.Columns.Contains("DatePeremption") && row["DatePeremption"] != DBNull.Value && row["DatePeremption"] is DateTime dtP) ? dtP.ToString("dd/MM/yyyy") : "",
                             PrixAchat = prix,
                             DateAchat = date,
                             Fournisseur = fournisseur
@@ -162,6 +164,8 @@ namespace Nexus.Views
     {
         public string Design { get; set; } = "";
         public string QuantInitiale { get; set; } = "0";
+        public string QuantRestante { get; set; } = "0";
+        public string DatePeremption { get; set; } = "";
         public string PrixAchat { get; set; } = "0.00";
         public string DateAchat { get; set; } = "";
         public string Fournisseur { get; set; } = "";

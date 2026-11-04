@@ -168,17 +168,17 @@
                     </Border.Effect>
                     <StackPanel HorizontalAlignment="Right" Width="212">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                            <TextBlock Text="{x:Static res:Strings.login_license_label}" Foreground="#0F172A" FontWeight="SemiBold" FontSize="10"/>
+                            <TextBlock Text="{x:Static res:Strings.login_license_label}" Foreground="#0F172A" FontWeight="SemiBold" FontSize="10" Margin="10,0,0,0"/>
                             <Border Width="18" Height="18" Background="#EFF6FF" CornerRadius="6" Margin="8,0,0,0">
                                 <fa:PackIconFontAwesome Kind="KeySolid" Foreground="#0F2A4A" Width="9" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-                            <TextBlock Text="{x:Static res:Strings.login_type_label}" Foreground="#64748B" FontSize="9.5"/>
+                            <TextBlock Text="{x:Static res:Strings.login_type_label}" Foreground="#64748B" FontSize="9.5" Margin="10,0,0,0"/>
                             <TextBlock x:Name="txtLicenceType" Text="—" Foreground="#334155" FontSize="9.5" Margin="6,0,0,0"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{x:Static res:Strings.login_valid_label}" Foreground="#64748B" FontSize="9.5"/>
+                            <TextBlock Text="{x:Static res:Strings.login_valid_label}" Foreground="#64748B" FontSize="9.5" Margin="10,0,0,0"/>
                             <TextBlock x:Name="txtLicenceDays" Text="—" Foreground="#334155" FontSize="9.5" Margin="6,0,0,0"/>
                         </StackPanel>
                     </StackPanel>

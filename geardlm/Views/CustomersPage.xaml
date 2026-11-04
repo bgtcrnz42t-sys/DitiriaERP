@@ -366,6 +366,15 @@
                                                     Margin="8,0,0,0" Foreground="#7C3AED" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
+                    <Button x:Name="btnWhatsAppReminder" Style="{StaticResource GridToolButton}" 
+                            Margin="0,4,8,4" Click="BtnWhatsAppReminder_Click" IsEnabled="False" Opacity="0.5"
+                            ToolTip="{x:Static res:Strings.client_whatsapp_reminder_tooltip}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="WhatsApp" Foreground="#16A34A" VerticalAlignment="Center"/>
+                            <fa:PackIconFontAwesome Kind="WhatsappBrands" Width="12" Height="12" 
+                                                    Margin="8,0,0,0" Foreground="#16A34A" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="btnStatement" Style="{StaticResource GridToolButton}" 
                             Margin="0,4,8,4" Click="BtnStatement_Click" IsEnabled="False" Opacity="0.5">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -555,6 +564,21 @@
                                     <Setter Property="Padding" Value="4,0"/>
                                     <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
                                     <Setter Property="Foreground" Value="#475569"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="{x:Static res:Strings.sale_remaining}" Binding="{Binding Remise, StringFormat={}{0:N0} DA}" Width="110" FontSize="11" FontWeight="Bold">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                                    <Setter Property="Padding" Value="6,0"/>
+                                    <Setter Property="Foreground" Value="#059669"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOverCeiling}" Value="True">
+                                            <Setter Property="Foreground" Value="#DC2626"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>

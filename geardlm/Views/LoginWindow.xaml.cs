@@ -92,6 +92,8 @@ namespace Nexus.Views
                 {
                     DatabaseService.EnsureUserSchema();
                     DatabaseService.EnsureColumnVisibilityTable();
+                DatabaseService.EnsureAlertSettingsColumns();
+                    DatabaseService.EnsureAlertSettingsColumns();
                     if (LicenseService.IsActivated || LicenseService.Status == LicenseStatus.Trial)
                     {
                         GoToStep(2);
@@ -900,6 +902,7 @@ namespace Nexus.Views
             {
                 DatabaseService.EnsureUserSchema();
                 DatabaseService.EnsureColumnVisibilityTable();
+                DatabaseService.EnsureAlertSettingsColumns();
             }
             return connected;
         }

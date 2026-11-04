@@ -6148,4 +6148,70 @@
   <data name="send_invoice_edit_template" xml:space="preserve">
     <value>تعديل القالب</value>
   </data>
+  <data name="settings_expiry_alert_days" xml:space="preserve">
+    <value>أيام التنبيه المسبق قبل انتهاء الصلاحية</value>
+  </data>
+  <data name="settings_credit_policy_label" xml:space="preserve">
+    <value>سياسة سقف ائتمان الزبائن</value>
+  </data>
+  <data name="settings_credit_policy_warn" xml:space="preserve">
+    <value>تحذير الكاشير مع طلب تأكيد المتابعة</value>
+  </data>
+  <data name="settings_credit_policy_strict" xml:space="preserve">
+    <value>منع صارم (يتطلب كلمة مرور المدير)</value>
+  </data>
+  <data name="stock_col_expiry" xml:space="preserve">
+    <value>تاريخ الصلاحية</value>
+  </data>
+  <data name="stock_expiry_status_all" xml:space="preserve">
+    <value>الكل</value>
+  </data>
+  <data name="stock_expiry_status_expiring" xml:space="preserve">
+    <value>⚠️ تنتهي قريباً ({0} أيام)</value>
+  </data>
+  <data name="stock_expiry_status_expired" xml:space="preserve">
+    <value>⛔ منتهية الصلاحية</value>
+  </data>
+  <data name="sale_alert_credit_exceeded_title" xml:space="preserve">
+    <value>تنبيه: تجاوز سقف الائتمان</value>
+  </data>
+  <data name="sale_alert_credit_exceeded_msg" xml:space="preserve">
+    <value>الزبون {0} تجاوز سقف الائتمان المحدد ({1:N0} دج). الرصيد المستحق الحالي: {2:N0} دج.</value>
+  </data>
+  <data name="sale_confirm_credit_continue" xml:space="preserve">
+    <value>رصيد الزبون بعد هذه الفاتورة سيكون ({0:N0} دج)، وهو يتجاوز سقف الائتمان ({1:N0} دج).&#xA;هل تريد تأكيد إتمام عملية البيع بالدين؟</value>
+  </data>
+  <data name="sale_admin_override_required" xml:space="preserve">
+    <value>تجاوز الزبون سقف الائتمان. يتطلب إتمام البيع بالدين موافقة المدير بكلمة المرور.</value>
+  </data>
+  <data name="sale_product_expired_warning" xml:space="preserve">
+    <value>⛔ لا يمكن بيع المنتج! تاريخ الصلاحية منتهي ({0}).</value>
+  </data>
+  <data name="client_whatsapp_reminder_tooltip" xml:space="preserve">
+    <value>إرسال تذكير بالدين عبر واتساب</value>
+  </data>
+  <data name="client_whatsapp_reminder_template" xml:space="preserve">
+    <value>السلام عليكم أخي {client}، نود تذكيركم بأن رصيدكم الحالي المستحق هو {debt} دج لدى {shop}. شكراً لتعاملكم معنا.</value>
+  </data>
+  <data name="settings_debt_msg_template_label" xml:space="preserve">
+    <value>قالب رسالة تذكير الزبون بالدين (واتساب)</value>
+  </data>
+  <data name="settings_debt_msg_template_desc" xml:space="preserve">
+    <value>تخصيص نص رسالة الواتساب المرسلة للزبائن لتذكيرهم بالديون المستحقة</value>
+  </data>
+  <data name="settings_debt_msg_template_hint" xml:space="preserve">
+    <value>المتغيرات المتاحة: {client} اسم الزبون ، {debt} قيمة الدين ، {shop} اسم المحل ، {phone} رقم الهاتف</value>
+  </data>
+  <data name="settings_debt_msg_reset_btn" xml:space="preserve">
+    <value>استعادة النص الافتراضي</value>
+  </data>
+  <data name="send_debt_reminder_title" xml:space="preserve">
+    <value>تذكير بالرصيد المدين للزبون</value>
+  </data>
+  <data name="send_debt_reminder_balance" xml:space="preserve">
+    <value>الرصيد المدين المستحق</value>
+  </data>
+  <data name="settings_debt_msg_preview_title" xml:space="preserve">
+    <value>معاينة حية للرسالة (كما يستلمها الزبون)</value>
+  </data>
 </root>

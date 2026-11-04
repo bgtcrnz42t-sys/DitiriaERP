@@ -10,7 +10,7 @@
     <AssemblyName>Nexus</AssemblyName>
     
     <RootNamespace>Nexus</RootNamespace>
-    <Version>26.11.12</Version>
+    <Version>26.11.11</Version>
     <StartupObject>Nexus.Program</StartupObject>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
     <ApplicationIcon>Nesxus26.ico</ApplicationIcon>

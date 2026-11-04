@@ -23,6 +23,10 @@ namespace Nexus.Views
             public System.Func<string> SubTitleFactory { get; set; } = () => "";
             public bool ShowClientInfo { get; set; } = true;
             public bool ShowDebtSummary { get; set; }
+            public decimal Paid { get; set; }
+            public decimal Remaining { get; set; }
+            public decimal AncienCredit { get; set; }
+            public decimal CreditApres { get; set; }
         }
 
         private string _pdfPath;
@@ -434,11 +438,15 @@ namespace Nexus.Views
                 : _pdfPath;
         }
 
-        private (string invoiceNo, string clientName, decimal total) GetInvoiceMetadata()
+        private (string invoiceNo, string clientName, decimal total, decimal paid, decimal remaining, decimal ancienCredit, decimal creditApres) GetInvoiceMetadata()
         {
             string invoiceNo = "";
             string clientName = "";
             decimal total = 0;
+            decimal paid = _saleInvoiceContext?.Paid ?? 0;
+            decimal remaining = _saleInvoiceContext?.Remaining ?? 0;
+            decimal ancienCredit = _saleInvoiceContext?.AncienCredit ?? 0;
+            decimal creditApres = _saleInvoiceContext?.CreditApres ?? 0;
 
             if (_saleInvoiceContext?.Items != null && _saleInvoiceContext.Items.Count > 0)
             {
@@ -446,18 +454,27 @@ namespace Nexus.Views
                 invoiceNo = first.InvoiceNo ?? "";
                 clientName = first.Client ?? "";
                 total = _saleInvoiceContext.Items.Sum(i => i.Qty * i.Price);
+                if (paid <= 0 && first.MontantPaye > 0) paid = first.MontantPaye;
+                if (remaining <= 0 && first.MontantRestant > 0) remaining = first.MontantRestant;
+                if (ancienCredit <= 0 && first.AncienCredit > 0) ancienCredit = first.AncienCredit;
+                if (creditApres <= 0 && first.CreditApres > 0) creditApres = first.CreditApres;
+                if (paid <= 0 && remaining <= 0 && total > 0) paid = total;
             }
 
             if (string.IsNullOrEmpty(invoiceNo))
             {
                 string activePdf = GetActivePdfPath();
-                invoiceNo = Path.GetFileNameWithoutExtension(activePdf)
+                string rawName = Path.GetFileNameWithoutExtension(activePdf)
                     .Replace("Ticket_", "")
                     .Replace("Facture_", "")
-                    .Replace("Invoice_", "");
+                    .Replace("Invoice_", "")
+                    .Trim();
+                invoiceNo = System.Text.RegularExpressions.Regex.Replace(rawName, @"_\d{8}(?:_\d{4,6})?$", "").Trim();
+                if (string.IsNullOrWhiteSpace(invoiceNo))
+                    invoiceNo = rawName;
             }
 
-            return (invoiceNo, clientName, total);
+            return (invoiceNo, clientName, total, paid, remaining, ancienCredit, creditApres);
         }
 
         private async Task<DatabaseService.InvoiceCustomerInfo?> ResolveCustomerAsync()
@@ -474,7 +491,25 @@ namespace Nexus.Views
                 if (!File.Exists(activePdf)) return;
 
                 var meta = GetInvoiceMetadata();
-                var cust = await ResolveCustomerAsync();
+
+                // If totals or client info or debt summary are not populated from context, fetch directly from facture in database
+                if (meta.total <= 0 || (meta.paid <= 0 && meta.remaining <= 0) || string.IsNullOrWhiteSpace(meta.clientName) || (meta.ancienCredit <= 0 && meta.creditApres <= 0))
+                {
+                    var fin = await DatabaseService.GetInvoiceFinancialsAsync(meta.invoiceNo);
+                    if (fin != null && fin.Total > 0)
+                    {
+                        if (meta.total <= 0) meta.total = fin.Total;
+                        if (meta.paid <= 0 && fin.Paid > 0) meta.paid = fin.Paid;
+                        if (meta.remaining <= 0 && fin.Remaining > 0) meta.remaining = fin.Remaining;
+                        if (meta.ancienCredit <= 0 && fin.AncienCredit > 0) meta.ancienCredit = fin.AncienCredit;
+                        if (meta.creditApres <= 0 && fin.CreditApres > 0) meta.creditApres = fin.CreditApres;
+                        if (meta.paid <= 0 && meta.remaining <= 0 && meta.total > 0) meta.paid = meta.total;
+                        if (string.IsNullOrWhiteSpace(meta.clientName) && !string.IsNullOrWhiteSpace(fin.ClientName))
+                            meta.clientName = fin.ClientName;
+                    }
+                }
+
+                var cust = await DatabaseService.GetCustomerForInvoiceAsync(meta.invoiceNo, explicitClientId: 0, explicitClientName: meta.clientName);
 
                 var dlg = new SendInvoiceDialog(
                     meta.invoiceNo,
@@ -483,7 +518,11 @@ namespace Nexus.Views
                     customerName: cust?.ClientName ?? meta.clientName,
                     phone: cust?.Phone ?? "",
                     email: cust?.Email ?? "",
-                    total: meta.total)
+                    total: meta.total,
+                    paid: meta.paid,
+                    remaining: meta.remaining,
+                    ancienCredit: meta.ancienCredit,
+                    creditApres: meta.creditApres)
                 {
                     Owner = this
                 };

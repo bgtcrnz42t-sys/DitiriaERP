@@ -28,6 +28,7 @@ namespace Nexus.Views
         private List<string> _allInvoiceIds = new();
         private string? _currentPdfPath = null;
         private PdfDocument? _currentPdfDocument = null;
+        private PdfViewerWindow.SaleInvoiceContext? _currentSaleInvoiceContext = null;
         private bool _isLoading;
         private bool _isLoadingMore;
         private bool _isUnloaded;
@@ -875,6 +876,42 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
                         doc.GeneratePdf(path);
                     });
 
+                    _currentSaleInvoiceContext = new PdfViewerWindow.SaleInvoiceContext
+                    {
+                        Items = dt.Rows.Cast<DataRow>().Select(r => new WholesaleSaleItem
+                        {
+                            InvoiceNo = ToStr(r["N_Facture"]),
+                            Designation = ToStr(r["Designation"]),
+                            Reference = ToStr(r["Reference"]),
+                            Marque = ToStr(r["Marque"]),
+                            CodeBarres = dt.Columns.Contains("Code_barres") ? ToStr(r["Code_barres"]) : "",
+                            Category = dt.Columns.Contains("Category") ? ToStr(r["Category"]) : "",
+                            Client = ToStr(r["ClientName"]),
+                            NIF = ToStr(r["ClientNIF"]),
+                            ClientICE = ToStr(r["ClientICE"]),
+                            ClientRC = ToStr(r["ClientRC"]),
+                            ClientNIS = ToStr(r["ClientNIS"]),
+                            Qty = ToDec(r["Quant"]),
+                            Price = ToDec(r["Prix_Gros"]),
+                            PriceHT = ToColDec(dt, r, "Prix_HT", ToDec(r["Prix_Gros"])),
+                            TvaRate = ToColDec(dt, r, "TVA_TAUX", 0m),
+                            Unit = ToStr(r["Unit"]),
+                            Date = ToDateTime(r["Date_Vente"]),
+                            AncienCredit = ancienCredit,
+                            MontantPaye = montantPaye,
+                            CreditApres = creditApres,
+                            MontantRestant = montantRestant
+                        }).ToList(),
+                        Shop = shop,
+                        TitleFactory = () => Strings.sales_report_invoice_title,
+                        SubTitleFactory = () => string.Format(Strings.sales_report_invoice_detail_format, invNo),
+                        ShowDebtSummary = true,
+                        Paid = montantPaye > 0 ? montantPaye : (montantRestant > 0 ? Math.Max(0m, dt.Rows.Cast<DataRow>().Sum(r => ToDec(r["Quant"]) * ToDec(r["Prix_Gros"])) - montantRestant) : dt.Rows.Cast<DataRow>().Sum(r => ToDec(r["Quant"]) * ToDec(r["Prix_Gros"]))),
+                        Remaining = montantRestant,
+                        AncienCredit = ancienCredit,
+                        CreditApres = creditApres
+                    };
+
                     // Check if direct print is enabled
                     var printSettings = PrintSettingsManager.GetSettings();
                     if (printSettings.SkipPrintDialog && !string.IsNullOrEmpty(printSettings.DefaultPrinter))
@@ -893,7 +930,11 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
                                 Shop = shop,
                                 TitleFactory = () => Strings.sales_report_invoice_title,
                                 SubTitleFactory = () => string.Format(Strings.sales_report_invoice_detail_format, invNo),
-                                ShowDebtSummary = true
+                                ShowDebtSummary = true,
+                                Paid = montantPaye > 0 ? montantPaye : (montantRestant > 0 ? Math.Max(0m, items.Sum(i => i.Qty * i.Price) - montantRestant) : items.Sum(i => i.Qty * i.Price)),
+                                Remaining = montantRestant,
+                                AncienCredit = ancienCredit,
+                                CreditApres = creditApres
                             });
                         pdfViewer.Owner = Window.GetWindow(this);
                         pdfViewer.ShowDialog();
@@ -1016,6 +1057,42 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
                         doc.GeneratePdf(path);
                     });
 
+                    _currentSaleInvoiceContext = new PdfViewerWindow.SaleInvoiceContext
+                    {
+                        Items = dt.Rows.Cast<DataRow>().Select(r => new WholesaleSaleItem
+                        {
+                            InvoiceNo = ToStr(r["N_Facture"]),
+                            Designation = ToStr(r["Designation"]),
+                            Reference = ToStr(r["Reference"]),
+                            Marque = ToStr(r["Marque"]),
+                            CodeBarres = dt.Columns.Contains("Code_barres") ? ToStr(r["Code_barres"]) : "",
+                            Category = dt.Columns.Contains("Category") ? ToStr(r["Category"]) : "",
+                            Client = ToStr(r["ClientName"]),
+                            NIF = ToStr(r["ClientNIF"]),
+                            ClientICE = ToStr(r["ClientICE"]),
+                            ClientRC = ToStr(r["ClientRC"]),
+                            ClientNIS = ToStr(r["ClientNIS"]),
+                            Qty = ToDec(r["Quant"]),
+                            Price = ToDec(r["Prix_Gros"]),
+                            PriceHT = ToColDec(dt, r, "Prix_HT", ToDec(r["Prix_Gros"])),
+                            TvaRate = ToColDec(dt, r, "TVA_TAUX", 0m),
+                            Unit = ToStr(r["Unit"]),
+                            Date = ToDateTime(r["Date_Vente"]),
+                            AncienCredit = ancienCredit,
+                            MontantPaye = montantPaye,
+                            CreditApres = creditApres,
+                            MontantRestant = montantRestant
+                        }).ToList(),
+                        Shop = shop,
+                        TitleFactory = () => Strings.sales_report_invoice_title,
+                        SubTitleFactory = () => string.Format(Strings.sales_report_invoice_detail_format, invNo),
+                        ShowDebtSummary = true,
+                        Paid = montantPaye > 0 ? montantPaye : (montantRestant > 0 ? Math.Max(0m, dt.Rows.Cast<DataRow>().Sum(r => ToDec(r["Quant"]) * ToDec(r["Prix_Gros"])) - montantRestant) : dt.Rows.Cast<DataRow>().Sum(r => ToDec(r["Quant"]) * ToDec(r["Prix_Gros"]))),
+                        Remaining = montantRestant,
+                        AncienCredit = ancienCredit,
+                        CreditApres = creditApres
+                    };
+
                     // Afficher le PDF dans la m�me page au lieu d'une nouvelle fen�tre (comme le bouton d'impression de la barre d'outils)
                     DisplayPdfInPage(path);
                 }
@@ -1085,11 +1162,89 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
             catch (Exception ex) { MessageBox.Show(string.Format(Strings.report_error_format, ex.Message)); }
         }
 
+        private async void BtnSendPreviewPdf_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(_currentPdfPath) || !File.Exists(_currentPdfPath)) return;
+
+                string activePdf = _currentPdfPath;
+                string invoiceNo = "";
+                string clientName = "";
+                decimal total = 0;
+                decimal paid = _currentSaleInvoiceContext?.Paid ?? 0;
+                decimal remaining = _currentSaleInvoiceContext?.Remaining ?? 0;
+                decimal ancienCredit = _currentSaleInvoiceContext?.AncienCredit ?? 0;
+                decimal creditApres = _currentSaleInvoiceContext?.CreditApres ?? 0;
+
+                if (_currentSaleInvoiceContext?.Items != null && _currentSaleInvoiceContext.Items.Count > 0)
+                {
+                    var first = _currentSaleInvoiceContext.Items[0];
+                    invoiceNo = first.InvoiceNo ?? "";
+                    clientName = first.Client ?? "";
+                    total = _currentSaleInvoiceContext.Items.Sum(i => i.Qty * i.Price);
+                    if (paid <= 0 && first.MontantPaye > 0) paid = first.MontantPaye;
+                    if (remaining <= 0 && first.MontantRestant > 0) remaining = first.MontantRestant;
+                    if (ancienCredit <= 0 && first.AncienCredit > 0) ancienCredit = first.AncienCredit;
+                    if (creditApres <= 0 && first.CreditApres > 0) creditApres = first.CreditApres;
+                    if (paid <= 0 && remaining <= 0 && total > 0) paid = total;
+                }
+
+                if (string.IsNullOrEmpty(invoiceNo))
+                {
+                    string rawName = Path.GetFileNameWithoutExtension(activePdf)
+                        .Replace("Ticket_", "")
+                        .Replace("Facture_", "")
+                        .Replace("Invoice_", "")
+                        .Trim();
+                    invoiceNo = System.Text.RegularExpressions.Regex.Replace(rawName, @"_\d{8}(?:_\d{4,6})?$", "").Trim();
+                    if (string.IsNullOrWhiteSpace(invoiceNo))
+                        invoiceNo = rawName;
+                }
+
+                // Query database financials to guarantee exact 5 facture bottom-table values
+                var fin = await DatabaseService.GetInvoiceFinancialsAsync(invoiceNo);
+                if (fin != null && fin.Total > 0)
+                {
+                    total = fin.Total;
+                    if (fin.Paid > 0) paid = fin.Paid;
+                    if (fin.Remaining > 0) remaining = fin.Remaining;
+                    if (fin.AncienCredit > 0) ancienCredit = fin.AncienCredit;
+                    if (fin.CreditApres > 0) creditApres = fin.CreditApres;
+                    if (string.IsNullOrWhiteSpace(clientName) && !string.IsNullOrWhiteSpace(fin.ClientName))
+                        clientName = fin.ClientName;
+                }
+
+                var cust = await DatabaseService.GetCustomerForInvoiceAsync(invoiceNo, explicitClientId: 0, explicitClientName: clientName);
+
+                var dlg = new SendInvoiceDialog(
+                    invoiceNo,
+                    activePdf,
+                    clientId: cust?.ClientId ?? 0,
+                    customerName: cust?.ClientName ?? clientName,
+                    phone: cust?.Phone ?? "",
+                    email: cust?.Email ?? "",
+                    total: total,
+                    paid: paid,
+                    remaining: remaining,
+                    ancienCredit: ancienCredit,
+                    creditApres: creditApres)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+                dlg.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
         private void BtnPrintPreviewPdf_Click(object sender, RoutedEventArgs e)
         {
             if (!string.IsNullOrEmpty(_currentPdfPath) && File.Exists(_currentPdfPath))
             {
-                var pdfViewer = new PdfViewerWindow(_currentPdfPath, Strings.print);
+                var pdfViewer = new PdfViewerWindow(_currentPdfPath, Strings.print, saleInvoiceContext: _currentSaleInvoiceContext);
                 pdfViewer.Owner = Window.GetWindow(this);
                 pdfViewer.ShowDialog();
             }

@@ -1,4 +1,4 @@
-﻿using FirebirdSql.Data.FirebirdClient;
+using FirebirdSql.Data.FirebirdClient;
 using Nexus.Reports;
 using Nexus.Resources;
 using Nexus.Services;
@@ -17,6 +17,7 @@ namespace Nexus.Views
     {
         private string? _currentPdfPath = null;
         private PdfDocument? _currentPdfDocument = null;
+        private SupplierSummaryItem? _currentPreviewClient = null;
         private bool _isLoading;
         private bool _isUnloaded;
         private List<EntityPickerDialog.EntityItem> _clientItems = new();
@@ -263,6 +264,11 @@ namespace Nexus.Views
                     report.SummaryItems = items;
                     report.TotalGlobalCredit = totalGlobalCredit;
                     report.GeneratePdf(path);
+
+                    if (clientID.HasValue && items.Count == 1)
+                        _currentPreviewClient = items[0];
+                    else
+                        _currentPreviewClient = null;
                 });
 
                 pnlLoading.Visibility = Visibility.Collapsed;
@@ -320,6 +326,7 @@ namespace Nexus.Views
                     });
 
                     pnlLoading.Visibility = Visibility.Collapsed;
+                    _currentPreviewClient = row;
                     DisplayPdfInPage(path);
                 }
                 catch (Exception ex) { MessageBox.Show(string.Format(Strings.client_report_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error); }
@@ -394,6 +401,7 @@ namespace Nexus.Views
                     try { File.Delete(_currentPdfPath); } catch { }
                     _currentPdfPath = null;
                 }
+                _currentPreviewClient = null;
 
                 // Masquer le panneau PDF et afficher les autres éléments
                 pdfViewerPanel.Visibility = Visibility.Collapsed;
@@ -454,6 +462,128 @@ namespace Nexus.Views
             catch (Exception ex)
             {
                 MessageBox.Show(string.Format(Strings.client_report_direct_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private async void BtnSendPreviewPdf_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(_currentPdfPath) || !File.Exists(_currentPdfPath)) return;
+
+                string activePdf = _currentPdfPath;
+                int clientId = _currentPreviewClient?.ID ?? 0;
+                string customerName = _currentPreviewClient?.Name ?? Strings.client_report_title;
+                string phone = _currentPreviewClient?.Phone ?? "";
+                string email = "";
+                decimal total = _currentPreviewClient?.Credit ?? 0m;
+                decimal paid = _currentPreviewClient?.Versement ?? 0m;
+                decimal remaining = _currentPreviewClient?.Remise ?? 0m;
+                decimal debt = _currentPreviewClient != null ? (_currentPreviewClient.Credit - _currentPreviewClient.Versement) : 0m;
+
+                if (clientId > 0)
+                {
+                    try
+                    {
+                        var dtClient = await DatabaseService.QueryAsync("SELECT Email, Telephone FROM Clients WHERE ID_Client = @id", new[] { new FbParameter("@id", clientId) });
+                        if (dtClient.Rows.Count > 0)
+                        {
+                            email = dtClient.Rows[0]["Email"]?.ToString() ?? "";
+                            if (string.IsNullOrWhiteSpace(phone))
+                                phone = dtClient.Rows[0]["Telephone"]?.ToString() ?? "";
+                        }
+                    }
+                    catch { }
+                }
+
+                string docNo = _currentPreviewClient != null ? $"STMT-{_currentPreviewClient.ID}" : "REPORT-CUSTOMERS";
+
+                var dlg = new SendInvoiceDialog(
+                    docNo,
+                    activePdf,
+                    clientId: clientId,
+                    customerName: customerName,
+                    phone: phone,
+                    email: email,
+                    total: total,
+                    paid: paid,
+                    remaining: remaining,
+                    creditApres: debt)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+                dlg.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private void DgvStatement_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (btnWhatsAppReminder == null) return;
+            if (dgvStatement?.SelectedItem is SupplierSummaryItem item)
+            {
+                decimal debt = item.Credit - item.Versement;
+                bool hasDebt = debt > 0;
+                btnWhatsAppReminder.IsEnabled = hasDebt;
+                btnWhatsAppReminder.Opacity = hasDebt ? 1.0 : 0.5;
+            }
+            else
+            {
+                btnWhatsAppReminder.IsEnabled = false;
+                btnWhatsAppReminder.Opacity = 0.5;
+            }
+        }
+
+        private void BtnWhatsAppReminder_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgvStatement?.SelectedItem is SupplierSummaryItem item)
+            {
+                OpenWhatsAppReminder(item);
+            }
+        }
+
+        private void BtnWhatsAppRow_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.DataContext is SupplierSummaryItem item)
+            {
+                OpenWhatsAppReminder(item);
+            }
+        }
+
+        private void OpenWhatsAppReminder(SupplierSummaryItem? item)
+        {
+            if (item == null || item.ID <= 0) return;
+
+            decimal debt = item.Credit - item.Versement;
+            if (debt <= 0)
+            {
+                MessageBox.Show(Strings.client_account_not_settled, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            try
+            {
+                var dlg = new SendDebtReminderDialog(
+                    clientId: item.ID,
+                    customerName: item.Name,
+                    phone: item.Phone ?? "",
+                    debt: debt)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+
+                if (dlg.ShowDialog() == true)
+                {
+                    if (lblReportStatus != null)
+                        lblReportStatus.Text = Strings.send_invoice_sent_success;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.client_error_format, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 

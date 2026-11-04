@@ -9,6 +9,13 @@
       Title="{x:Static res:Strings.settings_title}" Background="Transparent">
     
     <Page.Resources>
+        <Style x:Key="FieldBorder" TargetType="Border">
+            <Setter Property="Background" Value="#F8FAFC"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="32"/>
+        </Style>
         <SolidColorBrush x:Key="InvBorder" Color="#E2E8F0"/>
         <SolidColorBrush x:Key="InvTextMain" Color="#0F172A"/>
         <SolidColorBrush x:Key="InvTextMuted" Color="#64748B"/>
@@ -571,7 +578,13 @@
                                 <CheckBox x:Name="chkShowPrice4" Content="{x:Static res:Strings.settings_show_price4_field}" Style="{StaticResource FieldCheckBox}" Grid.Row="4" Grid.Column="1" IsChecked="True"/>
                                 <CheckBox x:Name="chkColExpiry" Content="{x:Static res:Strings.purchase_col_expiry}" Style="{StaticResource FieldCheckBox}" Grid.Row="4" Grid.Column="2" IsChecked="True" Click="ChkColExpiry_Click" ToolTip="{x:Static res:Strings.settings_columns_expiry_rule}"/>
 
-                                <CheckBox x:Name="chkExpiryAlerts" Content="{x:Static res:Strings.settings_expiry_alerts_field}" Style="{StaticResource FieldCheckBox}" Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="3" IsChecked="True" Click="ChkExpiryAlerts_Click"/>
+                                <StackPanel Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0">
+                                    <CheckBox x:Name="chkExpiryAlerts" Content="{x:Static res:Strings.settings_expiry_alerts_field}" Style="{StaticResource FieldCheckBox}" IsChecked="True" Click="ChkExpiryAlerts_Click" VerticalAlignment="Center"/>
+                                    <StackPanel x:Name="pnlExpiryDays" Orientation="Horizontal" Margin="24,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Static res:Strings.settings_expiry_alert_days}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="12" Foreground="#475569" FontWeight="SemiBold"/>
+                                        <TextBox x:Name="txtExpiryAlertDays" Width="60" Height="28" Text="7" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Style="{StaticResource FieldTextBox}"/>
+                                    </StackPanel>
+                                </StackPanel>
                             </Grid>
 
                             <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
@@ -818,6 +831,69 @@
                                     </Grid>
                                 </StackPanel>
                             </Grid>
+
+                            <StackPanel x:Name="pnlCreditBlockPolicy" Margin="0,0,0,16">
+                                <TextBlock Text="{x:Static res:Strings.settings_credit_policy_label}" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="cmbCreditBlockPolicy" Style="{StaticResource FieldComboBox}" MaxWidth="420" HorizontalAlignment="Left" SelectedIndex="0">
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_credit_policy_warn}"/>
+                                    <ComboBoxItem Content="{x:Static res:Strings.settings_credit_policy_strict}"/>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <!-- Customer Debt Reminder Message Template -->
+                            <StackPanel x:Name="pnlDebtReminderTemplate" Margin="0,0,0,16">
+                                <TextBlock Text="{x:Static res:Strings.settings_debt_msg_template_label}" Style="{StaticResource FieldLabel}" FontWeight="Bold"/>
+                                <TextBlock Text="{x:Static res:Strings.settings_debt_msg_template_desc}" Style="{StaticResource SectionSubHeader}" Margin="0,2,0,8"/>
+                                
+                                <!-- Quick Variable Insert Chips -->
+                                <WrapPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Button Content="+ {client}" Tag="{}{client}" Style="{StaticResource CompactOutlineButton}"
+                                            Height="24" Padding="8,0" FontSize="10.5" FontWeight="SemiBold"
+                                            Background="#EFF6FF" Foreground="#1D4ED8" BorderBrush="#BFDBFE" Margin="0,0,6,4"
+                                            Click="BtnInsertDebtVar_Click" ToolTip="{x:Static res:Strings.settings_debt_msg_template_hint}"/>
+                                    <Button Content="+ {debt}" Tag="{}{debt}" Style="{StaticResource CompactOutlineButton}"
+                                            Height="24" Padding="8,0" FontSize="10.5" FontWeight="SemiBold"
+                                            Background="#FEF2F2" Foreground="#B91C1C" BorderBrush="#FECACA" Margin="0,0,6,4"
+                                            Click="BtnInsertDebtVar_Click" ToolTip="{x:Static res:Strings.send_debt_reminder_balance}"/>
+                                    <Button Content="+ {shop}" Tag="{}{shop}" Style="{StaticResource CompactOutlineButton}"
+                                            Height="24" Padding="8,0" FontSize="10.5" FontWeight="SemiBold"
+                                            Background="#FFFBEB" Foreground="#B45309" BorderBrush="#FDE68A" Margin="0,0,6,4"
+                                            Click="BtnInsertDebtVar_Click" ToolTip="{x:Static res:Strings.settings_store_name}"/>
+                                    <Button Content="+ {phone}" Tag="{}{phone}" Style="{StaticResource CompactOutlineButton}"
+                                            Height="24" Padding="8,0" FontSize="10.5" FontWeight="SemiBold"
+                                            Background="#F1F5F9" Foreground="#475569" BorderBrush="#CBD5E1" Margin="0,0,6,4"
+                                            Click="BtnInsertDebtVar_Click" ToolTip="{x:Static res:Strings.settings_phone_number}"/>
+                                    <Button Content="+ {date}" Tag="{}{date}" Style="{StaticResource CompactOutlineButton}"
+                                            Height="24" Padding="8,0" FontSize="10.5" FontWeight="SemiBold"
+                                            Background="#F8FAFC" Foreground="#475569" BorderBrush="#E2E8F0" Margin="0,0,6,4"
+                                            Click="BtnInsertDebtVar_Click" ToolTip="Date"/>
+                                </WrapPanel>
+
+                                <!-- Message RichTextBox with Colored Variables & Values (Values shown directly, NOT variables!) -->
+                                <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="8,6" Margin="0,0,0,8">
+                                    <RichTextBox x:Name="rtbDebtReminderTemplate" Height="95" AcceptsReturn="True"
+                                                 VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent"
+                                                 FontSize="11.5" Foreground="#1E293B">
+                                        <RichTextBox.Resources>
+                                            <Style TargetType="{x:Type Paragraph}">
+                                                <Setter Property="Margin" Value="0,0,0,2"/>
+                                                <Setter Property="LineHeight" Value="17"/>
+                                            </Style>
+                                        </RichTextBox.Resources>
+                                    </RichTextBox>
+                                </Border>
+
+                                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Static res:Strings.send_invoice_vars_hint}" 
+                                               FontSize="11" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <Button x:Name="btnResetDebtTemplate" 
+                                            Content="{x:Static res:Strings.settings_debt_msg_reset_btn}" 
+                                            Style="{StaticResource CompactOutlineButton}" 
+                                            Height="26" Padding="10,0" FontSize="11" 
+                                            Click="BtnResetDebtTemplate_Click" 
+                                            Cursor="Hand" Margin="0,4,0,4"/>
+                                </WrapPanel>
+                            </StackPanel>
 
                             <Separator Margin="0,8,0,16" Background="#F1F5F9"/>
 

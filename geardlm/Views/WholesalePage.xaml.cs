@@ -351,6 +351,7 @@ namespace Nexus.Views
             public string ICE { get; set; } = "";
             public string RC { get; set; } = "";
             public string NIS { get; set; } = "";
+            public decimal Remise { get; set; }
         }
         #endregion
 
@@ -375,7 +376,7 @@ namespace Nexus.Views
             try
             {
                 DatabaseService.EnsureGmailSettingsColumns();
-                DataTable dt = await DatabaseService.QueryAsync("SELECT ID_Client, Nom_Client, Telephone, Email, NIF, ICE, RC, NIS FROM Clients WHERE (IsActive IS NULL OR IsActive = 1) ORDER BY Nom_Client");
+                DataTable dt = await DatabaseService.QueryAsync("SELECT ID_Client, Nom_Client, Telephone, Email, NIF, ICE, RC, NIS, Remise FROM Clients WHERE (IsActive IS NULL OR IsActive = 1) ORDER BY Nom_Client");
                 var customers = new List<CustomerItem>();
 
                 foreach (DataRow row in dt.Rows)
@@ -389,7 +390,8 @@ namespace Nexus.Views
                         NIF = dt.Columns.Contains("NIF") ? (row["NIF"] == DBNull.Value ? "" : row["NIF"].ToString() ?? "") : "",
                         ICE = dt.Columns.Contains("ICE") ? (row["ICE"] == DBNull.Value ? "" : row["ICE"].ToString() ?? "") : "",
                         RC = dt.Columns.Contains("RC") ? (row["RC"] == DBNull.Value ? "" : row["RC"].ToString() ?? "") : "",
-                        NIS = dt.Columns.Contains("NIS") ? (row["NIS"] == DBNull.Value ? "" : row["NIS"].ToString() ?? "") : ""
+                        NIS = dt.Columns.Contains("NIS") ? (row["NIS"] == DBNull.Value ? "" : row["NIS"].ToString() ?? "") : "",
+                        Remise = dt.Columns.Contains("Remise") && row["Remise"] != DBNull.Value ? Convert.ToDecimal(row["Remise"]) : 0m
                     });
                 }
 
@@ -1055,6 +1057,7 @@ namespace Nexus.Views
                 _selectedClient = _customers.FirstOrDefault(c => c.ID_Client == dialog.SelectedItem.Id);
                 if (_selectedClient != null && lblSelectedClient != null)
                     lblSelectedClient.Text = _selectedClient.Nom_Client;
+                await UpdateSelectedClientDebtAlertAsync();
             }
         }
         #endregion
@@ -1085,6 +1088,11 @@ namespace Nexus.Views
                 var scanMatch = await FindProductByCodeAsync(search);
                 if (scanMatch != null)
                 {
+                    if (await IsProductExpiredAsync(scanMatch.ID_Article, scanMatch.Designation))
+                    {
+                        txtSearchProduct.Text = "";
+                        return;
+                    }
                     AddProductToCart(scanMatch);
                     txtSearchProduct.Text = "";
                     btnClearSearch.Visibility = Visibility.Collapsed;
@@ -1326,10 +1334,11 @@ namespace Nexus.Views
         #endregion
 
         #region Product Selection
-        private void BtnAddFromCard_Click(object sender, RoutedEventArgs e)
+        private async void BtnAddFromCard_Click(object sender, RoutedEventArgs e)
         {
             if (sender is Button btn && btn.Tag is ProductItem selected)
             {
+                if (await IsProductExpiredAsync(selected.ID_Article, selected.Designation)) return;
                 AddProductToCart(selected);
             }
         }
@@ -1593,6 +1602,7 @@ namespace Nexus.Views
 
             itemsProducts.Items.Refresh();
 
+            if (bdClientDebt != null) bdClientDebt.Visibility = Visibility.Collapsed;
             SetNewInvoiceNumber();
             UpdateUIState();
             lblStatusText.Text = Strings.stock_ready;
@@ -1757,13 +1767,18 @@ namespace Nexus.Views
                     doc.GeneratePdf(path);
                 });
 
+                decimal totalTicket = items.Sum(i => i.Qty * i.Price);
+                decimal paidTicket = items.Count > 0 && items[0].MontantPaye > 0 ? items[0].MontantPaye : totalTicket;
+                decimal remTicket = items.Count > 0 ? items[0].MontantRestant : 0m;
                 var pdfViewer = new PdfViewerWindow(path, string.Format(Strings.sale_ticket_ref, transactionId), ticketPdfPath: path,
                     saleInvoiceContext: new PdfViewerWindow.SaleInvoiceContext
                     {
                         Items = items,
                         Shop = shop,
                         TitleFactory = () => Strings.sale_wholesale_ticket_title,
-                        SubTitleFactory = () => string.Format(Strings.sale_invoice_ref, transactionId)
+                        SubTitleFactory = () => string.Format(Strings.sale_invoice_ref, transactionId),
+                        Paid = paidTicket,
+                        Remaining = remTicket
                     });
                 pdfViewer.Owner = Window.GetWindow(this);
                 pdfViewer.ShowDialog();
@@ -1829,6 +1844,56 @@ namespace Nexus.Views
 
             int idClient = _selectedClient != null ? _selectedClient.ID_Client : 0;
             string nFacture = _currentInvoiceNumber;
+
+            // 1. Expiry date check
+            var hiddenCols = DatabaseService.LoadColumnVisibility();
+            if (!hiddenCols.ContainsKey("ExpiryAlertsEnabled"))
+            {
+                foreach (var p in _selectedProducts)
+                {
+                    if (await IsProductExpiredAsync(p.ID_Article, p.Designation))
+                    {
+                        return;
+                    }
+                }
+            }
+
+            // 2. Customer Credit Ceiling & Debt Block Policy check
+            if (_selectedClient != null && _selectedClient.ID_Client > 0)
+            {
+                decimal saleTotal = _selectedProducts.Sum(p => p.Montant);
+                decimal currentDebt = _selectedClient.Remise;
+                decimal projectedDebt = currentDebt + saleTotal;
+
+                try
+                {
+                    DataTable appDt = await DatabaseService.QueryAsync("SELECT FIRST 1 CreditCeiling, CustomerCreditAlert, CreditBlockPolicy FROM AppSettings");
+                    if (appDt.Rows.Count > 0)
+                    {
+                        decimal ceiling = appDt.Columns.Contains("CreditCeiling") && appDt.Rows[0]["CreditCeiling"] != DBNull.Value ? Convert.ToDecimal(appDt.Rows[0]["CreditCeiling"]) : 0m;
+                        bool alertEnabled = appDt.Columns.Contains("CustomerCreditAlert") && appDt.Rows[0]["CustomerCreditAlert"] != DBNull.Value && Convert.ToBoolean(appDt.Rows[0]["CustomerCreditAlert"]);
+                        short blockPolicy = appDt.Columns.Contains("CreditBlockPolicy") && appDt.Rows[0]["CreditBlockPolicy"] != DBNull.Value ? Convert.ToInt16(appDt.Rows[0]["CreditBlockPolicy"]) : (short)0;
+
+                        if (alertEnabled && projectedDebt > ceiling)
+                        {
+                            if (blockPolicy == 0) // Warn cashier with confirmation
+                            {
+                                var ans = MessageBox.Show(string.Format(Strings.sale_confirm_credit_continue, projectedDebt, ceiling),
+                                    Strings.sale_alert_credit_exceeded_title, MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                                if (ans != MessageBoxResult.Yes) return;
+                            }
+                            else if (blockPolicy == 1) // Strict Admin Password override
+                            {
+                                MessageBox.Show(Strings.sale_admin_override_required,
+                                    Strings.sale_alert_credit_exceeded_title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                                bool auth = await VerifyAdminPasswordAsync();
+                                if (!auth) return;
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
 
             _isSaving = true;
             btnSave.IsEnabled = false;
@@ -1907,6 +1972,7 @@ namespace Nexus.Views
                 _selectedProducts.Clear();
                 _selectedClient = null;
                 if (lblSelectedClient != null) lblSelectedClient.Text = Strings.pos_no_client;
+                if (bdClientDebt != null) bdClientDebt.Visibility = Visibility.Collapsed;
                 await UpdateSoldQuantitiesAsync(soldArticleIds);
 
                 SetNewInvoiceNumber();
@@ -2063,6 +2129,21 @@ namespace Nexus.Views
                 });
 
                 decimal total = _selectedProducts.Sum(p => p.SelectedQuant * p.CurrentPrice);
+                decimal paid = total;
+                decimal remaining = 0m;
+                decimal ancienCredit = 0m;
+                decimal creditApres = 0m;
+
+                var fin = await DatabaseService.GetInvoiceFinancialsAsync(transactionId, clientId, clientName);
+                if (fin != null && fin.Total > 0)
+                {
+                    total = fin.Total;
+                    paid = fin.Paid;
+                    remaining = fin.Remaining;
+                    ancienCredit = fin.AncienCredit;
+                    creditApres = fin.CreditApres;
+                }
+
                 var dlg = new SendInvoiceDialog(
                     transactionId,
                     path,
@@ -2070,7 +2151,11 @@ namespace Nexus.Views
                     customerName: clientName,
                     phone: clientPhone,
                     email: clientEmail,
-                    total: total)
+                    total: total,
+                    paid: paid,
+                    remaining: remaining,
+                    ancienCredit: ancienCredit,
+                    creditApres: creditApres)
                 {
                     Owner = Window.GetWindow(this)
                 };
@@ -2080,6 +2165,85 @@ namespace Nexus.Views
             {
                 MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
+        }
+        private async Task UpdateSelectedClientDebtAlertAsync()
+        {
+            if (_selectedClient != null && _selectedClient.ID_Client > 0 && _selectedClient.Remise > 0)
+            {
+                if (lblClientDebt != null) lblClientDebt.Text = $"{_selectedClient.Remise:N0} DA";
+                if (bdClientDebt != null) bdClientDebt.Visibility = Visibility.Visible;
+
+                try
+                {
+                    DataTable appDt = await DatabaseService.QueryAsync("SELECT FIRST 1 CreditCeiling, CustomerCreditAlert FROM AppSettings");
+                    if (appDt.Rows.Count > 0)
+                    {
+                        decimal ceiling = appDt.Columns.Contains("CreditCeiling") && appDt.Rows[0]["CreditCeiling"] != DBNull.Value ? Convert.ToDecimal(appDt.Rows[0]["CreditCeiling"]) : 0m;
+                        bool alert = appDt.Columns.Contains("CustomerCreditAlert") && appDt.Rows[0]["CustomerCreditAlert"] != DBNull.Value && Convert.ToBoolean(appDt.Rows[0]["CustomerCreditAlert"]);
+                        if (alert && _selectedClient.Remise > ceiling)
+                        {
+                            System.Media.SystemSounds.Exclamation.Play();
+                            new NotificationPopup(Strings.sale_alert_credit_exceeded_title,
+                                string.Format(Strings.sale_alert_credit_exceeded_msg, _selectedClient.Nom_Client, ceiling, _selectedClient.Remise)).Show();
+                        }
+                    }
+                }
+                catch { }
+            }
+            else
+            {
+                if (bdClientDebt != null) bdClientDebt.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private async Task<bool> IsProductExpiredAsync(int productId, string designation)
+        {
+            try
+            {
+                var hidden = DatabaseService.LoadColumnVisibility();
+                if (hidden.ContainsKey("ExpiryAlertsEnabled")) return false; // Alerts disabled
+
+                DataTable dtExp = await DatabaseService.QueryAsync(@"
+                    SELECT FIRST 1 COALESCE(
+                        (SELECT MIN(l.DATE_PEREMPTION) FROM LOTS l WHERE l.ID_ARTICLE = @id AND l.QUANT_RESTANTE > 0 AND l.DATE_PEREMPTION IS NOT NULL),
+                        (SELECT FIRST 1 s.DATE_PEREMPTION FROM STOCK s WHERE s.ID_ARTICLE = @id)
+                    ) AS ExpDate FROM RDB$DATABASE",
+                    new[] { new FbParameter("@id", productId) });
+
+                if (dtExp.Rows.Count > 0 && dtExp.Rows[0]["ExpDate"] != DBNull.Value)
+                {
+                    DateTime expDate = Convert.ToDateTime(dtExp.Rows[0]["ExpDate"]);
+                    if (expDate.Date < DateTime.Today)
+                    {
+                        MessageBox.Show(string.Format(Strings.sale_product_expired_warning, $"{designation} ({expDate:dd/MM/yyyy})"),
+                            Strings.error_warning, MessageBoxButton.OK, MessageBoxImage.Stop);
+                        return true;
+                    }
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private async Task<bool> VerifyAdminPasswordAsync()
+        {
+            var dialog = new AdminPasswordDialog();
+            dialog.Owner = Window.GetWindow(this);
+            if (dialog.ShowDialog() == true)
+            {
+                DataTable dt = await DatabaseService.QueryAsync("SELECT PasswordHash FROM Users WHERE IsMainAdmin = 1");
+                if (dt.Rows.Count == 0)
+                {
+                    dt = await DatabaseService.QueryAsync("SELECT PasswordHash FROM Users WHERE UserRole = 'Admin'");
+                }
+                if (dt.Rows.Count > 0)
+                {
+                    string storedHash = dt.Rows[0]["PasswordHash"].ToString() ?? "";
+                    if (PasswordHasher.Verify(dialog.Password, storedHash)) return true;
+                }
+                MessageBox.Show(Strings.settings_incorrect_password, Strings.settings_security, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            return false;
         }
     }
 }

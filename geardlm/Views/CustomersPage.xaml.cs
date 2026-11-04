@@ -1,4 +1,4 @@
-﻿using FirebirdSql.Data.FirebirdClient;
+using FirebirdSql.Data.FirebirdClient;
 using Nexus.Resources;
 using Nexus.Services;
 using QuestPDF.Fluent;
@@ -307,6 +307,11 @@ namespace Nexus.Views
                     btnStatement.IsEnabled = false;
                     btnStatement.Opacity = 0.5;
                 }
+                if (btnWhatsAppReminder != null)
+                {
+                    btnWhatsAppReminder.IsEnabled = false;
+                    btnWhatsAppReminder.Opacity = 0.5;
+                }
                 return;
             }
 
@@ -330,6 +335,12 @@ namespace Nexus.Views
             {
                 btnStatement.IsEnabled = true;
                 btnStatement.Opacity = 1.0;
+            }
+            if (btnWhatsAppReminder != null)
+            {
+                bool hasDebt = (remise > 0);
+                btnWhatsAppReminder.IsEnabled = hasDebt;
+                btnWhatsAppReminder.Opacity = hasDebt ? 1.0 : 0.5;
             }
         }
 
@@ -890,6 +901,39 @@ namespace Nexus.Views
             {
                 MessageBox.Show(string.Format(Strings.client_error_format, ex.Message), Strings.error_generic,
                     MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void BtnWhatsAppReminder_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgvCustomers?.SelectedItem is not CustomerRow row) return;
+
+            decimal remise = row.Credit - row.Versement;
+            if (remise <= 0)
+            {
+                MessageBox.Show(Strings.client_account_not_settled, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            try
+            {
+                var dlg = new SendDebtReminderDialog(
+                    clientId: row.Id,
+                    customerName: row.Nom,
+                    phone: row.Phone ?? "",
+                    debt: remise)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+
+                if (dlg.ShowDialog() == true)
+                {
+                    lblStatusText.Text = Strings.send_invoice_sent_success;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.client_error_format, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

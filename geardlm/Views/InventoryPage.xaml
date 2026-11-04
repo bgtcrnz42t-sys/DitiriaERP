@@ -556,6 +556,18 @@
                     <ComboBoxItem Content="{x:Static res:Strings.stock_reports_status_alert}"/>
                     <ComboBoxItem Content="{x:Static res:Strings.stock_reports_status_available}"/>
                 </ComboBox>
+
+                <!-- Expiry State Filter (Active only when ExpiryAlertsEnabled) -->
+                <ComboBox x:Name="cmbExpiryFilter" 
+                          Style="{StaticResource FilterComboBoxStyle}"
+                          ItemContainerStyle="{StaticResource FilterComboBoxItemStyle}"
+                          MinWidth="110" MaxWidth="175" Margin="8,4,0,4"
+                          Visibility="Collapsed"
+                          SelectionChanged="CmbExpiryFilter_SelectionChanged">
+                    <ComboBoxItem Content="{x:Static res:Strings.stock_expiry_status_all}" IsSelected="True"/>
+                    <ComboBoxItem x:Name="cbiExpiringSoon" Content="{x:Static res:Strings.stock_expiry_status_expiring}"/>
+                    <ComboBoxItem Content="{x:Static res:Strings.stock_expiry_status_expired}"/>
+                </ComboBox>
             </WrapPanel>
         </Border>
 
@@ -789,6 +801,20 @@
                                             </TextBlock.Text>
                                         </TextBlock>
                                     </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- Expiry Date Column with Status Badge -->
+                        <DataGridTemplateColumn x:Name="colGridExpiryDate" Header="{x:Static res:Strings.stock_col_expiry}" Width="110" Visibility="Collapsed">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="6" Padding="6,2" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                            Background="{Binding ExpiryBadgeBackground}" BorderBrush="{Binding ExpiryBadgeBorder}" BorderThickness="1"
+                                            Visibility="{Binding HasExpiryDate, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <TextBlock Text="{Binding ExpiryDateDisplay}" FontSize="10.5" FontWeight="SemiBold"
+                                                   Foreground="{Binding ExpiryBadgeForeground}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                    </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>

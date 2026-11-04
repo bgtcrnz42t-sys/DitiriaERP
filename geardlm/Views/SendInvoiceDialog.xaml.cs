@@ -22,6 +22,8 @@ namespace Nexus.Views
         private static readonly SolidColorBrush BrushTotal = new(Color.FromRgb(4, 120, 87));        // #047857 Emerald Green
         private static readonly SolidColorBrush BrushPaid = new(Color.FromRgb(15, 118, 110));       // #0F766E Teal
         private static readonly SolidColorBrush BrushRemaining = new(Color.FromRgb(185, 28, 28));   // #B91C1C Red
+        private static readonly SolidColorBrush BrushAncienCredit = new(Color.FromRgb(217, 119, 6)); // #D97706 Warm Amber
+        private static readonly SolidColorBrush BrushCreditApres = new(Color.FromRgb(190, 24, 93));   // #BE185D Rose / Magenta
         private static readonly SolidColorBrush BrushShop = new(Color.FromRgb(180, 83, 9));         // #B45309 Amber
         private static readonly SolidColorBrush BrushMeta = new(Color.FromRgb(71, 85, 105));        // #475569 Slate
         private static readonly SolidColorBrush BrushDefault = new(Color.FromRgb(30, 41, 59));      // #1E293B Dark Slate
@@ -30,9 +32,11 @@ namespace Nexus.Views
         private readonly string _pdfPath;
         private int _resolvedClientId;
         private string _customerName;
-        private readonly decimal _total;
-        private readonly decimal _paid;
-        private readonly decimal _remaining;
+        private decimal _total;
+        private decimal _paid;
+        private decimal _remaining;
+        private decimal _ancienCredit;
+        private decimal _creditApres;
         private readonly bool? _preferWhatsApp;
         private ShopInfo? _shop;
 
@@ -46,16 +50,26 @@ namespace Nexus.Views
             decimal total = 0,
             decimal paid = 0,
             decimal remaining = 0,
+            decimal ancienCredit = 0,
+            decimal creditApres = 0,
             bool? preferWhatsApp = null)
         {
             InitializeComponent();
-            _invoiceNo = invoiceNo;
+            string cleanInv = (invoiceNo ?? "")
+                .Replace("Ticket_", "")
+                .Replace("Facture_", "")
+                .Replace("Invoice_", "")
+                .Trim();
+            cleanInv = System.Text.RegularExpressions.Regex.Replace(cleanInv, @"_\d{8}(?:_\d{4,6})?$", "").Trim();
+            _invoiceNo = !string.IsNullOrWhiteSpace(cleanInv) ? cleanInv : (invoiceNo ?? "");
             _pdfPath = pdfPath;
             _resolvedClientId = clientId;
             _customerName = customerName;
             _total = total;
             _paid = paid;
             _remaining = remaining;
+            _ancienCredit = ancienCredit;
+            _creditApres = creditApres;
             _preferWhatsApp = preferWhatsApp;
 
             if (Enum.TryParse<FlowDirection>(Strings.app_flow_direction, out var dir))
@@ -104,7 +118,58 @@ namespace Nexus.Views
             {
                 _shop = await DatabaseService.GetShopInfoAsync();
 
-                // Automatically retrieve phone/email from client profile in database
+                // 1. Fetch exact invoice financials directly from the Facture in database
+                var financials = await DatabaseService.GetInvoiceFinancialsAsync(_invoiceNo, _resolvedClientId, _customerName);
+                if (financials != null)
+                {
+                    if (_total <= 0 && financials.Total > 0)
+                        _total = financials.Total;
+
+                    if (_paid <= 0 && financials.Paid > 0)
+                        _paid = financials.Paid;
+
+                    if (_remaining <= 0 && financials.Remaining > 0)
+                        _remaining = financials.Remaining;
+
+                    if (_ancienCredit <= 0 && financials.AncienCredit > 0)
+                        _ancienCredit = financials.AncienCredit;
+
+                    if (_creditApres <= 0 && financials.CreditApres > 0)
+                        _creditApres = financials.CreditApres;
+
+                    // If paid and remaining are still 0 but total > 0, full cash sale
+                    if (_paid <= 0 && _remaining <= 0 && _total > 0)
+                    {
+                        _paid = _total;
+                        _remaining = 0m;
+                    }
+
+                    if (_creditApres <= 0 && (_ancienCredit > 0 || _remaining > 0))
+                    {
+                        _creditApres = _ancienCredit + _remaining;
+                    }
+
+                    if (_resolvedClientId <= 0 && financials.ClientId > 0)
+                        _resolvedClientId = financials.ClientId;
+
+                    if ((string.IsNullOrWhiteSpace(_customerName) || _customerName == Strings.sale_retail_passenger || _customerName == Strings.pos_no_client) && !string.IsNullOrWhiteSpace(financials.ClientName))
+                    {
+                        _customerName = financials.ClientName;
+                        txtCustomerNameDisplay.Text = financials.ClientName;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(txtPhone.Text) && !string.IsNullOrWhiteSpace(financials.Phone))
+                    {
+                        txtPhone.Text = financials.Phone;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(txtEmail.Text) && !string.IsNullOrWhiteSpace(financials.Email))
+                    {
+                        txtEmail.Text = financials.Email;
+                    }
+                }
+
+                // 2. Automatically retrieve phone/email from client profile if still missing
                 if (_resolvedClientId <= 0 || string.IsNullOrWhiteSpace(txtPhone.Text) || string.IsNullOrWhiteSpace(txtEmail.Text))
                 {
                     var cust = await DatabaseService.GetCustomerForInvoiceAsync(_invoiceNo, _resolvedClientId, _customerName);
@@ -128,11 +193,13 @@ namespace Nexus.Views
                     }
                 }
 
-                // Pre-populate message with actual VALUES and distinct colored highlights
+                // 3. Pre-populate message with actual facture VALUES
                 string customTmpl = await DatabaseService.GetInvoiceMessageTemplateAsync();
-                string template = !string.IsNullOrWhiteSpace(customTmpl) ? customTmpl : InvoiceDeliveryService.GetDefaultTemplate();
+                string template = (!string.IsNullOrWhiteSpace(customTmpl) && customTmpl.Contains("{ancien_credit}"))
+                    ? customTmpl
+                    : InvoiceDeliveryService.GetDefaultTemplate(_ancienCredit);
                 string populatedMsg = InvoiceDeliveryService.FormatMessageTemplate(
-                    template, _invoiceNo, _customerName, _shop, _total, _paid, _remaining);
+                    template, _invoiceNo, _customerName, _shop, _total, _paid, _remaining, _ancienCredit, _creditApres);
                 RenderColoredMessage(populatedMsg);
 
                 // Detect WhatsApp Desktop vs Web
@@ -168,9 +235,11 @@ namespace Nexus.Views
             string lower = tag.ToLowerInvariant();
             if (lower.Contains("client")) return BrushClient;
             if (lower.Contains("invoice")) return BrushInvoice;
-            if (lower.Contains("total")) return BrushTotal;
-            if (lower.Contains("paid")) return BrushPaid;
-            if (lower.Contains("remaining") || lower.Contains("debt")) return BrushRemaining;
+            if (lower.Contains("total") || lower.Contains("montant")) return BrushTotal;
+            if (lower.Contains("ancien") || lower.Contains("old")) return BrushAncienCredit;
+            if (lower.Contains("paid") || lower.Contains("paye") || lower.Contains("versement")) return BrushPaid;
+            if (lower.Contains("remaining") || lower.Contains("reste")) return BrushRemaining;
+            if (lower.Contains("apres") || lower.Contains("solde") || lower.Contains("current_debt") || lower.Contains("debt")) return BrushCreditApres;
             if (lower.Contains("shop")) return BrushShop;
             if (lower.Contains("date") || lower.Contains("phone")) return BrushMeta;
             return BrushDefault;
@@ -183,12 +252,16 @@ namespace Nexus.Views
                 return !string.IsNullOrWhiteSpace(_customerName) ? _customerName : Strings.sale_retail_passenger;
             if (lower.Contains("invoice"))
                 return _invoiceNo;
-            if (lower.Contains("total"))
+            if (lower.Contains("total") || lower.Contains("montant"))
                 return _total > 0 ? $"{_total:N2}" : "0.00";
-            if (lower.Contains("paid"))
+            if (lower.Contains("ancien") || lower.Contains("old"))
+                return _ancienCredit > 0 ? $"{_ancienCredit:N2}" : "0.00";
+            if (lower.Contains("paid") || lower.Contains("paye") || lower.Contains("versement"))
                 return _paid > 0 ? $"{_paid:N2}" : "0.00";
-            if (lower.Contains("remaining") || lower.Contains("debt"))
+            if (lower.Contains("remaining") || lower.Contains("reste"))
                 return _remaining > 0 ? $"{_remaining:N2}" : "0.00";
+            if (lower.Contains("apres") || lower.Contains("solde") || lower.Contains("current_debt") || lower.Contains("debt"))
+                return _creditApres > 0 ? $"{_creditApres:N2}" : (_remaining > 0 ? $"{_remaining:N2}" : "0.00");
             if (lower.Contains("shop"))
                 return !string.IsNullOrWhiteSpace(_shop?.ShopName) ? _shop.ShopName : "Nexus";
             if (lower.Contains("date"))
@@ -220,6 +293,12 @@ namespace Nexus.Views
                 targets.Add((_total.ToString("0.00"), BrushTotal, true));
             }
 
+            if (_ancienCredit > 0)
+            {
+                targets.Add((_ancienCredit.ToString("N2"), BrushAncienCredit, true));
+                targets.Add((_ancienCredit.ToString("0.00"), BrushAncienCredit, true));
+            }
+
             if (_paid > 0)
             {
                 targets.Add((_paid.ToString("N2"), BrushPaid, true));
@@ -230,6 +309,12 @@ namespace Nexus.Views
             {
                 targets.Add((_remaining.ToString("N2"), BrushRemaining, true));
                 targets.Add((_remaining.ToString("0.00"), BrushRemaining, true));
+            }
+
+            if (_creditApres > 0)
+            {
+                targets.Add((_creditApres.ToString("N2"), BrushCreditApres, true));
+                targets.Add((_creditApres.ToString("0.00"), BrushCreditApres, true));
             }
 
             string shopName = _shop?.ShopName ?? "";
@@ -245,9 +330,20 @@ namespace Nexus.Views
             targets.Add(("{invoice}", BrushInvoice, true));
             targets.Add(("{invoice_no}", BrushInvoice, true));
             targets.Add(("{total}", BrushTotal, true));
+            targets.Add(("{montant}", BrushTotal, true));
+            targets.Add(("{ancien_credit}", BrushAncienCredit, true));
+            targets.Add(("{ancien_solde}", BrushAncienCredit, true));
+            targets.Add(("{old_debt}", BrushAncienCredit, true));
             targets.Add(("{paid}", BrushPaid, true));
+            targets.Add(("{versement}", BrushPaid, true));
+            targets.Add(("{paye}", BrushPaid, true));
             targets.Add(("{remaining}", BrushRemaining, true));
-            targets.Add(("{debt}", BrushRemaining, true));
+            targets.Add(("{reste}", BrushRemaining, true));
+            targets.Add(("{credit_apres}", BrushCreditApres, true));
+            targets.Add(("{nouveau_solde}", BrushCreditApres, true));
+            targets.Add(("{solde_total}", BrushCreditApres, true));
+            targets.Add(("{current_debt}", BrushCreditApres, true));
+            targets.Add(("{debt}", BrushCreditApres, true));
             targets.Add(("{shop}", BrushShop, true));
             targets.Add(("{shop_name}", BrushShop, true));
             targets.Add(("{date}", BrushMeta, true));
@@ -368,6 +464,12 @@ namespace Nexus.Views
                 tmpl = tmpl.Replace($"{_total:0.00}", "{total}");
             }
 
+            if (_ancienCredit > 0)
+            {
+                tmpl = tmpl.Replace($"{_ancienCredit:N2}", "{ancien_credit}");
+                tmpl = tmpl.Replace($"{_ancienCredit:0.00}", "{ancien_credit}");
+            }
+
             if (_paid > 0)
             {
                 tmpl = tmpl.Replace($"{_paid:N2}", "{paid}");
@@ -378,6 +480,12 @@ namespace Nexus.Views
             {
                 tmpl = tmpl.Replace($"{_remaining:N2}", "{remaining}");
                 tmpl = tmpl.Replace($"{_remaining:0.00}", "{remaining}");
+            }
+
+            if (_creditApres > 0)
+            {
+                tmpl = tmpl.Replace($"{_creditApres:N2}", "{credit_apres}");
+                tmpl = tmpl.Replace($"{_creditApres:0.00}", "{credit_apres}");
             }
 
             string shopName = _shop?.ShopName ?? "";
@@ -393,7 +501,7 @@ namespace Nexus.Views
         {
             string raw = GetCurrentMessageText();
             return InvoiceDeliveryService.FormatMessageTemplate(
-                raw, _invoiceNo, _customerName, _shop, _total, _paid, _remaining);
+                raw, _invoiceNo, _customerName, _shop, _total, _paid, _remaining, _ancienCredit, _creditApres);
         }
 
         private void AttachedFacture_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -496,9 +604,9 @@ namespace Nexus.Views
             {
                 await DatabaseService.SaveInvoiceMessageTemplateAsync("");
                 _shop ??= await DatabaseService.GetShopInfoAsync();
-                string defaultTmpl = InvoiceDeliveryService.GetDefaultTemplate();
+                string defaultTmpl = InvoiceDeliveryService.GetDefaultTemplate(_ancienCredit);
                 string populatedMsg = InvoiceDeliveryService.FormatMessageTemplate(
-                    defaultTmpl, _invoiceNo, _customerName, _shop, _total, _paid, _remaining);
+                    defaultTmpl, _invoiceNo, _customerName, _shop, _total, _paid, _remaining, _ancienCredit, _creditApres);
                 RenderColoredMessage(populatedMsg);
             }
             catch { }

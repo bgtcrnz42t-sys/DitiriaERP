@@ -1,0 +1,244 @@
+<Window x:Class="Nexus.Views.SendDebtReminderDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:Nexus.Resources"
+        xmlns:fa="http://metro.mahapps.com/winfx/xaml/iconpacks"
+        Title="{x:Static res:Strings.send_debt_reminder_title}"
+        Width="500" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="Transparent"
+        AllowsTransparency="True"
+        WindowStyle="None"
+        Loaded="Window_Loaded">
+
+    <Window.Resources>
+        <Style x:Key="DialogButton" TargetType="Button">
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Opacity" Value="0.9"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DialogTextBox" TargetType="TextBox">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="0"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="TagChipButton" TargetType="Button">
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Opacity" Value="0.82"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Opacity" Value="0.68"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border CornerRadius="16" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" ClipToBounds="True">
+        <Border.Effect>
+            <DropShadowEffect Color="#000000" BlurRadius="24" ShadowDepth="4" Opacity="0.18" Direction="270"/>
+        </Border.Effect>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Border Grid.Row="0" Background="White" Padding="18,14" MouseLeftButtonDown="Header_MouseLeftButtonDown" CornerRadius="16,16,0,0" BorderBrush="#F1F5F9" BorderThickness="0,0,0,1">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Background="#DCFCE7" CornerRadius="8" Padding="7" Margin="0,0,12,0">
+                            <fa:PackIconFontAwesome Kind="WhatsappBrands" Width="16" Height="16" Foreground="#16A34A"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{x:Static res:Strings.send_debt_reminder_title}" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A"/>
+                            <TextBlock Text="{x:Static res:Strings.client_whatsapp_reminder_tooltip}" FontSize="10.5" Foreground="#64748B"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Button HorizontalAlignment="Right" Click="BtnClose_Click" Background="Transparent" BorderThickness="0" Cursor="Hand" Width="28" Height="28">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="{TemplateBinding Background}" CornerRadius="6">
+                                    <fa:PackIconFontAwesome Kind="XmarkSolid" Width="12" Height="12" Foreground="#94A3B8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Content Area -->
+            <Grid Grid.Row="1" Margin="20,16,20,14">
+                <StackPanel>
+                    <!-- Client & Debt Summary Banner -->
+                    <Border Background="#F1F5F9" CornerRadius="10" Padding="12,10" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <fa:PackIconFontAwesome Kind="UserSolid" Width="13" Height="13" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="txtCustomerNameDisplay" Grid.Column="1" Text="Client" FontSize="12.5" FontWeight="Bold" Foreground="#1E293B" VerticalAlignment="Center"/>
+
+                            <!-- Debt Badge -->
+                            <Border Grid.Column="2" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="6" Padding="8,4">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <fa:PackIconFontAwesome Kind="HandHoldingDollarSolid" Width="11" Height="11" Foreground="#DC2626" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                    <TextBlock x:Name="lblDebtBadge" Text="0.00 DA" FontSize="11.5" FontWeight="Bold" Foreground="#DC2626"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Phone Field -->
+                    <StackPanel Margin="0,0,0,12">
+                        <StackPanel Orientation="Horizontal" Margin="2,0,0,4">
+                            <fa:PackIconFontAwesome Kind="WhatsappBrands" Width="11" Height="11" Foreground="#16A34A" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                            <TextBlock Text="{x:Static res:Strings.send_invoice_client_phone}" FontSize="11" FontWeight="SemiBold" Foreground="#475569"/>
+                        </StackPanel>
+                        <TextBox x:Name="txtPhone" Style="{StaticResource DialogTextBox}" FlowDirection="LeftToRight"/>
+                    </StackPanel>
+
+                    <!-- Message Text Field Section Header -->
+                    <Grid Margin="2,0,0,4">
+                        <TextBlock Text="{x:Static res:Strings.send_invoice_msg_label}" FontSize="11" FontWeight="SemiBold" Foreground="#475569" VerticalAlignment="Center"/>
+                        
+                        <Button x:Name="btnCopyMessage" Click="BtnCopyMessage_Click" HorizontalAlignment="Right" Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="4,2">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <fa:PackIconFontAwesome x:Name="icoCopyMsg" Kind="CopyRegular" Width="11" Height="11" Foreground="#2563EB" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="txtCopyMsgLabel" Text="{x:Static res:Strings.send_invoice_copy_msg}" FontSize="10.5" Foreground="#2563EB" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <!-- Variable Quick-Insert Chips (Vibrant Individual Color Badges) -->
+                    <StackPanel Orientation="Horizontal" Margin="2,2,0,6">
+                        <Button Content="+ {client}" Tag="{}{client}" Style="{StaticResource TagChipButton}"
+                                Background="#EFF6FF" Foreground="#1D4ED8" BorderBrush="#BFDBFE"
+                                Click="BtnInsertVar_Click" ToolTip="{x:Static res:Strings.settings_debt_msg_template_hint}"/>
+                        <Button Content="+ {debt}" Tag="{}{debt}" Style="{StaticResource TagChipButton}"
+                                Background="#FEF2F2" Foreground="#B91C1C" BorderBrush="#FECACA"
+                                Click="BtnInsertVar_Click" ToolTip="{x:Static res:Strings.send_debt_reminder_balance}"/>
+                        <Button Content="+ {shop}" Tag="{}{shop}" Style="{StaticResource TagChipButton}"
+                                Background="#FFFBEB" Foreground="#B45309" BorderBrush="#FDE68A"
+                                Click="BtnInsertVar_Click" ToolTip="{x:Static res:Strings.settings_store_name}"/>
+                        <Button Content="+ {phone}" Tag="{}{phone}" Style="{StaticResource TagChipButton}"
+                                Background="#F1F5F9" Foreground="#475569" BorderBrush="#CBD5E1"
+                                Click="BtnInsertVar_Click" ToolTip="{x:Static res:Strings.settings_phone_number}"/>
+                        <Button Content="+ {date}" Tag="{}{date}" Style="{StaticResource TagChipButton}"
+                                Background="#F8FAFC" Foreground="#475569" BorderBrush="#E2E8F0"
+                                Click="BtnInsertVar_Click" ToolTip="Date"/>
+                    </StackPanel>
+
+                    <!-- Message RichTextBox with Colored Variables & Values -->
+                    <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="8,6" Margin="0,0,0,6">
+                        <RichTextBox x:Name="rtbMessage" Height="100" AcceptsReturn="True"
+                                     VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent"
+                                     FontSize="11.5" Foreground="#1E293B">
+                            <RichTextBox.Resources>
+                                <Style TargetType="{x:Type Paragraph}">
+                                    <Setter Property="Margin" Value="0,0,0,3"/>
+                                    <Setter Property="LineHeight" Value="17"/>
+                                </Style>
+                            </RichTextBox.Resources>
+                        </RichTextBox>
+                    </Border>
+
+                    <!-- Template Toolbar (Save & Reset) -->
+                    <Grid Margin="2,0,0,12">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="btnSaveTemplate" Click="BtnSaveTemplate_Click" Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="2,0" Margin="0,0,12,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <fa:PackIconFontAwesome Kind="FloppyDiskRegular" Width="10.5" Height="10.5" Foreground="#059669" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="lblSaveTemplate" Text="{x:Static res:Strings.send_invoice_save_template}" FontSize="10" Foreground="#059669" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="btnResetTemplate" Click="BtnResetTemplate_Click" Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="2,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <fa:PackIconFontAwesome Kind="RotateLeftSolid" Width="10" Height="10" Foreground="#64748B" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{x:Static res:Strings.send_invoice_reset_template}" FontSize="10" Foreground="#64748B" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <!-- Variable guide tooltip -->
+                        <TextBlock Text="{x:Static res:Strings.send_invoice_vars_hint}" FontSize="9" Foreground="#94A3B8" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <!-- WhatsApp Send Button -->
+                    <Button Click="BtnWhatsApp_Click"
+                            Background="#16A34A" Foreground="White" BorderThickness="0"
+                            Style="{StaticResource DialogButton}" Height="40">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <fa:PackIconFontAwesome Kind="WhatsappBrands" Width="16" Height="16" Foreground="White" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="txtWhatsAppBtnLabel" Text="{x:Static res:Strings.send_invoice_whatsapp}" FontSize="12" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Footer -->
+            <Border Grid.Row="2" Background="White" Padding="20,12" CornerRadius="0,0,16,16" BorderBrush="#F1F5F9" BorderThickness="0,1,0,0">
+                <Button Content="{x:Static res:Strings.pos_cancel}" Click="BtnClose_Click"
+                        Background="#F8FAFC" Foreground="#64748B" BorderBrush="#E2E8F0" BorderThickness="1"
+                        Style="{StaticResource DialogButton}" Height="32" Padding="20,0" HorizontalAlignment="Right" IsCancel="True"/>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

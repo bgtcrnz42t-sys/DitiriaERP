@@ -213,26 +213,32 @@
                     </Grid>
 
                     <!-- Variable Quick-Insert Chips (Vibrant Individual Color Badges) -->
-                    <StackPanel Orientation="Horizontal" Margin="2,2,0,5">
+                    <WrapPanel Orientation="Horizontal" Margin="2,2,0,5">
                         <Button Content="+ {client}" Tag="{}{client}" Style="{StaticResource TagChipButton}"
                                 Background="#EFF6FF" Foreground="#1D4ED8" BorderBrush="#BFDBFE"
-                                Click="BtnInsertVar_Click" ToolTip="اسم الزبون (أزرق)"/>
+                                Click="BtnInsertVar_Click" ToolTip="اسم الزبون (أزرق)" Margin="0,0,6,4"/>
                         <Button Content="+ {invoice}" Tag="{}{invoice}" Style="{StaticResource TagChipButton}"
                                 Background="#F5F3FF" Foreground="#6D28D9" BorderBrush="#DDD6FE"
-                                Click="BtnInsertVar_Click" ToolTip="رقم الفاتورة (بنفسجي)"/>
+                                Click="BtnInsertVar_Click" ToolTip="رقم الفاتورة (بنفسجي)" Margin="0,0,6,4"/>
                         <Button Content="+ {total}" Tag="{}{total}" Style="{StaticResource TagChipButton}"
                                 Background="#ECFDF5" Foreground="#047857" BorderBrush="#A7F3D0"
-                                Click="BtnInsertVar_Click" ToolTip="إجمالي الفاتورة (أخضر)"/>
+                                Click="BtnInsertVar_Click" ToolTip="مجموع الفاتورة (أخضر)" Margin="0,0,6,4"/>
+                        <Button Content="+ {ancien_credit}" Tag="{}{ancien_credit}" Style="{StaticResource TagChipButton}"
+                                Background="#FEF3C7" Foreground="#B45309" BorderBrush="#FDE68A"
+                                Click="BtnInsertVar_Click" ToolTip="الدين السابق (كهرماني)" Margin="0,0,6,4"/>
                         <Button Content="+ {paid}" Tag="{}{paid}" Style="{StaticResource TagChipButton}"
                                 Background="#F0FDFA" Foreground="#0F766E" BorderBrush="#99F6E4"
-                                Click="BtnInsertVar_Click" ToolTip="المدفوع (سماوي)"/>
+                                Click="BtnInsertVar_Click" ToolTip="المدفوع (سماوي)" Margin="0,0,6,4"/>
                         <Button Content="+ {remaining}" Tag="{}{remaining}" Style="{StaticResource TagChipButton}"
                                 Background="#FEF2F2" Foreground="#B91C1C" BorderBrush="#FECACA"
-                                Click="BtnInsertVar_Click" ToolTip="المتبقي / الدين (أحمر)"/>
+                                Click="BtnInsertVar_Click" ToolTip="المتبقي من الفاتورة (أحمر)" Margin="0,0,6,4"/>
+                        <Button Content="+ {credit_apres}" Tag="{}{credit_apres}" Style="{StaticResource TagChipButton}"
+                                Background="#FDF2F8" Foreground="#BE185D" BorderBrush="#FBCFE8"
+                                Click="BtnInsertVar_Click" ToolTip="الحساب الإجمالي الحالي (وردي)" Margin="0,0,6,4"/>
                         <Button Content="+ {shop}" Tag="{}{shop}" Style="{StaticResource TagChipButton}"
                                 Background="#FFFBEB" Foreground="#B45309" BorderBrush="#FDE68A"
-                                Click="BtnInsertVar_Click" ToolTip="اسم المحل (كهرماني)"/>
-                    </StackPanel>
+                                Click="BtnInsertVar_Click" ToolTip="اسم المحل (كهرماني)" Margin="0,0,6,4"/>
+                    </WrapPanel>
 
                     <!-- Message RichTextBox with Colored Variables & Values -->
                     <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="6,4" Margin="0,0,0,5">

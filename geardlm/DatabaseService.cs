@@ -1,3 +1,4 @@
+using Nexus.Resources;
 using Nexus.Services;
 using FirebirdSql.Data.FirebirdClient;
 using System;
@@ -462,6 +463,28 @@ namespace Nexus
             }
         }
 
+        /// <summary>
+        /// Ensures AppSettings has columns for credit ceiling policy and expiry alert days.
+        /// Also ensures Stock table has DATE_PEREMPTION. Idempotent.
+        /// </summary>
+        public static void EnsureAlertSettingsColumns()
+        {
+            if (string.IsNullOrEmpty(ConnStr)) return;
+            try
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                ExecIgnore(conn, "ALTER TABLE AppSettings ADD CreditBlockPolicy SMALLINT DEFAULT 0");
+                ExecIgnore(conn, "ALTER TABLE AppSettings ADD ExpiryAlertDays INTEGER DEFAULT 7");
+                ExecIgnore(conn, "ALTER TABLE AppSettings ADD DebtReminderTemplate VARCHAR(1500)");
+                ExecIgnore(conn, "ALTER TABLE Stock ADD DATE_PEREMPTION DATE");
+            }
+            catch
+            {
+                // Schema locked or columns already exist - ignore.
+            }
+        }
+
         /// <summary>Loads persisted column visibility preferences into a dictionary.</summary>
         public static Dictionary<string, bool> LoadColumnVisibility()
         {
@@ -754,6 +777,8 @@ namespace Nexus
                     SELECT FIRST 1000
                         l.DESIGNATION AS Design,
                         l.QUANT_INITIALE AS QuantInitiale,
+                        l.QUANT_RESTANTE AS QuantRestante,
+                        l.DATE_PEREMPTION AS DatePeremption,
                         l.PRIX_ACHAT AS PrixAchat,
                         l.DATE_ACHAT AS DateAchat,
                         COALESCE(f.Nom, '') AS Fournisseur
@@ -1315,6 +1340,36 @@ private static byte[]? ResizeImageForReport(byte[]? imageBytes, int maxPixels)
             catch { }
         }
 
+        public static async Task<string> GetDebtReminderTemplateAsync()
+        {
+            try
+            {
+                EnsureAlertSettingsColumns();
+                var dt = await QueryAsync("SELECT FIRST 1 DebtReminderTemplate FROM AppSettings WHERE ID = 1");
+                if (dt.Rows.Count > 0 && dt.Rows[0]["DebtReminderTemplate"] != DBNull.Value)
+                {
+                    string custom = dt.Rows[0]["DebtReminderTemplate"]?.ToString()?.Trim() ?? "";
+                    if (!string.IsNullOrEmpty(custom)) return custom;
+                }
+            }
+            catch { }
+            return "";
+        }
+
+        public static async Task SaveDebtReminderTemplateAsync(string template)
+        {
+            try
+            {
+                EnsureAlertSettingsColumns();
+                await ExecuteAsync("UPDATE AppSettings SET DebtReminderTemplate = @t WHERE ID = 1",
+                    new FbParameter[]
+                    {
+                        new("@t", FbDbType.VarChar, 1500) { Value = (object?)template?.Trim() ?? DBNull.Value }
+                    });
+            }
+            catch { }
+        }
+
 
 
         public class InvoiceCustomerInfo
@@ -1453,6 +1508,196 @@ private static byte[]? ResizeImageForReport(byte[]? imageBytes, int maxPixels)
                     });
             }
             catch { }
+        }
+
+        public class InvoiceFinancialSummary
+        {
+            public decimal Total { get; set; }
+            public decimal Paid { get; set; }
+            public decimal Remaining { get; set; }
+            public decimal AncienCredit { get; set; }
+            public decimal CreditApres { get; set; }
+            public int ClientId { get; set; }
+            public string ClientName { get; set; } = "";
+            public string Phone { get; set; } = "";
+            public string Email { get; set; } = "";
+        }
+
+        public static async Task<InvoiceFinancialSummary> GetInvoiceFinancialsAsync(string invoiceNo, int clientId = 0, string clientName = "")
+        {
+            var summary = new InvoiceFinancialSummary
+            {
+                ClientId = clientId,
+                ClientName = clientName ?? ""
+            };
+
+            string rawInv = (invoiceNo ?? "").Trim();
+            string cleanInv = rawInv
+                .Replace("Ticket_", "")
+                .Replace("Facture_", "")
+                .Replace("Invoice_", "")
+                .Trim();
+
+            // Strip date/timestamp suffix like _20261103_213000 or _20261103
+            cleanInv = System.Text.RegularExpressions.Regex.Replace(cleanInv, @"_\d{8}(?:_\d{4,6})?$", "").Trim();
+            string trimmedInv = cleanInv.TrimStart('0');
+            if (string.IsNullOrEmpty(trimmedInv)) trimmedInv = cleanInv;
+
+            if (string.IsNullOrEmpty(cleanInv)) return summary;
+
+            try
+            {
+                // 1. Query VenteDetails strictly for this specific invoice
+                var dtVd = await QueryAsync(@"
+                    SELECT FIRST 1 
+                        COALESCE(vd.Montant, 0) AS Montant,
+                        COALESCE(vd.MONTANT_PAYE, 0) AS MontantPaye,
+                        COALESCE(vd.MONTANT_RESTANT, 0) AS MontantRestant,
+                        COALESCE(vd.ANCIEN_CREDIT, 0) AS AncienCredit,
+                        COALESCE(vd.CREDIT_APRES, 0) AS CreditApres,
+                        COALESCE(vd.ID_Client, 0) AS ClientID,
+                        c.Nom_Client, c.Telephone, c.Email
+                    FROM VenteDetails vd
+                    LEFT JOIN Clients c ON vd.ID_Client = c.ID_Client
+                    WHERE vd.N_Facture = @inv 
+                       OR vd.N_Facture = @rawInv 
+                       OR vd.N_Facture = @trimmedInv",
+                    new[] { 
+                        new FbParameter("@inv", cleanInv),
+                        new FbParameter("@rawInv", rawInv),
+                        new FbParameter("@trimmedInv", trimmedInv)
+                    });
+
+                if (dtVd.Rows.Count > 0)
+                {
+                    var r = dtVd.Rows[0];
+                    decimal montant = Convert.ToDecimal(r["Montant"]);
+                    decimal montantPaye = Convert.ToDecimal(r["MontantPaye"]);
+                    decimal montantRestant = Convert.ToDecimal(r["MontantRestant"]);
+                    decimal ancienCredit = Convert.ToDecimal(r["AncienCredit"]);
+                    decimal creditApres = Convert.ToDecimal(r["CreditApres"]);
+
+                    summary.Total = montant;
+                    summary.AncienCredit = ancienCredit;
+                    summary.CreditApres = creditApres;
+
+                    // Accurate Facture Settlement:
+                    if (montantRestant > 0)
+                    {
+                        summary.Remaining = montantRestant;
+                        summary.Paid = montantPaye > 0 ? montantPaye : Math.Max(0m, montant - montantRestant);
+                    }
+                    else if (montantPaye > 0)
+                    {
+                        summary.Paid = montantPaye;
+                        summary.Remaining = montant > montantPaye ? (montant - montantPaye) : 0m;
+                    }
+                    else if (montant > 0)
+                    {
+                        // Paid in full at checkout (cash sale)
+                        summary.Paid = montant;
+                        summary.Remaining = 0m;
+                    }
+
+                    if (summary.CreditApres <= 0 && (summary.AncienCredit > 0 || summary.Remaining > 0))
+                    {
+                        summary.CreditApres = summary.AncienCredit + summary.Remaining;
+                    }
+
+                    int vdClientId = Convert.ToInt32(r["ClientID"]);
+                    if (vdClientId > 0)
+                    {
+                        summary.ClientId = vdClientId;
+                        if (string.IsNullOrWhiteSpace(summary.ClientName) || 
+                            summary.ClientName == Strings.sale_retail_passenger || 
+                            summary.ClientName == Strings.pos_no_client)
+                        {
+                            summary.ClientName = r["Nom_Client"]?.ToString() ?? "";
+                        }
+                        if (string.IsNullOrWhiteSpace(summary.Phone)) summary.Phone = r["Telephone"]?.ToString() ?? "";
+                        if (string.IsNullOrWhiteSpace(summary.Email)) summary.Email = r["Email"]?.ToString() ?? "";
+                    }
+                }
+
+                // Check GetInvoiceDebtAsync fallback if AncienCredit was not found in VenteDetails
+                if (summary.AncienCredit <= 0 && summary.CreditApres <= 0)
+                {
+                    var debt = await GetInvoiceDebtAsync("VenteDetails", cleanInv);
+                    if (debt.HasValue)
+                    {
+                        summary.AncienCredit = debt.Value.AncienCredit;
+                        summary.CreditApres = debt.Value.CreditApres;
+                        if (summary.Paid <= 0 && debt.Value.MontantPaye > 0) summary.Paid = debt.Value.MontantPaye;
+                        if (summary.Remaining <= 0 && debt.Value.MontantRestant > 0) summary.Remaining = debt.Value.MontantRestant;
+                    }
+                }
+
+                // 2. Fallback for Total from VentesG if VenteDetails was not created yet or Montant was 0
+                if (summary.Total <= 0)
+                {
+                    var dtVg = await QueryAsync(@"
+                        SELECT 
+                            COALESCE(SUM(vg.Quant * vg.Prix_Gros), 0) AS TotalAmount,
+                            MAX(vg.ID_Client) AS ClientID
+                        FROM VentesG vg
+                        WHERE vg.N_Facture = @inv 
+                           OR vg.N_Facture = @rawInv 
+                           OR vg.N_Facture = @trimmedInv",
+                        new[] { 
+                            new FbParameter("@inv", cleanInv),
+                            new FbParameter("@rawInv", rawInv),
+                            new FbParameter("@trimmedInv", trimmedInv)
+                        });
+
+                    if (dtVg.Rows.Count > 0 && dtVg.Rows[0]["TotalAmount"] != DBNull.Value)
+                    {
+                        decimal vgTotal = Convert.ToDecimal(dtVg.Rows[0]["TotalAmount"]);
+                        if (vgTotal > 0)
+                        {
+                            summary.Total = vgTotal;
+                            if (summary.Remaining > 0)
+                            {
+                                if (summary.Paid <= 0) summary.Paid = Math.Max(0m, summary.Total - summary.Remaining);
+                            }
+                            else if (summary.Paid <= 0)
+                            {
+                                summary.Paid = summary.Total;
+                                summary.Remaining = 0m;
+                            }
+                        }
+                        if (summary.ClientId <= 0 && dtVg.Rows[0]["ClientID"] != DBNull.Value)
+                        {
+                            summary.ClientId = Convert.ToInt32(dtVg.Rows[0]["ClientID"]);
+                        }
+                    }
+                }
+
+                // 3. Retrieve Phone and Email only (for WhatsApp/Email delivery) if missing
+                if (summary.ClientId > 0 && (string.IsNullOrWhiteSpace(summary.Phone) || string.IsNullOrWhiteSpace(summary.Email)))
+                {
+                    var dtCli = await QueryAsync(@"
+                        SELECT FIRST 1 Telephone, Email, Nom_Client
+                        FROM Clients
+                        WHERE ID_Client = @id",
+                        new[] { new FbParameter("@id", summary.ClientId) });
+
+                    if (dtCli.Rows.Count > 0)
+                    {
+                        if (string.IsNullOrWhiteSpace(summary.Phone)) summary.Phone = dtCli.Rows[0]["Telephone"]?.ToString() ?? "";
+                        if (string.IsNullOrWhiteSpace(summary.Email)) summary.Email = dtCli.Rows[0]["Email"]?.ToString() ?? "";
+                        if (string.IsNullOrWhiteSpace(summary.ClientName) || summary.ClientName == Strings.sale_retail_passenger)
+                        {
+                            summary.ClientName = dtCli.Rows[0]["Nom_Client"]?.ToString() ?? "";
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[DatabaseService] GetInvoiceFinancialsAsync error: {ex.Message}");
+            }
+
+            return summary;
         }
 
 

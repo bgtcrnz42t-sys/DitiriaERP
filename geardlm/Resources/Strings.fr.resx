@@ -6110,4 +6110,70 @@ Message : {0}</value>
   <data name="send_invoice_edit_template" xml:space="preserve">
     <value>Modifier le modèle</value>
   </data>
+  <data name="settings_expiry_alert_days" xml:space="preserve">
+    <value>Jours d'alerte avant péremption</value>
+  </data>
+  <data name="settings_credit_policy_label" xml:space="preserve">
+    <value>Politique de plafond de crédit client</value>
+  </data>
+  <data name="settings_credit_policy_warn" xml:space="preserve">
+    <value>Avertir le caissier avec confirmation</value>
+  </data>
+  <data name="settings_credit_policy_strict" xml:space="preserve">
+    <value>Blocage strict (Mot de passe admin requis)</value>
+  </data>
+  <data name="stock_col_expiry" xml:space="preserve">
+    <value>Date de péremption</value>
+  </data>
+  <data name="stock_expiry_status_all" xml:space="preserve">
+    <value>Tous</value>
+  </data>
+  <data name="stock_expiry_status_expiring" xml:space="preserve">
+    <value>⚠️ Expire bientôt ({0} jours)</value>
+  </data>
+  <data name="stock_expiry_status_expired" xml:space="preserve">
+    <value>⛔ Expiré</value>
+  </data>
+  <data name="sale_alert_credit_exceeded_title" xml:space="preserve">
+    <value>Plafond de crédit dépassé</value>
+  </data>
+  <data name="sale_alert_credit_exceeded_msg" xml:space="preserve">
+    <value>Le client {0} a dépassé le plafond de crédit ({1:N0} DA). Solde actuel: {2:N0} DA.</value>
+  </data>
+  <data name="sale_confirm_credit_continue" xml:space="preserve">
+    <value>Le solde du client après cette facture sera de {0:N0} DA, dépassant le plafond ({1:N0} DA).&#xA;Confirmer la vente à crédit ?</value>
+  </data>
+  <data name="sale_admin_override_required" xml:space="preserve">
+    <value>Plafond de crédit dépassé. Autorisation administrateur requise pour finaliser la vente.</value>
+  </data>
+  <data name="sale_product_expired_warning" xml:space="preserve">
+    <value>⛔ Impossible de vendre le produit ! Date de péremption dépassée ({0}).</value>
+  </data>
+  <data name="client_whatsapp_reminder_tooltip" xml:space="preserve">
+    <value>Envoyer rappel de dette via WhatsApp</value>
+  </data>
+  <data name="client_whatsapp_reminder_template" xml:space="preserve">
+    <value>Bonjour {client}, nous vous rappelons que votre solde dû auprès de {shop} est de {debt} DA. Merci de votre confiance !</value>
+  </data>
+  <data name="settings_debt_msg_template_label" xml:space="preserve">
+    <value>Modèle de message de rappel de dette (WhatsApp)</value>
+  </data>
+  <data name="settings_debt_msg_template_desc" xml:space="preserve">
+    <value>Personnaliser le texte du message WhatsApp envoyé aux clients pour leur rappeler les dettes dues</value>
+  </data>
+  <data name="settings_debt_msg_template_hint" xml:space="preserve">
+    <value>Variables disponibles : {client} Nom du client, {debt} Montant de la dette, {shop} Nom du magasin, {phone} Téléphone</value>
+  </data>
+  <data name="settings_debt_msg_reset_btn" xml:space="preserve">
+    <value>Restaurer le texte par défaut</value>
+  </data>
+  <data name="send_debt_reminder_title" xml:space="preserve">
+    <value>Rappel de créance client</value>
+  </data>
+  <data name="send_debt_reminder_balance" xml:space="preserve">
+    <value>Solde débiteur dû</value>
+  </data>
+  <data name="settings_debt_msg_preview_title" xml:space="preserve">
+    <value>Aperçu en direct (Vue client)</value>
+  </data>
 </root>

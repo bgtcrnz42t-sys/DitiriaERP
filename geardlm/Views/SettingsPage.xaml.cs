@@ -1,4 +1,4 @@
-using FirebirdSql.Data.FirebirdClient;
+﻿using FirebirdSql.Data.FirebirdClient;
 using MahApps.Metro.IconPacks;
 using Microsoft.Win32;
 using Nexus.Helpers;
@@ -13,6 +13,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -379,6 +380,18 @@ namespace Nexus.Views
                 txtSupplierCreditCeiling.Text = dt.Columns.Contains("SupplierCreditCeiling") ? ToDec(r["SupplierCreditCeiling"]).ToString("N2") : "0.00";
                 chkCustomerCreditAlert.IsChecked = dt.Columns.Contains("CustomerCreditAlert") && ToBool(r["CustomerCreditAlert"]);
                 chkSupplierCreditAlert.IsChecked = dt.Columns.Contains("SupplierCreditAlert") && ToBool(r["SupplierCreditAlert"]);
+                if (cmbCreditBlockPolicy != null)
+                {
+                    int policy = dt.Columns.Contains("CreditBlockPolicy") && r["CreditBlockPolicy"] != DBNull.Value ? Convert.ToInt32(r["CreditBlockPolicy"]) : 0;
+                    cmbCreditBlockPolicy.SelectedIndex = (policy == 1) ? 1 : 0;
+                }
+                string dTemplate = dt.Columns.Contains("DebtReminderTemplate") && r["DebtReminderTemplate"] != DBNull.Value ? r["DebtReminderTemplate"].ToString() ?? "" : "";
+                if (string.IsNullOrWhiteSpace(dTemplate)) dTemplate = InvoiceDeliveryService.GetDefaultDebtReminderTemplate();
+                string curShopName = !string.IsNullOrWhiteSpace(txtShopName?.Text) ? txtShopName.Text : "Nexus";
+                string curShopPhone = txtShopPhone?.Text?.Trim() ?? "";
+                string populatedDebtMsg = InvoiceDeliveryService.FormatDebtReminderTemplate(
+                    dTemplate, SampleCustomerName, 15000, new Reports.ShopInfo { Name = curShopName, Phone = curShopPhone });
+                RenderDebtColoredMessage(populatedDebtMsg);
                 chkClientDialogTax.IsChecked = dt.Columns.Contains("ShowClientDialogTaxFields") ? ToBool(r["ShowClientDialogTaxFields"]) : true;
                 chkSuppDialogTax.IsChecked = dt.Columns.Contains("ShowSuppDialogTaxFields") ? ToBool(r["ShowSuppDialogTaxFields"]) : true;
                 chkShowPrice3.IsChecked = dt.Columns.Contains("ShowPrice3") ? ToBool(r["ShowPrice3"]) : true;
@@ -514,6 +527,13 @@ namespace Nexus.Views
                     chkColQuant.IsChecked = true;
                     chkColDesignation.IsChecked = true;
                     SyncExpiryCheckboxState();
+                    try
+                    {
+                        var expDt = DatabaseService.Query("SELECT FIRST 1 ExpiryAlertDays FROM AppSettings WHERE ID = 1");
+                        if (expDt.Rows.Count > 0 && expDt.Rows[0]["ExpiryAlertDays"] != DBNull.Value && txtExpiryAlertDays != null)
+                            txtExpiryAlertDays.Text = expDt.Rows[0]["ExpiryAlertDays"].ToString();
+                    }
+                    catch { }
                 }
             }
             catch { }
@@ -558,10 +578,12 @@ namespace Nexus.Views
                 // Expiry date cannot be hidden while alerts are enabled.
                 chkColExpiry.IsChecked = true;
                 chkColExpiry.IsEnabled = false;
+                if (txtExpiryAlertDays != null) txtExpiryAlertDays.IsEnabled = true;
             }
             else
             {
                 chkColExpiry.IsEnabled = true;
+                if (txtExpiryAlertDays != null) txtExpiryAlertDays.IsEnabled = false;
             }
         }
 
@@ -588,6 +610,15 @@ namespace Nexus.Views
             };
 
             DatabaseService.SaveColumnVisibility(prefs);
+
+            int alertDays = 7;
+            if (int.TryParse(txtExpiryAlertDays?.Text, out int ad) && ad > 0) alertDays = ad;
+            try
+            {
+                await DatabaseService.ExecuteAsync("UPDATE AppSettings SET ExpiryAlertDays = @expDays WHERE ID = 1",
+                    new[] { new FbParameter("@expDays", alertDays) });
+            }
+            catch { }
 
             try { await DatabaseService.ExecuteAsync("ALTER TABLE AppSettings ADD ShowPrice3 SMALLINT DEFAULT 1"); } catch { }
             try { await DatabaseService.ExecuteAsync("ALTER TABLE AppSettings ADD ShowPrice4 SMALLINT DEFAULT 1"); } catch { }
@@ -856,9 +887,10 @@ namespace Nexus.Views
             if (!decimal.TryParse(txtCustomerCreditCeiling.Text, out decimal custCeiling)) custCeiling = 0;
             if (!decimal.TryParse(txtSupplierCreditCeiling.Text, out decimal suppCeiling)) suppCeiling = 0;
 
+            string debtTemplate = ConvertDebtValuesToTemplate(GetDebtMessageText());
             await DatabaseService.ExecuteAsync(@"
-                UPDATE OR INSERT INTO AppSettings (ID, CreditCeiling, SupplierCreditCeiling, CustomerCreditAlert, SupplierCreditAlert)
-                VALUES (1, @cc, @sc, @ca, @sa)
+                UPDATE OR INSERT INTO AppSettings (ID, CreditCeiling, SupplierCreditCeiling, CustomerCreditAlert, SupplierCreditAlert, CreditBlockPolicy, DebtReminderTemplate)
+                VALUES (1, @cc, @sc, @ca, @sa, @cbp, @drt)
                 MATCHING (ID)",
                 new[]
                 {
@@ -866,14 +898,221 @@ namespace Nexus.Views
                     new FbParameter("@sc", suppCeiling),
                     new FbParameter("@ca", chkCustomerCreditAlert.IsChecked == true),
                     new FbParameter("@sa", chkSupplierCreditAlert.IsChecked == true),
+                    new FbParameter("@cbp", cmbCreditBlockPolicy?.SelectedIndex == 1 ? 1 : 0),
+                    new FbParameter("@drt", string.IsNullOrWhiteSpace(debtTemplate) ? (object)DBNull.Value : debtTemplate),
                 });
 
             MessageBox.Show(Strings.settings_financial_saved, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
             LogAction("Finance", Strings.settings_log_finance);
         }
 
-        // ?? Maintenance ???????????????????????????????????????????
-        private async void BtnBackup_Click(object sender, RoutedEventArgs e)
+  // Distinct Colors for Debt Reminder Variables & Values (matching SendInvoiceDialog)
+        private static readonly SolidColorBrush BrushDebtClient = new(Color.FromRgb(29, 78, 216));      // #1D4ED8 Blue
+        private static readonly SolidColorBrush BrushDebtAmount = new(Color.FromRgb(185, 28, 28));      // #B91C1C Red
+        private static readonly SolidColorBrush BrushDebtShop = new(Color.FromRgb(180, 83, 9));         // #B45309 Amber
+        private static readonly SolidColorBrush BrushDebtMeta = new(Color.FromRgb(71, 85, 105));        // #475569 Slate
+        private static readonly SolidColorBrush BrushDebtDefault = new(Color.FromRgb(30, 41, 59));      // #1E293B Dark Slate
+
+        private const string SampleCustomerName = "أحمد بن علي";
+        private const string SampleDebtAmount = "15,000 دج";
+        private const string SampleDebtNumber = "15,000";
+
+        private string GetDebtValueForVariable(string tag)
+        {
+            string lower = tag.ToLowerInvariant();
+            if (lower.Contains("client"))
+                return SampleCustomerName;
+            if (lower.Contains("debt") || lower.Contains("remaining") || lower.Contains("total"))
+                return SampleDebtAmount;
+            if (lower.Contains("shop"))
+                return !string.IsNullOrWhiteSpace(txtShopName?.Text) ? txtShopName.Text : "Nexus";
+            if (lower.Contains("phone"))
+                return !string.IsNullOrWhiteSpace(txtShopPhone?.Text) ? txtShopPhone.Text : "0550 12 34 56";
+            if (lower.Contains("date"))
+                return DateTime.Now.ToString("dd/MM/yyyy");
+            return tag;
+        }
+
+        private static SolidColorBrush GetDebtBrushForVariable(string tag)
+        {
+            string lower = tag.ToLowerInvariant();
+            if (lower.Contains("client")) return BrushDebtClient;
+            if (lower.Contains("debt") || lower.Contains("remaining") || lower.Contains("total")) return BrushDebtAmount;
+            if (lower.Contains("shop")) return BrushDebtShop;
+            if (lower.Contains("date") || lower.Contains("phone")) return BrushDebtMeta;
+            return BrushDebtDefault;
+        }
+
+        private void RenderDebtColoredMessage(string contentToParse)
+        {
+            if (rtbDebtReminderTemplate == null) return;
+            contentToParse ??= "";
+
+            var targets = new List<(string token, SolidColorBrush brush, bool bold)>
+            {
+                (SampleCustomerName, BrushDebtClient, true),
+                (SampleDebtAmount, BrushDebtAmount, true),
+                (SampleDebtNumber, BrushDebtAmount, true)
+            };
+
+            string shopName = txtShopName?.Text ?? "";
+            if (!string.IsNullOrWhiteSpace(shopName))
+                targets.Add((shopName, BrushDebtShop, true));
+
+            string shopPhone = txtShopPhone?.Text ?? "";
+            if (!string.IsNullOrWhiteSpace(shopPhone))
+                targets.Add((shopPhone, BrushDebtMeta, true));
+
+            targets.Add(("0550 12 34 56", BrushDebtMeta, true));
+            targets.Add((DateTime.Now.ToString("dd/MM/yyyy"), BrushDebtMeta, true));
+
+            // Also support raw tags if pasted
+            targets.Add(("{client}", BrushDebtClient, true));
+            targets.Add(("{client_name}", BrushDebtClient, true));
+            targets.Add(("{debt}", BrushDebtAmount, true));
+            targets.Add(("{remaining}", BrushDebtAmount, true));
+            targets.Add(("{shop}", BrushDebtShop, true));
+            targets.Add(("{shop_name}", BrushDebtShop, true));
+            targets.Add(("{phone}", BrushDebtMeta, true));
+            targets.Add(("{date}", BrushDebtMeta, true));
+
+            var distinctTargets = targets
+                .Where(t => !string.IsNullOrEmpty(t.token))
+                .GroupBy(t => t.token)
+                .Select(g => g.First())
+                .OrderByDescending(t => t.token.Length)
+                .ToList();
+
+            var doc = new FlowDocument
+            {
+                PagePadding = new Thickness(0),
+                TextAlignment = (Strings.app_flow_direction == "RightToLeft") ? TextAlignment.Right : TextAlignment.Left
+            };
+
+            string[] lines = contentToParse.Replace("\r\n", "\n").Split('\n');
+            foreach (var line in lines)
+            {
+                var p = new Paragraph
+                {
+                    Margin = new Thickness(0, 0, 0, 2),
+                    LineHeight = 17
+                };
+
+                if (string.IsNullOrEmpty(line))
+                {
+                    p.Inlines.Add(new Run(""));
+                    doc.Blocks.Add(p);
+                    continue;
+                }
+
+                int pos = 0;
+                while (pos < line.Length)
+                {
+                    int bestIdx = -1;
+                    (string token, SolidColorBrush brush, bool bold) bestTarget = default;
+
+                    foreach (var target in distinctTargets)
+                    {
+                        int idx = line.IndexOf(target.token, pos, StringComparison.OrdinalIgnoreCase);
+                        if (idx >= 0 && (bestIdx == -1 || idx < bestIdx))
+                        {
+                            bestIdx = idx;
+                            bestTarget = target;
+                        }
+                    }
+
+                    if (bestIdx == -1)
+                    {
+                        p.Inlines.Add(new Run(line.Substring(pos))
+                        {
+                            Foreground = BrushDebtDefault,
+                            FontWeight = FontWeights.Normal
+                        });
+                        break;
+                    }
+
+                    if (bestIdx > pos)
+                    {
+                        p.Inlines.Add(new Run(line.Substring(pos, bestIdx - pos))
+                        {
+                            Foreground = BrushDebtDefault,
+                            FontWeight = FontWeights.Normal
+                        });
+                    }
+
+                    string matchedText = line.Substring(bestIdx, bestTarget.token.Length);
+                    p.Inlines.Add(new Run(matchedText)
+                    {
+                        Foreground = bestTarget.brush,
+                        FontWeight = bestTarget.bold ? FontWeights.Bold : FontWeights.Normal
+                    });
+
+                    pos = bestIdx + bestTarget.token.Length;
+                }
+
+                doc.Blocks.Add(p);
+            }
+
+            rtbDebtReminderTemplate.Document = doc;
+        }
+
+        private string GetDebtMessageText()
+        {
+            try
+            {
+                if (rtbDebtReminderTemplate == null) return "";
+                var range = new TextRange(rtbDebtReminderTemplate.Document.ContentStart, rtbDebtReminderTemplate.Document.ContentEnd);
+                return range.Text.TrimEnd('\r', '\n');
+            }
+            catch { return ""; }
+        }
+
+        private string ConvertDebtValuesToTemplate(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return "";
+            string tmpl = text;
+            tmpl = tmpl.Replace(SampleCustomerName, "{client}");
+            tmpl = tmpl.Replace(SampleDebtAmount, "{debt}");
+            tmpl = tmpl.Replace(SampleDebtNumber, "{debt}");
+            string shop = !string.IsNullOrWhiteSpace(txtShopName?.Text) ? txtShopName.Text : "";
+            if (!string.IsNullOrWhiteSpace(shop)) tmpl = tmpl.Replace(shop, "{shop}");
+            string phone = txtShopPhone?.Text?.Trim() ?? "";
+            if (!string.IsNullOrWhiteSpace(phone)) tmpl = tmpl.Replace(phone, "{phone}");
+            tmpl = tmpl.Replace("0550 12 34 56", "{phone}");
+            tmpl = tmpl.Replace(DateTime.Now.ToString("dd/MM/yyyy"), "{date}");
+            return tmpl;
+        }
+
+        private void BtnInsertDebtVar_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.Tag is string tag && rtbDebtReminderTemplate != null)
+            {
+                string valueToInsert = GetDebtValueForVariable(tag);
+                var brush = GetDebtBrushForVariable(tag);
+
+                var selection = rtbDebtReminderTemplate.Selection;
+                if (selection != null)
+                {
+                    selection.Text = valueToInsert;
+                    selection.ApplyPropertyValue(TextElement.ForegroundProperty, brush);
+                    selection.ApplyPropertyValue(TextElement.FontWeightProperty, FontWeights.Bold);
+                    rtbDebtReminderTemplate.CaretPosition = selection.End;
+                    rtbDebtReminderTemplate.Focus();
+                }
+            }
+        }
+
+        private void BtnResetDebtTemplate_Click(object sender, RoutedEventArgs e)
+        {
+            string defaultTmpl = InvoiceDeliveryService.GetDefaultDebtReminderTemplate();
+            string shop = !string.IsNullOrWhiteSpace(txtShopName?.Text) ? txtShopName.Text : "Nexus";
+            string phone = txtShopPhone?.Text?.Trim() ?? "";
+            string populated = InvoiceDeliveryService.FormatDebtReminderTemplate(
+                defaultTmpl, SampleCustomerName, 15000, new Reports.ShopInfo { Name = shop, Phone = phone });
+            RenderDebtColoredMessage(populated);
+        }
+
+              private async void BtnBackup_Click(object sender, RoutedEventArgs e)
         {
             if (!LicenseService.IsActivated)
             {

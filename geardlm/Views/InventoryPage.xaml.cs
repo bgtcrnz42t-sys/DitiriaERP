@@ -1,4 +1,4 @@
-using FirebirdSql.Data.FirebirdClient;
+﻿using FirebirdSql.Data.FirebirdClient;
 using Nexus.Helpers;
 using Nexus.Resources;
 using Nexus.Services;
@@ -24,6 +24,9 @@ namespace Nexus.Views
         private string _currentBrand = "";
         private string _currentCategory = "";
         private int _currentStockState = 0;
+        private int _currentExpiryFilter = 0;
+        private int _expiryAlertDays = 7;
+        private bool _expiryAlertsEnabled = false;
         private int _totalCount = 0;
         private int _currentPage;
         private int _loadGeneration;
@@ -53,6 +56,8 @@ namespace Nexus.Views
             public string Category = "";
             public decimal Quant;
             public decimal StockMin;
+            public DateTime? DatePeremption;
+            public int ExpiryStatus;
         }
 
         private CancellationTokenSource? _searchCts;
@@ -80,7 +85,20 @@ namespace Nexus.Views
         private async void InventoryPage_Loaded(object sender, RoutedEventArgs e)
         {
             ApplyColumnVisibility();
+            try
+            {
+                var dtApp = await DatabaseService.QueryAsync("SELECT FIRST 1 ExpiryAlertDays FROM AppSettings WHERE ID = 1");
+                if (dtApp.Rows.Count > 0 && dtApp.Rows[0]["ExpiryAlertDays"] != DBNull.Value)
+                {
+                    _expiryAlertDays = Convert.ToInt32(dtApp.Rows[0]["ExpiryAlertDays"]);
+                    if (_expiryAlertDays <= 0) _expiryAlertDays = 7;
+                }
+                if (cbiExpiringSoon != null)
+                    cbiExpiringSoon.Content = string.Format(Strings.stock_expiry_status_expiring, _expiryAlertDays);
+            }
+            catch { }
             _currentStockState = 0;
+            _currentExpiryFilter = 0;
             _stockRefreshTimer.Start();
             await LoadStockAsync(replace: true, refreshBrands: true);
             if (txtSearchHint != null)
@@ -94,7 +112,7 @@ namespace Nexus.Views
             {
                 var hidden = DatabaseService.LoadColumnVisibility();
 
-                // Reference ↔ Barcode: never hide both — one of them must stay visible.
+                // Reference â†” Barcode: never hide both â€” one of them must stay visible.
                 bool hideRef = hidden.ContainsKey("Stock_Reference");
                 bool hideBarcode = hidden.ContainsKey("Stock_CodeBarres");
                 if (hideRef && hideBarcode)
@@ -105,7 +123,7 @@ namespace Nexus.Views
 
                 colReference.Visibility = hideRef ? Visibility.Collapsed : Visibility.Visible;
                 colBarcode.Visibility = hideBarcode ? Visibility.Collapsed : Visibility.Visible;
-                // Designation is always mandatory — never hides.
+                // Designation is always mandatory â€” never hides.
                 colDesignation.Visibility = Visibility.Visible;
                 colBrand.Visibility = hidden.ContainsKey("Stock_Marque") ? Visibility.Collapsed : Visibility.Visible;
                 colCategory.Visibility = hidden.ContainsKey("Stock_Category") ? Visibility.Collapsed : Visibility.Visible;
@@ -124,6 +142,12 @@ namespace Nexus.Views
                 colMinStock.Visibility = hidden.ContainsKey("Stock_StockMin") ? Visibility.Collapsed : Visibility.Visible;
                 colUnit.Visibility = hidden.ContainsKey("Stock_Unit") ? Visibility.Collapsed : Visibility.Visible;
                 colQuant.Visibility = hidden.ContainsKey("Stock_Quant") ? Visibility.Collapsed : Visibility.Visible;
+
+                _expiryAlertsEnabled = !hidden.ContainsKey("ExpiryAlertsEnabled") && !hidden.ContainsKey("Stock_Expiry");
+                if (colGridExpiryDate != null)
+                    colGridExpiryDate.Visibility = _expiryAlertsEnabled ? Visibility.Visible : Visibility.Collapsed;
+                if (cmbExpiryFilter != null)
+                    cmbExpiryFilter.Visibility = _expiryAlertsEnabled ? Visibility.Visible : Visibility.Collapsed;
             }
             catch { /* Keep defaults (all visible) on any error */ }
         }
@@ -171,7 +195,7 @@ namespace Nexus.Views
             }
             catch
             {
-                // Best-effort — the UI keeps working through the direct query path.
+                // Best-effort â€” the UI keeps working through the direct query path.
             }
             finally
             {
@@ -196,7 +220,8 @@ namespace Nexus.Views
                 string tvaCol = hasTva ? ", TVA" : "";
                 string sql = $"""
                     SELECT ID_Article, Code_barres, Reference, Designation, Marque, Category,
-                           Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4{tvaCol}
+                           Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4,
+                           COALESCE((SELECT MIN(l.DATE_PEREMPTION) FROM LOTS l WHERE l.ID_ARTICLE = Stock.ID_Article AND l.QUANT_RESTANTE > 0 AND l.DATE_PEREMPTION IS NOT NULL), Stock.DATE_PEREMPTION) AS DATE_PEREMPTION{tvaCol}
                     FROM Stock WHERE ID_Article IN ({string.Join(",", idParams)})
                     """;
                 DataTable dt = await DatabaseService.QueryAsync(sql, pars);
@@ -221,6 +246,8 @@ namespace Nexus.Views
                     row.Prix3 = fresh.Prix3;
                     row.Prix4 = fresh.Prix4;
                     row.Tva = fresh.Tva;
+                    row.DatePeremption = fresh.DatePeremption;
+                    row.ExpiryStatus = fresh.ExpiryStatus;
                     row.StatusBrush = fresh.StatusBrush;
                     row.OnPropertyChanged(nameof(StockRow.CodeBarres));
                     row.OnPropertyChanged(nameof(StockRow.Reference));
@@ -243,7 +270,7 @@ namespace Nexus.Views
             }
             catch
             {
-                // Best-effort — visible rows stay as-is on any failure.
+                // Best-effort â€” visible rows stay as-is on any failure.
             }
         }
 
@@ -313,7 +340,7 @@ namespace Nexus.Views
             }
             catch
             {
-                // Best-effort background refresh — never disrupts the UI.
+                // Best-effort background refresh â€” never disrupts the UI.
             }
             finally
             {
@@ -412,7 +439,8 @@ namespace Nexus.Views
                     string tvaCol = hasTva ? ", TVA" : "";
                     string sql = $"""
                         SELECT ID_Article, Code_barres, Reference, Designation, Marque, Category,
-                               Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4{tvaCol}
+                               Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4,
+                           COALESCE((SELECT MIN(l.DATE_PEREMPTION) FROM LOTS l WHERE l.ID_ARTICLE = Stock.ID_Article AND l.QUANT_RESTANTE > 0 AND l.DATE_PEREMPTION IS NOT NULL), Stock.DATE_PEREMPTION) AS DATE_PEREMPTION{tvaCol}
                         FROM Stock WHERE ID_Article IN ({string.Join(",", idParams)})
                         """;
                     DataTable dt = await DatabaseService.QueryAsync(sql, pars);
@@ -477,6 +505,11 @@ namespace Nexus.Views
                 return false;
             else if (_currentStockState == 3 && !(p.Quant > p.StockMin))
                 return false;
+            if (_expiryAlertsEnabled && _currentExpiryFilter > 0)
+            {
+                if (_currentExpiryFilter == 1 && p.ExpiryStatus != 1) return false;
+                if (_currentExpiryFilter == 2 && p.ExpiryStatus != 2) return false;
+            }
             if (!string.IsNullOrEmpty(_currentSearch))
             {
                 string s = _currentSearch;
@@ -492,7 +525,7 @@ namespace Nexus.Views
         {
             try
             {
-                const string cols = "ID_Article, Code_barres, Reference, Designation, Marque, Category, Quant, Stock_Min";
+                const string cols = "ID_Article, Code_barres, Reference, Designation, Marque, Category, Quant, Stock_Min, DATE_PEREMPTION";
                 DataTable probe = await DatabaseService.QueryAsync(
                         "SELECT MIN(ID_Article) AS Mn, MAX(ID_Article) AS Mx, COUNT(*) AS C FROM Stock");
                     int count = probe.Rows.Count > 0 && probe.Rows[0]["C"] != DBNull.Value
@@ -543,7 +576,9 @@ namespace Nexus.Views
                                     Marque = ToStr(reader.GetValue(4)),
                                     Category = ToStr(reader.GetValue(5)),
                                     Quant = ToDec(reader.GetValue(6)),
-                                    StockMin = ToDec(reader.GetValue(7))
+                                    StockMin = ToDec(reader.GetValue(7)),
+                                    DatePeremption = (reader.FieldCount > 8 && !reader.IsDBNull(8)) ? Convert.ToDateTime(reader.GetValue(8)) : null,
+                                    ExpiryStatus = (reader.FieldCount > 8 && !reader.IsDBNull(8) && Convert.ToDateTime(reader.GetValue(8)).Date < DateTime.Today) ? 2 : (reader.FieldCount > 8 && !reader.IsDBNull(8) && Convert.ToDateTime(reader.GetValue(8)).Date <= DateTime.Today.AddDays(_expiryAlertDays)) ? 1 : 0
                                 });
                             }));
                     }
@@ -573,7 +608,9 @@ namespace Nexus.Views
                                         Marque = ToStr(reader.GetValue(4)),
                                         Category = ToStr(reader.GetValue(5)),
                                         Quant = ToDec(reader.GetValue(6)),
-                                        StockMin = ToDec(reader.GetValue(7))
+                                    StockMin = ToDec(reader.GetValue(7)),
+                                    DatePeremption = (reader.FieldCount > 8 && !reader.IsDBNull(8)) ? Convert.ToDateTime(reader.GetValue(8)) : null,
+                                    ExpiryStatus = (reader.FieldCount > 8 && !reader.IsDBNull(8) && Convert.ToDateTime(reader.GetValue(8)).Date < DateTime.Today) ? 2 : (reader.FieldCount > 8 && !reader.IsDBNull(8) && Convert.ToDateTime(reader.GetValue(8)).Date <= DateTime.Today.AddDays(_expiryAlertDays)) ? 1 : 0
                                     });
                                 }).GetAwaiter().GetResult();
                             if (full.Count > built.Count)
@@ -680,7 +717,8 @@ namespace Nexus.Views
                 string sql = $"""
                     SELECT FIRST {PageSize} SKIP {skip}
                            ID_Article, Code_barres, Reference, Designation, Marque, Category,
-                           Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4{tvaCol}
+                           Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4,
+                           COALESCE((SELECT MIN(l.DATE_PEREMPTION) FROM LOTS l WHERE l.ID_ARTICLE = Stock.ID_Article AND l.QUANT_RESTANTE > 0 AND l.DATE_PEREMPTION IS NOT NULL), Stock.DATE_PEREMPTION) AS DATE_PEREMPTION{tvaCol}
                     FROM Stock WHERE {where}
                     ORDER BY ID_Article DESC
                     """;
@@ -898,7 +936,7 @@ namespace Nexus.Views
             }
             catch
             {
-                // Category column missing — leave filter empty.
+                // Category column missing â€” leave filter empty.
             }
         }
 
@@ -910,6 +948,19 @@ namespace Nexus.Views
         {
             decimal quant = ToDec(r["Quant"]);
             decimal stockMin = ToDec(r["Stock_Min"]);
+            DateTime? expDate = null;
+            if (r.Table.Columns.Contains("DatePeremption") && r["DatePeremption"] != DBNull.Value)
+                expDate = Convert.ToDateTime(r["DatePeremption"]);
+            else if (r.Table.Columns.Contains("DATE_PEREMPTION") && r["DATE_PEREMPTION"] != DBNull.Value)
+                expDate = Convert.ToDateTime(r["DATE_PEREMPTION"]);
+
+            int expStatus = 0;
+            if (expDate.HasValue)
+            {
+                var today = DateTime.Today;
+                if (expDate.Value.Date < today) expStatus = 2;
+                else if (expDate.Value.Date <= today.AddDays(7)) expStatus = 1;
+            }
             return new StockRow
             {
                 IdArticle = ToInt(r["ID_Article"]),
@@ -927,6 +978,8 @@ namespace Nexus.Views
                 Prix3 = ToDec(r["Prix_3"]),
                 Prix4 = ToDec(r["Prix_4"]),
                 Tva = hasTva ? ToDec(r["TVA"]) : 0m,
+                DatePeremption = expDate,
+                ExpiryStatus = expStatus,
                 StatusBrush = quant <= 0 ? Brushes.IndianRed
                     : quant < stockMin ? Brushes.Goldenrod
                     : Brushes.SeaGreen
@@ -1141,7 +1194,7 @@ namespace Nexus.Views
             _searchCts = new CancellationTokenSource();
             var token = _searchCts.Token;
 
-            try { await Task.Delay(250, token); } // ✅ slightly increased debounce for better perf
+            try { await Task.Delay(250, token); } // âœ… slightly increased debounce for better perf
             catch (TaskCanceledException) { return; }
 
             _currentSearch = txtSearch?.Text?.Trim().ToLower() ?? "";
@@ -1166,6 +1219,13 @@ namespace Nexus.Views
         {
             if (cbStockState != null)
                 _currentStockState = cbStockState.SelectedIndex;
+            await LoadStockAsync(replace: false, refreshBrands: false);
+        }
+
+        private async void CmbExpiryFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (cmbExpiryFilter != null)
+                _currentExpiryFilter = cmbExpiryFilter.SelectedIndex;
             await LoadStockAsync(replace: false, refreshBrands: false);
         }
 
@@ -1338,7 +1398,7 @@ namespace Nexus.Views
                         new FbParameter("@pg", dialog.PrixGros),
                         new FbParameter("@pd", dialog.PrixDetail),
                         new FbParameter("@p3", dialog.Prix3),
-                        new FbParameter("@p4", dialog.Prix4),
+                        new FbParameter("@p4", dialog.Prix4)
                     };
                     if (hasTva) insertParms.Add(new FbParameter("@tva", dialog.Tva));
                     insertParms.Add(new FbParameter("@img",
@@ -1582,7 +1642,7 @@ namespace Nexus.Views
                 return;
             }
 
-            if (MessageBox.Show($"حذف المنتج \"{row.Reference}\"?", Strings.dialog_confirm,
+            if (MessageBox.Show($"ط­ط°ظپ ط§ظ„ظ…ظ†طھط¬ \"{row.Reference}\"?", Strings.dialog_confirm,
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 
@@ -1597,7 +1657,7 @@ namespace Nexus.Views
 
                 if (salesCount > 0)
                 {
-                    MessageBox.Show("لا يمكن حذف هذا المنتج لأنه مرتبط بمبيعات.", Strings.error_failure, MessageBoxButton.OK, MessageBoxImage.Stop);
+                    MessageBox.Show("ظ„ط§ ظٹظ…ظƒظ† ط­ط°ظپ ظ‡ط°ط§ ط§ظ„ظ…ظ†طھط¬ ظ„ط£ظ†ظ‡ ظ…ط±طھط¨ط· ط¨ظ…ط¨ظٹط¹ط§طھ.", Strings.error_failure, MessageBoxButton.OK, MessageBoxImage.Stop);
                     return;
                 }
 
@@ -1631,7 +1691,7 @@ namespace Nexus.Views
                 _knownCheckCount--;
                 _knownCheckSum -= row.Quant;
 
-                MessageBox.Show($"تم حذف المنتج \"{row.Reference}\" بنجاح!", Strings.error_success,
+                MessageBox.Show($"طھظ… ط­ط°ظپ ط§ظ„ظ…ظ†طھط¬ \"{row.Reference}\" ط¨ظ†ط¬ط§ط­!", Strings.error_success,
                     MessageBoxButton.OK, MessageBoxImage.Information);
 
                 await LoadStockAsync(replace: true, refreshBrands: true);
@@ -1854,7 +1914,7 @@ namespace Nexus.Views
             }
         }
 
-        // ✅ FIX: Single reusable method for Print, Export, and Helper - no more code duplication
+        // âœ… FIX: Single reusable method for Print, Export, and Helper - no more code duplication
         private async Task<List<Reports.StockReportItem>> GetFilteredStockItemsAsync()
         {
             string search = txtSearch?.Text?.Trim() ?? "";
@@ -2034,6 +2094,34 @@ namespace Nexus.Views
         public decimal Prix4 { get; set; }
         public decimal Tva { get; set; }
         public byte[]? ImageData { get; set; }
+
+        public DateTime? DatePeremption { get; set; }
+        public string ExpiryDateDisplay => DatePeremption.HasValue ? DatePeremption.Value.ToString("dd/MM/yyyy") : "";
+        public bool HasExpiryDate => DatePeremption.HasValue;
+
+        // Expiry Status: 0 = Normal, 1 = Expiring Soon, 2 = Expired
+        public int ExpiryStatus { get; set; }
+
+        public Brush ExpiryBadgeBackground => ExpiryStatus switch
+        {
+            2 => new SolidColorBrush(Color.FromRgb(0xFE, 0xF2, 0xF2)),
+            1 => new SolidColorBrush(Color.FromRgb(0xFF, 0xFB, 0xEB)),
+            _ => new SolidColorBrush(Color.FromRgb(0xEC, 0xFD, 0xF5))
+        };
+
+        public Brush ExpiryBadgeForeground => ExpiryStatus switch
+        {
+            2 => new SolidColorBrush(Color.FromRgb(0xB9, 0x1C, 0x1C)),
+            1 => new SolidColorBrush(Color.FromRgb(0xB4, 0x53, 0x09)),
+            _ => new SolidColorBrush(Color.FromRgb(0x04, 0x78, 0x57))
+        };
+
+        public Brush ExpiryBadgeBorder => ExpiryStatus switch
+        {
+            2 => new SolidColorBrush(Color.FromRgb(0xFE, 0xCA, 0xCA)),
+            1 => new SolidColorBrush(Color.FromRgb(0xFD, 0xE6, 0x8A)),
+            _ => new SolidColorBrush(Color.FromRgb(0xA7, 0xF3, 0xD0))
+        };
 
         public bool IsOutOfStock => Quant <= 0;
         public bool IsLowStock => Quant > 0 && Quant <= StockMin;
