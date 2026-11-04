@@ -751,6 +751,9 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
                     // Charger la liste des imprimantes
                     LoadPrinters();
 
+                    // Update send button state (only enabled when previewing an invoice with a customer)
+                    UpdateSendButtonState();
+
                     // Masquer les autres �l�ments et afficher le PDF
                     headerPanel.Visibility = Visibility.Collapsed;
                     filtersPanel.Visibility = Visibility.Collapsed;
@@ -783,6 +786,8 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
                     try { File.Delete(_currentPdfPath); } catch { }
                     _currentPdfPath = null;
                 }
+                _currentSaleInvoiceContext = null;
+                UpdateSendButtonState();
 
                 // Masquer le panneau PDF et afficher les autres �l�ments
                 pdfViewerPanel.Visibility = Visibility.Collapsed;
@@ -832,6 +837,28 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
                         creditApres = debt.Value.CreditApres;
                         montantRestant = debt.Value.MontantRestant;
                     }
+
+                    int clientId = 0;
+                    string clientName = "";
+                    if (dt.Rows.Count > 0)
+                    {
+                        var r0 = dt.Rows[0];
+                        if (dt.Columns.Contains("ID_Client") && r0["ID_Client"] != DBNull.Value)
+                            clientId = Convert.ToInt32(r0["ID_Client"]);
+                        if (dt.Columns.Contains("ClientName"))
+                            clientName = ToStr(r0["ClientName"]);
+                    }
+                    if (clientId <= 0)
+                    {
+                        var cust = await DatabaseService.GetCustomerForInvoiceAsync(invoiceNumber, 0, clientName);
+                        if (cust != null && cust.ClientId > 0)
+                        {
+                            clientId = cust.ClientId;
+                            if (string.IsNullOrWhiteSpace(clientName))
+                                clientName = cust.ClientName;
+                        }
+                    }
+
                     List<WholesaleSaleItem> items = null!;
                     await Task.Run(() =>
                     {
@@ -878,6 +905,8 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
 
                     _currentSaleInvoiceContext = new PdfViewerWindow.SaleInvoiceContext
                     {
+                        ClientId = clientId,
+                        CustomerName = clientName,
                         Items = dt.Rows.Cast<DataRow>().Select(r => new WholesaleSaleItem
                         {
                             InvoiceNo = ToStr(r["N_Facture"]),
@@ -1014,6 +1043,27 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
                         montantRestant = debt.Value.MontantRestant;
                     }
 
+                    int clientId = 0;
+                    string clientName = "";
+                    if (dt.Rows.Count > 0)
+                    {
+                        var r0 = dt.Rows[0];
+                        if (dt.Columns.Contains("ID_Client") && r0["ID_Client"] != DBNull.Value)
+                            clientId = Convert.ToInt32(r0["ID_Client"]);
+                        if (dt.Columns.Contains("ClientName"))
+                            clientName = ToStr(r0["ClientName"]);
+                    }
+                    if (clientId <= 0)
+                    {
+                        var cust = await DatabaseService.GetCustomerForInvoiceAsync(invoiceNumber, 0, clientName);
+                        if (cust != null && cust.ClientId > 0)
+                        {
+                            clientId = cust.ClientId;
+                            if (string.IsNullOrWhiteSpace(clientName))
+                                clientName = cust.ClientName;
+                        }
+                    }
+
                     await Task.Run(() =>
                     {
                         var items = new List<WholesaleSaleItem>();
@@ -1059,6 +1109,8 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
 
                     _currentSaleInvoiceContext = new PdfViewerWindow.SaleInvoiceContext
                     {
+                        ClientId = clientId,
+                        CustomerName = clientName,
                         Items = dt.Rows.Cast<DataRow>().Select(r => new WholesaleSaleItem
                         {
                             InvoiceNo = ToStr(r["N_Facture"]),
@@ -1162,11 +1214,33 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
             catch (Exception ex) { MessageBox.Show(string.Format(Strings.report_error_format, ex.Message)); }
         }
 
+        private void UpdateSendButtonState()
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.InvokeAsync(UpdateSendButtonState);
+                return;
+            }
+            if (btnSendPreviewPdf == null) return;
+            bool hasCustomer = _currentSaleInvoiceContext != null && _currentSaleInvoiceContext.HasCustomer;
+            btnSendPreviewPdf.IsEnabled = hasCustomer;
+            btnSendPreviewPdf.Opacity = hasCustomer ? 1.0 : 0.4;
+            btnSendPreviewPdf.ToolTip = hasCustomer 
+                ? Strings.send_invoice_title 
+                : Strings.report_sale_no_customer;
+        }
+
         private async void BtnSendPreviewPdf_Click(object sender, RoutedEventArgs e)
         {
             try
             {
                 if (string.IsNullOrEmpty(_currentPdfPath) || !File.Exists(_currentPdfPath)) return;
+
+                if (_currentSaleInvoiceContext != null && !_currentSaleInvoiceContext.HasCustomer)
+                {
+                    MessageBox.Show(Strings.report_sale_no_customer, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
 
                 string activePdf = _currentPdfPath;
                 string invoiceNo = "";

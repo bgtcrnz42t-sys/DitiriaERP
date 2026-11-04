@@ -370,6 +370,8 @@ namespace Nexus.Views
 
                     LoadPrinters();
 
+                    UpdateSendButtonState(_currentPreviewClient != null && _currentPreviewClient.ID > 0);
+
                     headerPanel.Visibility = Visibility.Collapsed;
                     summaryCardsPanel.Visibility = Visibility.Collapsed;
                     filtersPanel.Visibility = Visibility.Collapsed;
@@ -402,6 +404,7 @@ namespace Nexus.Views
                     _currentPdfPath = null;
                 }
                 _currentPreviewClient = null;
+                UpdateSendButtonState(false);
 
                 // Masquer le panneau PDF et afficher les autres éléments
                 pdfViewerPanel.Visibility = Visibility.Collapsed;
@@ -463,6 +466,21 @@ namespace Nexus.Views
             {
                 MessageBox.Show(string.Format(Strings.client_report_direct_print_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        private void UpdateSendButtonState(bool hasCustomer)
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.InvokeAsync(() => UpdateSendButtonState(hasCustomer));
+                return;
+            }
+            if (btnSendPreviewPdf == null) return;
+            btnSendPreviewPdf.IsEnabled = hasCustomer;
+            btnSendPreviewPdf.Opacity = hasCustomer ? 1.0 : 0.4;
+            btnSendPreviewPdf.ToolTip = hasCustomer 
+                ? Strings.send_invoice_title 
+                : Strings.report_sale_no_customer;
         }
 
         private async void BtnSendPreviewPdf_Click(object sender, RoutedEventArgs e)

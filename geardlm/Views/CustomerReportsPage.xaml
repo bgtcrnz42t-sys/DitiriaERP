@@ -577,6 +577,7 @@
                         <StackPanel Grid.Column="8" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="btnSendPreviewPdf" Width="36" Height="36" Click="BtnSendPreviewPdf_Click" Margin="0,0,8,0"
                                     Background="#10B981" Foreground="White" BorderThickness="0" Cursor="Hand"
+                                    IsEnabled="False" Opacity="0.4"
                                     ToolTip="{x:Static res:Strings.send_invoice_title}">
                                 <Button.Style>
                                     <Style TargetType="Button">
@@ -590,13 +591,24 @@
                                             </Setter.Value>
                                         </Setter>
                                         <Style.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
+                                            <MultiTrigger>
+                                                <MultiTrigger.Conditions>
+                                                    <Condition Property="IsEnabled" Value="True"/>
+                                                    <Condition Property="IsMouseOver" Value="True"/>
+                                                </MultiTrigger.Conditions>
                                                 <Setter Property="Background" Value="#059669"/>
                                                 <Setter Property="Opacity" Value="0.9"/>
-                                            </Trigger>
-                                            <Trigger Property="IsPressed" Value="True">
+                                            </MultiTrigger>
+                                            <MultiTrigger>
+                                                <MultiTrigger.Conditions>
+                                                    <Condition Property="IsEnabled" Value="True"/>
+                                                    <Condition Property="IsPressed" Value="True"/>
+                                                </MultiTrigger.Conditions>
                                                 <Setter Property="Background" Value="#047857"/>
                                                 <Setter Property="Opacity" Value="0.8"/>
+                                            </MultiTrigger>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter Property="Opacity" Value="0.4"/>
                                             </Trigger>
                                         </Style.Triggers>
                                     </Style>

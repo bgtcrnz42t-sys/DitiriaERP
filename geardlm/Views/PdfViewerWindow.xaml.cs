@@ -27,6 +27,30 @@ namespace Nexus.Views
             public decimal Remaining { get; set; }
             public decimal AncienCredit { get; set; }
             public decimal CreditApres { get; set; }
+            public int ClientId { get; set; }
+            public string CustomerName { get; set; } = "";
+
+            public bool HasCustomer
+            {
+                get
+                {
+                    if (ClientId > 0) return true;
+                    string name = CustomerName;
+                    if (string.IsNullOrWhiteSpace(name) && Items != null && Items.Count > 0)
+                        name = Items[0].Client ?? "";
+                    name = (name ?? "").Trim();
+                    if (string.IsNullOrWhiteSpace(name)) return false;
+                    if (name.Equals(Strings.report_sale_no_customer, StringComparison.OrdinalIgnoreCase)) return false;
+                    if (name.Equals(Strings.sale_retail_passenger, StringComparison.OrdinalIgnoreCase)) return false;
+                    if (name.Equals("بدون عميل", StringComparison.OrdinalIgnoreCase)) return false;
+                    if (name.Equals("زبون عادي", StringComparison.OrdinalIgnoreCase)) return false;
+                    if (name.Equals("Sans client", StringComparison.OrdinalIgnoreCase)) return false;
+                    if (name.Equals("Client Comptoir", StringComparison.OrdinalIgnoreCase)) return false;
+                    if (name.Equals("Without customer", StringComparison.OrdinalIgnoreCase)) return false;
+                    if (name.Equals("Passenger", StringComparison.OrdinalIgnoreCase)) return false;
+                    return true;
+                }
+            }
         }
 
         private string _pdfPath;
@@ -52,12 +76,41 @@ namespace Nexus.Views
             this.Closed += PdfViewerWindow_Closed;
         }
 
-        private void PdfViewerWindow_Loaded(object sender, RoutedEventArgs e)
+        private async void PdfViewerWindow_Loaded(object sender, RoutedEventArgs e)
         {
             LoadPrinters();
             SetupPrintTypeSelector();
             SetupTvaSection();
             LoadPdf();
+            await UpdateSendButtonStateAsync();
+        }
+
+        private async Task UpdateSendButtonStateAsync()
+        {
+            if (btnSendInvoice == null) return;
+
+            bool hasCustomer = false;
+            if (_saleInvoiceContext != null)
+            {
+                hasCustomer = _saleInvoiceContext.HasCustomer;
+            }
+
+            if (!hasCustomer)
+            {
+                var meta = GetInvoiceMetadata();
+                if (!string.IsNullOrWhiteSpace(meta.invoiceNo))
+                {
+                    var cust = await DatabaseService.GetCustomerForInvoiceAsync(meta.invoiceNo, explicitClientId: 0, explicitClientName: meta.clientName);
+                    if (cust != null && cust.ClientId > 0)
+                        hasCustomer = true;
+                }
+            }
+
+            btnSendInvoice.IsEnabled = hasCustomer;
+            btnSendInvoice.Opacity = hasCustomer ? 1.0 : 0.4;
+            btnSendInvoice.ToolTip = hasCustomer 
+                ? Strings.send_invoice_title 
+                : Strings.report_sale_no_customer;
         }
 
         private void SetupTvaSection()
