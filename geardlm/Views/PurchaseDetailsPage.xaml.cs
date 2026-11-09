@@ -543,5 +543,28 @@ namespace Nexus.Views
             if (pnlLoading == null) return;
             pnlLoading.Visibility = _isLoading ? Visibility.Visible : Visibility.Collapsed;
         }
+
+        private void BtnOrderProducts_Click(object sender, RoutedEventArgs e)
+        {
+            int suppId = 0;
+            if (dgvPurchases.SelectedItem is PurchaseSummaryRow row && row.SupplierID > 0)
+                suppId = row.SupplierID;
+            else if (_currentSupplierId.HasValue)
+                suppId = _currentSupplierId.Value;
+
+            var mainWin = Window.GetWindow(this) as MainWindow;
+            if (mainWin != null)
+            {
+                mainWin.OpenSupplierOrderTab(suppId);
+            }
+            else
+            {
+                var dlg = new SupplierOrderDialog(suppId)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+                dlg.ShowDialog();
+            }
+        }
     }
 }

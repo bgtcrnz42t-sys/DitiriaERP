@@ -6176,4 +6176,97 @@ Message : {0}</value>
   <data name="settings_debt_msg_preview_title" xml:space="preserve">
     <value>Aperçu en direct (Vue client)</value>
   </data>
+  <data name="supplier_order_title" xml:space="preserve">
+    <value>Bon de Commande Fournisseur</value>
+  </data>
+  <data name="supplier_order_btn" xml:space="preserve">
+    <value>Bon de Commande</value>
+  </data>
+  <data name="supplier_order_add_low_stock" xml:space="preserve">
+    <value>Ajouter Ruptures / Stock Min</value>
+  </data>
+  <data name="supplier_order_low_stock_added" xml:space="preserve">
+    <value>{0} article(s) en rupture/stock min ajouté(s).</value>
+  </data>
+  <data name="supplier_order_no_low_stock" xml:space="preserve">
+    <value>Aucun article en rupture ou sous le stock minimum.</value>
+  </data>
+  <data name="supplier_order_search_product" xml:space="preserve">
+    <value>Chercher un produit (Code-barres, Réf, Nom)...</value>
+  </data>
+  <data name="supplier_order_qty_to_order" xml:space="preserve">
+    <value>Qté à commander</value>
+  </data>
+  <data name="supplier_order_items_count" xml:space="preserve">
+    <value>Articles: {0}</value>
+  </data>
+  <data name="supplier_order_total_estimated" xml:space="preserve">
+    <value>Total Estimé</value>
+  </data>
+  <data name="supplier_order_col_current_stock" xml:space="preserve">
+    <value>Stock Actuel</value>
+  </data>
+  <data name="supplier_order_col_min_stock" xml:space="preserve">
+    <value>Stock Min</value>
+  </data>
+  <data name="supplier_order_whatsapp_template" xml:space="preserve">
+    <value>Bonjour {fournisseur},&#xA;Veuillez trouver ci-joint notre bon de commande #{order_no}.&#xA;Nombre d'articles: {items_count}&#xA;Montant estimé: {total} DA&#xA;Merci, {shop}</value>
+  </data>
+  <data name="supplier_statement_whatsapp_template" xml:space="preserve">
+    <value>Bonjour {fournisseur},&#xA;Veuillez trouver ci-joint notre relevé de compte au {date}.&#xA;Total Achats: {credit} DA | Total Versé: {versement} DA | Solde restant: {reste} DA.&#xA;Cordialement, {shop}</value>
+  </data>
+  <data name="send_supplier_statement_title" xml:space="preserve">
+    <value>Relevé de Compte Fournisseur</value>
+  </data>
+  <data name="send_supplier_order_title" xml:space="preserve">
+    <value>Envoyer Bon de Commande</value>
+  </data>
+  <data name="send_supplier_purchase_title" xml:space="preserve">
+    <value>Envoyer Facture d'Achat</value>
+  </data>
+  <data name="supplier_statement_send_btn" xml:space="preserve">
+    <value>Envoyer Relevé</value>
+  </data>
+  <data name="supplier_doc_balance_owed" xml:space="preserve">
+    <value>Solde Dû au Fournisseur</value>
+  </data>
+  <data name="supplier_order_preview_product" xml:space="preserve">
+    <value>Aperçu du produit</value>
+  </data>
+  <data name="supplier_order_items_list" xml:space="preserve">
+    <value>Articles de la commande</value>
+  </data>
+  <data name="supplier_order_notes_hint" xml:space="preserve">
+    <value>Notes ou instructions pour le fournisseur...</value>
+  </data>
+  <data name="supplier_order_select_product" xml:space="preserve">
+    <value>Sélectionner un produit</value>
+  </data>
+  <data name="supplier_order_catalog_title" xml:space="preserve">
+    <value>Catalogue Stock</value>
+  </data>
+  <data name="supplier_order_clear_order" xml:space="preserve">
+    <value>Vider la commande</value>
+  </data>
+  <data name="supplier_order_clear_confirm" xml:space="preserve">
+    <value>Voulez-vous vraiment vider tous les articles de cette commande ?</value>
+  </data>
+  <data name="supplier_order_item_added" xml:space="preserve">
+    <value>{0} ajouté à la commande</value>
+  </data>
+  <data name="supplier_order_empty_order" xml:space="preserve">
+    <value>Aucun article dans la commande</value>
+  </data>
+  <data name="supplier_order_empty_order_hint" xml:space="preserve">
+    <value>Double-cliquez ou appuyez sur Entrée sur un produit pour l'ajouter</value>
+  </data>
+  <data name="supplier_order_double_click_hint" xml:space="preserve">
+    <value>Double-clic ou Entrée pour ajouter</value>
+  </data>
+  <data name="supplier_order_switch_table" xml:space="preserve">
+    <value>Basculer</value>
+  </data>
+  <data name="supplier_order_send_btn" xml:space="preserve">
+    <value>Envoyer la commande</value>
+  </data>
 </root>

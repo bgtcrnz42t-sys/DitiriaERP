@@ -1,4 +1,4 @@
-﻿using Nexus.Resources;
+using Nexus.Resources;
 using Nexus.Services;
 using System;
 using System.Collections.Generic;
@@ -26,6 +26,7 @@ namespace Nexus.Views
         private int _currentSupplierId;
         private string? _currentPdfPath = null;
         private PdfDocument? _currentPdfDocument = null;
+        private SupplierSummaryItem? _currentPreviewSupplier = null;
         private bool _isLoading;
         private bool _isUnloaded;
         private readonly SemaphoreSlim _loadLock = new(1, 1);
@@ -194,6 +195,8 @@ namespace Nexus.Views
 
         private async void BtnPrintStatement_Click(object sender, RoutedEventArgs e)
         {
+            _currentPreviewSupplier = null;
+            UpdateSendButtonState(false);
             var path = await BuildStatementPdfAsync();
             if (path != null)
                 DisplayPdfInPage(path);
@@ -334,6 +337,8 @@ namespace Nexus.Views
                     });
 
                     pnlLoading.Visibility = Visibility.Collapsed;
+                    _currentPreviewSupplier = row;
+                    UpdateSendButtonState(true);
                     DisplayPdfInPage(path);
                 }
                 catch (Exception ex) { MessageBox.Show($"{Strings.error_generic}: {ex.Message}", Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error); }
@@ -452,6 +457,8 @@ namespace Nexus.Views
                     try { File.Delete(_currentPdfPath); } catch { }
                     _currentPdfPath = null;
                 }
+                _currentPreviewSupplier = null;
+                UpdateSendButtonState(false);
 
                 pdfViewerPanel.Visibility = Visibility.Collapsed;
                 headerPanel.Visibility = Visibility.Visible;
@@ -462,6 +469,56 @@ namespace Nexus.Views
             catch (Exception ex)
             {
                 MessageBox.Show(string.Format(Strings.supplier_report_pdf_close_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void UpdateSendButtonState(bool hasSupplier)
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.InvokeAsync(() => UpdateSendButtonState(hasSupplier));
+                return;
+            }
+            if (btnSendPreviewPdf == null) return;
+            btnSendPreviewPdf.IsEnabled = hasSupplier;
+            btnSendPreviewPdf.Opacity = hasSupplier ? 1.0 : 0.4;
+            btnSendPreviewPdf.ToolTip = hasSupplier
+                ? Strings.send_supplier_statement_title
+                : Strings.supplier_report_desc;
+        }
+
+        private void BtnSendPreviewPdf_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(_currentPdfPath) || !File.Exists(_currentPdfPath)) return;
+
+                int supplierId = _currentPreviewSupplier?.ID ?? 0;
+                string supplierName = _currentPreviewSupplier?.Name ?? Strings.supplier_title;
+                string phone = _currentPreviewSupplier?.Phone ?? "";
+                decimal total = _currentPreviewSupplier?.Credit ?? 0m;
+                decimal paid = _currentPreviewSupplier?.Versement ?? 0m;
+                decimal debt = total - paid;
+                if (debt <= 0 && _currentPreviewSupplier != null && _currentPreviewSupplier.Remise > 0)
+                    debt = _currentPreviewSupplier.Remise;
+
+                var dlg = new SendSupplierDocDialog(
+                    supplierId: supplierId,
+                    supplierName: supplierName,
+                    phone: phone,
+                    totalCredit: total,
+                    versement: paid,
+                    debt: debt,
+                    pdfPath: _currentPdfPath,
+                    docType: SendSupplierDocDialog.SupplierDocType.Statement)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+                dlg.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 

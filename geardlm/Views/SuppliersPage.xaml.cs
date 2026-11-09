@@ -339,6 +339,11 @@ namespace Nexus.Views
                     btnStatement.IsEnabled = false;
                     btnStatement.Opacity = 0.5;
                 }
+                if (btnSendStatement != null)
+                {
+                    btnSendStatement.IsEnabled = false;
+                    btnSendStatement.Opacity = 0.5;
+                }
                 return;
             }
 
@@ -364,6 +369,11 @@ namespace Nexus.Views
             {
                 btnStatement.IsEnabled = true;
                 btnStatement.Opacity = 1.0;
+            }
+            if (btnSendStatement != null)
+            {
+                btnSendStatement.IsEnabled = true;
+                btnSendStatement.Opacity = 1.0;
             }
         }
 
@@ -937,6 +947,58 @@ namespace Nexus.Views
         {
             if (pnlLoading == null) return;
             pnlLoading.Visibility = _isLoading ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void BtnOrderProducts_Click(object sender, RoutedEventArgs e)
+        {
+            int suppId = 0;
+            if (dgvSuppliers?.SelectedItem is SupplierRow row)
+                suppId = row.Id;
+
+            var mainWin = Window.GetWindow(this) as MainWindow;
+            if (mainWin != null)
+            {
+                mainWin.OpenSupplierOrderTab(suppId);
+            }
+            else
+            {
+                var dlg = new SupplierOrderDialog(suppId)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+                dlg.ShowDialog();
+            }
+        }
+
+        private void BtnSendStatement_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgvSuppliers?.SelectedItem is not SupplierRow row) return;
+
+            try
+            {
+                decimal remise = row.Credit - row.Versement;
+                var dlg = new SendSupplierDocDialog(
+                    supplierId: row.Id,
+                    supplierName: row.Nom,
+                    phone: row.Phone ?? "",
+                    email: row.Email ?? "",
+                    totalCredit: row.Credit,
+                    versement: row.Versement,
+                    debt: remise,
+                    docType: SendSupplierDocDialog.SupplierDocType.Statement)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+
+                if (dlg.ShowDialog() == true)
+                {
+                    lblStatusText.Text = Strings.send_invoice_sent_success;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.supplier_error_format, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private static int ToInt(object? v) => v is null || v == DBNull.Value ? 0 : Convert.ToInt32(v);

@@ -126,6 +126,92 @@ namespace Nexus.Services
                 .Replace("{date}", DateTime.Now.ToString("dd/MM/yyyy"));
         }
 
+        public static string GetDefaultSupplierOrderTemplate()
+        {
+            return Strings.supplier_order_whatsapp_template;
+        }
+
+        public static string FormatSupplierOrderTemplate(
+            string? template,
+            string supplierName,
+            string orderNo,
+            int itemsCount,
+            decimal total,
+            ShopInfo? shop = null)
+        {
+            if (string.IsNullOrWhiteSpace(template))
+                template = GetDefaultSupplierOrderTemplate();
+
+            shop ??= new ShopInfo();
+            string shopName = !string.IsNullOrWhiteSpace(shop.ShopName) ? shop.ShopName : "Nexus";
+            string supp = !string.IsNullOrWhiteSpace(supplierName) ? supplierName : Strings.supplier_title;
+
+            string strTotal = total > 0 ? $"{total:N2}" : "0.00";
+            string strTotalN0 = total > 0 ? $"{total:N0}" : "0";
+
+            return template
+                .Replace("{fournisseur}", supp)
+                .Replace("{supplier}", supp)
+                .Replace("{client}", supp)
+                .Replace("{order_no}", orderNo)
+                .Replace("{order}", orderNo)
+                .Replace("{invoice}", orderNo)
+                .Replace("{items_count}", itemsCount.ToString())
+                .Replace("{total}", strTotal)
+                .Replace("{total_n0}", strTotalN0)
+                .Replace("{montant}", strTotal)
+                .Replace("{credit}", strTotal)
+                .Replace("{total_order}", strTotal)
+                .Replace("{shop}", shopName)
+                .Replace("{shop_name}", shopName)
+                .Replace("{phone}", shop.Phone ?? "")
+                .Replace("{date}", DateTime.Now.ToString("dd/MM/yyyy"));
+        }
+
+        public static string GetDefaultSupplierStatementTemplate()
+        {
+            return Strings.supplier_statement_whatsapp_template;
+        }
+
+        public static string FormatSupplierStatementTemplate(
+            string? template,
+            string supplierName,
+            decimal totalCredit,
+            decimal versement,
+            decimal debt,
+            ShopInfo? shop = null)
+        {
+            if (string.IsNullOrWhiteSpace(template))
+                template = GetDefaultSupplierStatementTemplate();
+
+            shop ??= new ShopInfo();
+            string shopName = !string.IsNullOrWhiteSpace(shop.ShopName) ? shop.ShopName : "Nexus";
+            string supp = !string.IsNullOrWhiteSpace(supplierName) ? supplierName : Strings.supplier_title;
+
+            string strDebt = debt > 0 ? $"{debt:N0}" : "0";
+            string strCredit = totalCredit > 0 ? $"{totalCredit:N0}" : "0";
+            string strVersement = versement > 0 ? $"{versement:N0}" : "0";
+
+            return template
+                .Replace("{fournisseur}", supp)
+                .Replace("{supplier}", supp)
+                .Replace("{client}", supp)
+                .Replace("{credit}", strCredit)
+                .Replace("{total_credit}", strCredit)
+                .Replace("{total}", strCredit)
+                .Replace("{versement}", strVersement)
+                .Replace("{paid}", strVersement)
+                .Replace("{paye}", strVersement)
+                .Replace("{debt}", strDebt)
+                .Replace("{reste}", strDebt)
+                .Replace("{remaining}", strDebt)
+                .Replace("{solde}", strDebt)
+                .Replace("{shop}", shopName)
+                .Replace("{shop_name}", shopName)
+                .Replace("{phone}", shop.Phone ?? "")
+                .Replace("{date}", DateTime.Now.ToString("dd/MM/yyyy"));
+        }
+
         public static string FormatMessageTemplate(
             string? template,
             string invoiceNo,
@@ -412,6 +498,106 @@ namespace Nexus.Services
                     report.GeneratePdf(path);
                 });
 
+                return path;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public static async Task<string?> GenerateSupplierStatementPdfAsync(int supplierId, string? supplierName = null)
+        {
+            if (supplierId <= 0) return null;
+            try
+            {
+                var shop = await DatabaseService.GetShopInfoAsync();
+
+                string sql = @"
+                    SELECT fp.Date_Versement, f.Nom, fp.Notes, f.Credit, fp.Versement 
+                    FROM FournisseurPayments fp 
+                    LEFT JOIN Fournisseurs f ON fp.ID_Fournisseurs = f.ID_Fournisseurs 
+                    WHERE fp.ID_Fournisseurs = @id
+                    ORDER BY fp.Date_Versement DESC";
+                DataTable dtPayments = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@id", supplierId) });
+
+                DataTable dtC = await DatabaseService.QueryAsync("SELECT Nom, Credit FROM Fournisseurs WHERE ID_Fournisseurs = @id",
+                    new[] { new FbParameter("@id", supplierId) });
+
+                decimal specificCredit = 0m;
+                if (dtC.Rows.Count > 0)
+                {
+                    if (dtC.Rows[0]["Credit"] != DBNull.Value)
+                        specificCredit = Convert.ToDecimal(dtC.Rows[0]["Credit"]);
+                    if (string.IsNullOrWhiteSpace(supplierName) && dtC.Rows[0]["Nom"] != DBNull.Value)
+                        supplierName = dtC.Rows[0]["Nom"]?.ToString() ?? "";
+                }
+
+                if (string.IsNullOrWhiteSpace(supplierName))
+                    supplierName = Strings.supplier_title;
+
+                string title = string.Format(Strings.supplier_report_account_statement, supplierName);
+                string safeName = string.Join("_", supplierName.Split(Path.GetInvalidFileNameChars()));
+                string path = Path.Combine(Path.GetTempPath(), $"Kashf_Fournisseur_{safeName}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
+
+                await Task.Run(() =>
+                {
+                    var items = new List<SupplierSummaryItem>();
+                    foreach (DataRow r in dtPayments.Rows)
+                    {
+                        DateTime d = DateTime.MinValue;
+                        if (r["Date_Versement"] != DBNull.Value)
+                        {
+                            if (r["Date_Versement"] is DateTime dtVal) d = dtVal;
+                            else DateTime.TryParse(r["Date_Versement"].ToString(), out d);
+                        }
+
+                        decimal v = 0m;
+                        if (r["Versement"] != DBNull.Value)
+                            decimal.TryParse(r["Versement"].ToString(), out v);
+
+                        decimal gc = 0m;
+                        if (r["Credit"] != DBNull.Value)
+                            decimal.TryParse(r["Credit"].ToString(), out gc);
+
+                        items.Add(new SupplierSummaryItem
+                        {
+                            Date = d,
+                            Name = r["Nom"]?.ToString() ?? "",
+                            Notes = r["Notes"]?.ToString() ?? "",
+                            GlobalCredit = gc,
+                            Versement = v
+                        });
+                    }
+
+                    var report = new SupplierAccountReport(
+                        shop,
+                        () => Strings.supplier_report_supplier_statement,
+                        () => title);
+                    report.SupplierName = supplierName;
+                    report.SummaryItems = items;
+                    report.SpecificSupplierCredit = specificCredit;
+                    report.GeneratePdf(path);
+                });
+
+                return path;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public static async Task<string?> GenerateSupplierOrderPdfAsync(SupplierOrderReport orderReport)
+        {
+            try
+            {
+                string safeName = string.Join("_", (orderReport.SupplierName ?? "Order").Split(Path.GetInvalidFileNameChars()));
+                string path = Path.Combine(Path.GetTempPath(), $"Bon_Commande_{safeName}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
+                await Task.Run(() =>
+                {
+                    orderReport.GeneratePdf(path);
+                });
                 return path;
             }
             catch

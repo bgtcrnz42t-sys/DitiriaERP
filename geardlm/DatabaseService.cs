@@ -485,6 +485,23 @@ namespace Nexus
             }
         }
 
+        /// <summary>
+        /// Ensures AppSettings has columns for supplier message templates, and Fournisseurs has Email.
+        /// </summary>
+        public static void EnsureSupplierSettingsColumns()
+        {
+            if (string.IsNullOrEmpty(ConnStr)) return;
+            try
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                ExecIgnore(conn, "ALTER TABLE AppSettings ADD SupplierOrderTemplate VARCHAR(2000)");
+                ExecIgnore(conn, "ALTER TABLE AppSettings ADD SupplierStatementTemplate VARCHAR(2000)");
+                ExecIgnore(conn, "ALTER TABLE Fournisseurs ADD Email VARCHAR(150)");
+            }
+            catch { }
+        }
+
         /// <summary>Loads persisted column visibility preferences into a dictionary.</summary>
         public static Dictionary<string, bool> LoadColumnVisibility()
         {
@@ -1368,6 +1385,194 @@ private static byte[]? ResizeImageForReport(byte[]? imageBytes, int maxPixels)
                     });
             }
             catch { }
+        }
+
+        public static async Task<string> GetSupplierOrderTemplateAsync()
+        {
+            try
+            {
+                EnsureSupplierSettingsColumns();
+                var dt = await QueryAsync("SELECT FIRST 1 SupplierOrderTemplate FROM AppSettings WHERE ID = 1");
+                if (dt.Rows.Count > 0 && dt.Rows[0]["SupplierOrderTemplate"] != DBNull.Value)
+                {
+                    string custom = dt.Rows[0]["SupplierOrderTemplate"]?.ToString()?.Trim() ?? "";
+                    if (!string.IsNullOrEmpty(custom)) return custom;
+                }
+            }
+            catch { }
+            return "";
+        }
+
+        public static async Task SaveSupplierOrderTemplateAsync(string template)
+        {
+            try
+            {
+                EnsureSupplierSettingsColumns();
+                await ExecuteAsync("UPDATE AppSettings SET SupplierOrderTemplate = @t WHERE ID = 1",
+                    new FbParameter[]
+                    {
+                        new("@t", FbDbType.VarChar, 2000) { Value = (object?)template?.Trim() ?? DBNull.Value }
+                    });
+            }
+            catch { }
+        }
+
+        public static async Task<string> GetSupplierStatementTemplateAsync()
+        {
+            try
+            {
+                EnsureSupplierSettingsColumns();
+                var dt = await QueryAsync("SELECT FIRST 1 SupplierStatementTemplate FROM AppSettings WHERE ID = 1");
+                if (dt.Rows.Count > 0 && dt.Rows[0]["SupplierStatementTemplate"] != DBNull.Value)
+                {
+                    string custom = dt.Rows[0]["SupplierStatementTemplate"]?.ToString()?.Trim() ?? "";
+                    if (!string.IsNullOrEmpty(custom)) return custom;
+                }
+            }
+            catch { }
+            return "";
+        }
+
+        public static async Task SaveSupplierStatementTemplateAsync(string template)
+        {
+            try
+            {
+                EnsureSupplierSettingsColumns();
+                await ExecuteAsync("UPDATE AppSettings SET SupplierStatementTemplate = @t WHERE ID = 1",
+                    new FbParameter[]
+                    {
+                        new("@t", FbDbType.VarChar, 2000) { Value = (object?)template?.Trim() ?? DBNull.Value }
+                    });
+            }
+            catch { }
+        }
+
+        public class SupplierContactInfo
+        {
+            public int SupplierId { get; set; }
+            public string SupplierName { get; set; } = "";
+            public string Phone { get; set; } = "";
+            public string Email { get; set; } = "";
+            public decimal Credit { get; set; }
+            public decimal Versement { get; set; }
+            public decimal Balance => Credit - Versement;
+            public bool HasPhone => !string.IsNullOrWhiteSpace(Phone);
+            public bool HasEmail => !string.IsNullOrWhiteSpace(Email);
+        }
+
+        public static async Task<SupplierContactInfo?> GetSupplierContactInfoAsync(int supplierId, string? supplierName = null)
+        {
+            try
+            {
+                EnsureSupplierSettingsColumns();
+                if (supplierId > 0)
+                {
+                    var dt = await QueryAsync(
+                        "SELECT FIRST 1 ID_Fournisseurs, Nom, Phone, Email, Credit, Versement FROM Fournisseurs WHERE ID_Fournisseurs = @id",
+                        new[] { new FbParameter("@id", supplierId) });
+                    if (dt.Rows.Count > 0)
+                    {
+                        var r = dt.Rows[0];
+                        return new SupplierContactInfo
+                        {
+                            SupplierId = Convert.ToInt32(r["ID_Fournisseurs"]),
+                            SupplierName = r["Nom"]?.ToString() ?? "",
+                            Phone = r["Phone"]?.ToString() ?? "",
+                            Email = dt.Columns.Contains("Email") && r["Email"] != DBNull.Value ? r["Email"].ToString() ?? "" : "",
+                            Credit = r["Credit"] != DBNull.Value ? Convert.ToDecimal(r["Credit"]) : 0,
+                            Versement = r["Versement"] != DBNull.Value ? Convert.ToDecimal(r["Versement"]) : 0
+                        };
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(supplierName))
+                {
+                    var dt = await QueryAsync(
+                        "SELECT FIRST 1 ID_Fournisseurs, Nom, Phone, Email, Credit, Versement FROM Fournisseurs WHERE Nom = @n",
+                        new[] { new FbParameter("@n", supplierName.Trim()) });
+                    if (dt.Rows.Count > 0)
+                    {
+                        var r = dt.Rows[0];
+                        return new SupplierContactInfo
+                        {
+                            SupplierId = Convert.ToInt32(r["ID_Fournisseurs"]),
+                            SupplierName = r["Nom"]?.ToString() ?? "",
+                            Phone = r["Phone"]?.ToString() ?? "",
+                            Email = dt.Columns.Contains("Email") && r["Email"] != DBNull.Value ? r["Email"].ToString() ?? "" : "",
+                            Credit = r["Credit"] != DBNull.Value ? Convert.ToDecimal(r["Credit"]) : 0,
+                            Versement = r["Versement"] != DBNull.Value ? Convert.ToDecimal(r["Versement"]) : 0
+                        };
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        public static async Task SaveSupplierContactAsync(int supplierId, string phone, string email)
+        {
+            if (supplierId <= 0) return;
+            try
+            {
+                EnsureSupplierSettingsColumns();
+                await ExecuteAsync(@"
+                    UPDATE Fournisseurs 
+                    SET Phone = COALESCE(NULLIF(@phone, ''), Phone),
+                        Email = COALESCE(NULLIF(@email, ''), Email)
+                    WHERE ID_Fournisseurs = @id",
+                    new FbParameter[]
+                    {
+                        new("@id", FbDbType.Integer) { Value = supplierId },
+                        new("@phone", FbDbType.VarChar, 50) { Value = (object?)phone?.Trim() ?? DBNull.Value },
+                        new("@email", FbDbType.VarChar, 150) { Value = (object?)email?.Trim() ?? DBNull.Value }
+                    });
+            }
+            catch { }
+        }
+
+        public static async Task<SupplierContactInfo?> GetSupplierForPurchaseInvoiceAsync(string invoiceNo, int explicitSupplierId = 0, string? explicitSupplierName = null)
+        {
+            try
+            {
+                EnsureSupplierSettingsColumns();
+                if (explicitSupplierId > 0 || !string.IsNullOrWhiteSpace(explicitSupplierName))
+                {
+                    var found = await GetSupplierContactInfoAsync(explicitSupplierId, explicitSupplierName);
+                    if (found != null) return found;
+                }
+
+                string cleanInv = (invoiceNo ?? "")
+                    .Replace("Ticket_", "")
+                    .Replace("Facture_", "")
+                    .Replace("Achat_", "")
+                    .Trim();
+
+                if (!string.IsNullOrEmpty(cleanInv))
+                {
+                    var dt = await QueryAsync(@"
+                        SELECT FIRST 1 f.ID_Fournisseurs, f.Nom, f.Phone, f.Email, f.Credit, f.Versement
+                        FROM Achats a
+                        JOIN Fournisseurs f ON a.ID_Fournisseurs = f.ID_Fournisseurs
+                        WHERE a.N_Facture = @inv",
+                        new[] { new FbParameter("@inv", cleanInv) });
+
+                    if (dt.Rows.Count > 0)
+                    {
+                        var r = dt.Rows[0];
+                        return new SupplierContactInfo
+                        {
+                            SupplierId = Convert.ToInt32(r["ID_Fournisseurs"]),
+                            SupplierName = r["Nom"]?.ToString() ?? "",
+                            Phone = r["Phone"]?.ToString() ?? "",
+                            Email = dt.Columns.Contains("Email") && r["Email"] != DBNull.Value ? r["Email"].ToString() ?? "" : "",
+                            Credit = r["Credit"] != DBNull.Value ? Convert.ToDecimal(r["Credit"]) : 0,
+                            Versement = r["Versement"] != DBNull.Value ? Convert.ToDecimal(r["Versement"]) : 0
+                        };
+                    }
+                }
+            }
+            catch { }
+            return null;
         }
 
 

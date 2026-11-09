@@ -23,6 +23,19 @@ namespace Nexus.Views
         private List<string> _allInvoiceIds = new();
         private string? _currentPdfPath = null;
         private PdfDocument? _currentPdfDocument = null;
+
+        private class PurchaseInvoicePreviewContext
+        {
+            public int SupplierId { get; set; }
+            public string SupplierName { get; set; } = "";
+            public string InvoiceNo { get; set; } = "";
+            public decimal Total { get; set; }
+            public decimal Paid { get; set; }
+            public decimal Remaining { get; set; }
+            public bool HasSupplier => !string.IsNullOrWhiteSpace(SupplierName);
+        }
+
+        private PurchaseInvoicePreviewContext? _currentPurchaseContext = null;
         private bool _isLoading;
         private bool _isLoadingMore;
         private bool _isUnloaded;
@@ -536,6 +549,7 @@ namespace Nexus.Views
                 await ViewDetailedInvoiceInPageAsync(selectedRow.ID);
                 return;
             }
+            _currentPurchaseContext = null;
             var path = await BuildReportPdfAsync();
             if (path != null)
                 DisplayPdfInPage(path);
@@ -719,6 +733,9 @@ namespace Nexus.Views
                     // Load printers
                     LoadPrinters();
 
+                    // Update send button state
+                    UpdateSendButtonState();
+
                     // Masquer les autres éléments et afficher le PDF
                     headerPanel.Visibility = Visibility.Collapsed;
                     filtersPanel.Visibility = Visibility.Collapsed;
@@ -752,6 +769,9 @@ namespace Nexus.Views
                     _currentPdfPath = null;
                 }
 
+                _currentPurchaseContext = null;
+                UpdateSendButtonState();
+
                 // Masquer le panneau PDF et afficher les autres éléments
                 pdfViewerPanel.Visibility = Visibility.Collapsed;
                 headerPanel.Visibility = Visibility.Visible;
@@ -762,6 +782,57 @@ namespace Nexus.Views
             catch (Exception ex)
             {
                 MessageBox.Show(string.Format(Strings.purchase_report_pdf_close_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void UpdateSendButtonState()
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.InvokeAsync(UpdateSendButtonState);
+                return;
+            }
+            if (btnSendPreviewPdf == null) return;
+            bool hasSupplier = _currentPurchaseContext != null && _currentPurchaseContext.HasSupplier;
+            btnSendPreviewPdf.IsEnabled = hasSupplier;
+            btnSendPreviewPdf.Opacity = hasSupplier ? 1.0 : 0.4;
+            btnSendPreviewPdf.ToolTip = hasSupplier
+                ? Strings.send_supplier_purchase_title
+                : Strings.supplier_report_desc;
+        }
+
+        private async void BtnSendPreviewPdf_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(_currentPdfPath) || !File.Exists(_currentPdfPath)) return;
+                if (_currentPurchaseContext == null || !_currentPurchaseContext.HasSupplier)
+                {
+                    MessageBox.Show(Strings.supplier_not_found, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                var supp = await DatabaseService.GetSupplierForPurchaseInvoiceAsync(_currentPurchaseContext.InvoiceNo, _currentPurchaseContext.SupplierId, _currentPurchaseContext.SupplierName);
+
+                var dlg = new SendSupplierDocDialog(
+                    supplierId: supp?.SupplierId ?? _currentPurchaseContext.SupplierId,
+                    supplierName: _currentPurchaseContext.SupplierName,
+                    phone: supp?.Phone ?? "",
+                    email: supp?.Email ?? "",
+                    totalCredit: _currentPurchaseContext.Total,
+                    versement: _currentPurchaseContext.Paid,
+                    debt: _currentPurchaseContext.Remaining,
+                    pdfPath: _currentPdfPath,
+                    docNo: _currentPurchaseContext.InvoiceNo,
+                    docType: SendSupplierDocDialog.SupplierDocType.PurchaseInvoice)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+                dlg.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -944,6 +1015,19 @@ namespace Nexus.Views
                         doc.GeneratePdf(path);
                     });
 
+                    string suppName = "";
+                    if (dt.Rows.Count > 0 && dt.Columns.Contains("SupplierName"))
+                        suppName = ToStr(dt.Rows[0]["SupplierName"]);
+
+                    _currentPurchaseContext = new PurchaseInvoicePreviewContext
+                    {
+                        InvoiceNo = invoiceNumber,
+                        SupplierName = suppName,
+                        Total = dt.Rows.Cast<DataRow>().Sum(r => ToDec(r["Quant"]) * ToDec(r["Prix_Achat"])),
+                        Paid = montantPaye,
+                        Remaining = montantRestant
+                    };
+
                     DisplayPdfInPage(path);
                 }
                 finally
@@ -1049,6 +1133,27 @@ namespace Nexus.Views
         {
             if (pnlLoading == null) return;
             pnlLoading.Visibility = _isLoading ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void BtnOrderProducts_Click(object sender, RoutedEventArgs e)
+        {
+            int suppId = _currentSupplierId;
+            if (suppId <= 0 && dgvPurchases?.SelectedItem is PurchaseSummaryRow row && row.SupplierID > 0)
+                suppId = row.SupplierID;
+
+            var mainWin = Window.GetWindow(this) as MainWindow;
+            if (mainWin != null)
+            {
+                mainWin.OpenSupplierOrderTab(suppId);
+            }
+            else
+            {
+                var dlg = new SupplierOrderDialog(suppId)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+                dlg.ShowDialog();
+            }
         }
     }
 }

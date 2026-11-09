@@ -413,6 +413,7 @@ namespace Nexus
             if (lower.Contains("inventaire") || lower.Contains("inventory") || lower.Contains("stock")) return PackIconFontAwesomeKind.BoxesStackedSolid;
             if (lower.Contains("wholesale") || lower.Contains("sales") || lower.Contains("vente")) return PackIconFontAwesomeKind.CartShoppingSolid;
             if (lower.Contains("retail") || lower.Contains("detail")) return PackIconFontAwesomeKind.StoreSolid;
+            if (lower.Contains("order") || lower.Contains("commande")) return PackIconFontAwesomeKind.BoxesPackingSolid;
             if (lower.Contains("purchas") || lower.Contains("achat")) return PackIconFontAwesomeKind.TruckRampBoxSolid;
             if (lower.Contains("supplier") || lower.Contains("fournisseur")) return PackIconFontAwesomeKind.TruckSolid;
             if (lower.Contains("customer") || lower.Contains("client")) return PackIconFontAwesomeKind.UsersSolid;
@@ -643,6 +644,12 @@ namespace Nexus
         private void NavPurchases_Click(object s, RoutedEventArgs e)
         {
             OpenTab("purchases", Strings.nav_purchases_management, () => new PurchaseDetailsPage(), btnNavPurchGroup);
+        }
+
+
+        public void OpenSupplierOrderTab(int supplierId = 0)
+        {
+            OpenTab("supplierOrder", Strings.supplier_order_title, () => new SupplierOrderPage(supplierId), btnNavPurchGroup);
         }
 
         private void NavReports_Click(object s, RoutedEventArgs e)

@@ -1,0 +1,972 @@
+<Page x:Class="Nexus.Views.SupplierOrderPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:res="clr-namespace:Nexus.Resources"
+      xmlns:fa="http://metro.mahapps.com/winfx/xaml/iconpacks"
+      Title="{x:Static res:Strings.supplier_order_title}"
+      Background="#F5F6FA"
+      Loaded="Page_Loaded"
+      PreviewKeyDown="Page_PreviewKeyDown"
+      Focusable="True">
+
+    <Page.Resources>
+        <!-- Primary Action Button -->
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#4F46E5"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="7">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#4338CA"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Success Button (Green) -->
+        <Style x:Key="SuccessButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Background" Value="#16A34A"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#15803D"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Blue Action Button -->
+        <Style x:Key="BlueButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#1D4ED8"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Purple Alert Button -->
+        <Style x:Key="PurpleButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Background" Value="#7C3AED"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#6D28D9"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Danger Outline Button -->
+        <Style x:Key="DangerOutlineButton" TargetType="Button">
+            <Setter Property="Background" Value="#FEF2F2"/>
+            <Setter Property="Foreground" Value="#DC2626"/>
+            <Setter Property="BorderBrush" Value="#FECACA"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#FEE2E2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Secondary Button -->
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#475569"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#F8FAFC"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Card Container Style -->
+        <Style x:Key="SectionCard" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="Black" BlurRadius="6" ShadowDepth="1" Opacity="0.02"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Field Label -->
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="Margin" Value="2,0,0,4"/>
+        </Style>
+
+        <!-- Field Border -->
+        <Style x:Key="FieldBorder" TargetType="Border">
+            <Setter Property="Background" Value="#F8FAFC"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Height" Value="30"/>
+        </Style>
+
+        <!-- Field TextBox -->
+        <Style x:Key="FieldTextBox" TargetType="TextBox">
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Nexus Signature App-Style ComboBox (matching PurchaseDialog) -->
+        <Style x:Key="DialogComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="Foreground" Value="#0F172A"/>
+                        <Setter Property="Padding" Value="10,8"/>
+                        <Setter Property="FontSize" Value="11.5"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ComboBoxItem">
+                                    <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#F1F5F9"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#EEF2FF"/>
+                                            <Setter Property="Foreground" Value="#4F46E5"/>
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="26"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Grid.ColumnSpan="2" Background="#F6F8FC" CornerRadius="8" BorderBrush="#DDE3EC" BorderThickness="1"/>
+                            <ToggleButton x:Name="ToggleButton" Grid.Column="0" Grid.ColumnSpan="2"
+                                          FocusVisualStyle="{x:Null}"
+                                          IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          ClickMode="Press">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="26"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Grid.ColumnSpan="2" Background="Transparent"/>
+                                            <Path Grid.Column="1" x:Name="Arrow" Fill="#64748B"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  Data="M0,0 L4,4 L8,0 z"/>
+                                        </Grid>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                                <Setter TargetName="Arrow" Property="Fill" Value="#4F46E5"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="ContentSite" Grid.Column="0" IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                                              Margin="10,0,4,0" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                            <TextBox x:Name="PART_EditableTextBox" Grid.Column="0" Margin="1,0,0,0" Padding="9,0" VerticalContentAlignment="Center"
+                                     Style="{x:Null}" Background="Transparent" BorderThickness="0"
+                                     FontSize="11.5" FontWeight="SemiBold" Foreground="#0F172A" Visibility="Collapsed"/>
+                            <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                                <Grid x:Name="DropDown" SnapsToDevicePixels="True"
+                                      MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <Border x:Name="DropDownBorder" Background="White" BorderThickness="1"
+                                            BorderBrush="#DDE3EC" CornerRadius="8" Margin="0,4,0,0">
+                                        <Border.Effect>
+                                            <DropShadowEffect Color="Black" BlurRadius="10" ShadowDepth="4" Opacity="0.15"/>
+                                        </Border.Effect>
+                                        <ScrollViewer Margin="4" SnapsToDevicePixels="True" VerticalScrollBarVisibility="Auto">
+                                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Grid>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEditable" Value="True">
+                                <Setter TargetName="ContentSite" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Column Header Style -->
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#F1F5F9"/>
+            <Setter Property="Foreground" Value="#475569"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="0,0,1,1"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        </Style>
+    </Page.Resources>
+
+    <!-- Main Container -->
+    <Grid Margin="10,6,10,10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- 0. Header Bar -->
+            <RowDefinition Height="*"/>    <!-- 1. Main Content: Dual Panels -->
+            <RowDefinition Height="Auto"/> <!-- 2. Keyboard Shortcuts Legend Bar -->
+            <RowDefinition Height="Auto"/> <!-- 3. Footer Bar -->
+        </Grid.RowDefinitions>
+
+        <!-- 0. Header Bar -->
+        <Border Grid.Row="0" Background="White" CornerRadius="10" BorderBrush="#E2E8F0" BorderThickness="1" Padding="14,8" Margin="0,0,0,8">
+            <Border.Effect>
+                <DropShadowEffect Color="Black" BlurRadius="4" ShadowDepth="1" Opacity="0.02"/>
+            </Border.Effect>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="#EEF2FF" CornerRadius="6" Padding="6" Margin="0,0,10,0">
+                        <fa:PackIconFontAwesome Kind="BoxesPackingSolid" Width="13" Height="13" Foreground="#4F46E5"/>
+                    </Border>
+                    <TextBlock Text="{x:Static res:Strings.supplier_order_title}" FontSize="13.5" FontWeight="ExtraBold" Foreground="#1E293B" VerticalAlignment="Center"/>
+
+                    <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="10,0,6,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="txtOrderNo" Text="BC-0001" FontSize="11" FontWeight="Bold" Foreground="#2563EB"/>
+                    </Border>
+
+                    <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
+                        <TextBlock x:Name="txtOrderDate" Text="01/01/2026 12:00" FontSize="10.5" FontWeight="SemiBold" Foreground="#64748B"/>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 1. Main Content: Dual Panels (Left: Supplier + Product Selection & Preview | Right: Order Items Table) -->
+        <Grid Grid.Row="1" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <!-- Column 0: Supplier Info + Product Selection Card -->
+                <ColumnDefinition x:Name="colSidebar" Width="360" MinWidth="320" MaxWidth="440"/>
+                <!-- Column 1: Resizable Splitter -->
+                <ColumnDefinition Width="8"/>
+                <!-- Column 2: Order Items DataGrid -->
+                <ColumnDefinition x:Name="colOrderGrid" Width="*" MinWidth="420"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- SIDEBAR PANEL (SUPPLIER + PRODUCT SELECTION & LIVE PREVIEW) -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/> <!-- Card 1: Supplier Info -->
+                    <RowDefinition Height="*"/>    <!-- Card 2: Product Search & Live Preview -->
+                </Grid.RowDefinitions>
+
+                <!-- CARD 1: SUPPLIER INFO & LOW STOCK BUTTON -->
+                <Border Grid.Row="0" Style="{StaticResource SectionCard}" Margin="0,0,0,6" Padding="10">
+                    <StackPanel>
+                        <!-- Supplier Title -->
+                        <Grid Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <fa:PackIconFontAwesome Kind="TruckSolid" Width="10" Height="10" Foreground="#4F46E5" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{x:Static res:Strings.supplier_report_col_supplier}" FontSize="11" FontWeight="Bold" Foreground="#1E293B"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Custom Nexus ComboBox for Supplier -->
+                        <ComboBox x:Name="cmbSupplier" Style="{StaticResource DialogComboBoxStyle}"
+                                  SelectionChanged="CmbSupplier_SelectionChanged" DisplayMemberPath="Nom" SelectedValuePath="ID"
+                                  Margin="0,0,0,6"/>
+
+                        <!-- Supplier Details Box -->
+                        <Border x:Name="pnlSupplierDetails" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock x:Name="txtSupplierContact" Text="" FontSize="10" Foreground="#475569" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="txtSupplierAddress" Text="" FontSize="9.5" Foreground="#64748B" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Auto-Add Low Stock Products Button -->
+                        <Button Click="BtnAddLowStock_Click" Style="{StaticResource PurpleButton}" Height="30">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <fa:PackIconFontAwesome Kind="TriangleExclamationSolid" Width="10" Height="10" Foreground="White" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{x:Static res:Strings.supplier_order_add_low_stock}" FontSize="10.5" FontWeight="Bold"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- CARD 2: PRODUCT SELECTION & LIVE PREVIEW -->
+                <Border Grid.Row="1" Style="{StaticResource SectionCard}" Margin="0" Padding="10">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/> <!-- Title -->
+                            <RowDefinition Height="Auto"/> <!-- Search Box -->
+                            <RowDefinition Height="*"/>    <!-- Preview Card -->
+                        </Grid.RowDefinitions>
+
+                        <!-- Title -->
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
+                            <fa:PackIconFontAwesome Kind="EyeSolid" Width="10" Height="10" Foreground="#4F46E5" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.supplier_order_preview_product}" FontSize="11" FontWeight="Bold" Foreground="#1E293B"/>
+                        </StackPanel>
+
+                        <!-- Search Input + Autocomplete Popup -->
+                        <Grid Grid.Row="1" Margin="0,0,0,8">
+                            <Border Style="{StaticResource FieldBorder}">
+                                <Grid>
+                                    <TextBox x:Name="txtProductSearch" Style="{StaticResource FieldTextBox}"
+                                             TextChanged="TxtProductSearch_TextChanged" KeyDown="TxtProductSearch_KeyDown"
+                                             Padding="26,0,24,0"/>
+                                    <fa:PackIconFontAwesome Kind="MagnifyingGlassSolid" Width="10" Height="10" Foreground="#94A3B8"
+                                                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False"/>
+                                    <TextBlock x:Name="lblSearchHint" Text="{x:Static res:Strings.supplier_order_search_product}"
+                                               Foreground="#94A3B8" FontSize="10" VerticalAlignment="Center" Margin="28,0,0,0" IsHitTestVisible="False"/>
+                                    <Button x:Name="btnClearProductSearch" Click="BtnClearProductSearch_Click"
+                                            Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" Width="18" Height="18" Visibility="Collapsed">
+                                        <fa:PackIconFontAwesome Kind="CircleXmarkSolid" Width="9" Height="9" Foreground="#94A3B8"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <!-- Autocomplete Results Popup -->
+                            <Popup x:Name="popProductSearch" PlacementTarget="{Binding ElementName=txtProductSearch}" Placement="Bottom"
+                                   IsOpen="False" StaysOpen="False" AllowsTransparency="True">
+                                <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" MaxHeight="240" Width="338">
+                                    <Border.Effect>
+                                        <DropShadowEffect Color="#000000" BlurRadius="10" Opacity="0.15" Direction="270"/>
+                                    </Border.Effect>
+                                    <ListBox x:Name="lstProductResults" SelectionChanged="LstProductResults_SelectionChanged"
+                                             KeyDown="LstProductResults_KeyDown" BorderThickness="0" Padding="4">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Padding="6,4" BorderBrush="#F1F5F9" BorderThickness="0,0,0,1" CornerRadius="6">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto"/>
+                                                            <RowDefinition Height="Auto"/>
+                                                        </Grid.RowDefinitions>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <!-- Row 0: Designation & Price -->
+                                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Designation}" FontWeight="Bold" FontSize="11" Foreground="#1E293B" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding UnitPrice, StringFormat='{}{0:N2} DA'}" FontWeight="Bold" FontSize="10.5" Foreground="#047857"/>
+
+                                                        <!-- Row 1: Barcode / Ref / Stock status -->
+                                                        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,2,0,0">
+                                                            <Border Background="#F1F5F9" CornerRadius="3" Padding="4,1" Margin="0,0,6,0">
+                                                                <TextBlock Text="{Binding Reference}" FontSize="9" Foreground="#475569" FontWeight="SemiBold"/>
+                                                            </Border>
+                                                            <TextBlock Text="Stock: " FontSize="9.5" Foreground="#64748B"/>
+                                                            <TextBlock Text="{Binding CurrentStock, StringFormat='N0'}" FontSize="9.5" FontWeight="Bold" Foreground="#1E293B" Margin="0,0,6,0"/>
+                                                            <TextBlock Text="Min: " FontSize="9.5" Foreground="#64748B"/>
+                                                            <TextBlock Text="{Binding MinStock, StringFormat='N0'}" FontSize="9.5" Foreground="#64748B"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Border>
+                            </Popup>
+                        </Grid>
+
+                        <!-- LIVE PRODUCT PREVIEW CARD (MATCHING USER SCREENSHOT) -->
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="pnlProductPreview">
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="10">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/> <!-- 0. Photo & Designation -->
+                                            <RowDefinition Height="Auto"/> <!-- 1. Chips (Ref, Barcode, Marque) -->
+                                            <RowDefinition Height="Auto"/> <!-- 2. Stock Indicators (Current, Min, Badge) -->
+                                            <RowDefinition Height="Auto"/> <!-- 3. Quantity & Price inputs -->
+                                            <RowDefinition Height="Auto"/> <!-- 4. Total & Add Button -->
+                                        </Grid.RowDefinitions>
+
+                                        <!-- Row 0: Photo & Designation + Close 'x' Button -->
+                                        <Grid Grid.Row="0" Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/> <!-- Close Button -->
+                                                <ColumnDefinition Width="*"/>    <!-- Designation & Subtitle -->
+                                                <ColumnDefinition Width="54"/>   <!-- Photo Thumbnail Box -->
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Clear Preview 'x' Button -->
+                                            <Button Grid.Column="0" Click="BtnClearPreview_Click" Background="Transparent" BorderThickness="0"
+                                                    Cursor="Hand" VerticalAlignment="Top" Padding="2" Margin="0,0,6,0" ToolTip="Effacer">
+                                                <fa:PackIconFontAwesome Kind="XmarkSolid" Width="10" Height="10" Foreground="#94A3B8"/>
+                                            </Button>
+
+                                            <!-- Product Designation & Category/Hint -->
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,6,0">
+                                                <TextBlock x:Name="lblPreviewDesignation" Text="{x:Static res:Strings.supplier_order_select_product}"
+                                                           FontSize="12" FontWeight="Bold" Foreground="#1E293B" TextWrapping="Wrap"/>
+                                                <TextBlock x:Name="lblPreviewCategory" Text="{x:Static res:Strings.supplier_order_empty_order_hint}"
+                                                           FontSize="10" Foreground="#64748B" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                            </StackPanel>
+
+                                            <!-- Photo Thumbnail Box (Square) -->
+                                            <Border Grid.Column="2" Width="52" Height="52" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                                                <Grid>
+                                                    <Image x:Name="imgProductPreview" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                    <fa:PackIconFontAwesome x:Name="icoNoImage" Kind="ImageRegular" Width="18" Height="18" Foreground="#CBD5E1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
+
+                                        <!-- Row 1: Chips Bar (Ref, Barcode, Brand) -->
+                                        <WrapPanel Grid.Row="1" Margin="0,0,0,6">
+                                            <Border Background="#EFF6FF" CornerRadius="4" Padding="5,2" Margin="0,0,5,3">
+                                                <TextBlock x:Name="lblPreviewRef" Text="Réf: -" FontSize="9.5" FontWeight="SemiBold" Foreground="#1E40AF"/>
+                                            </Border>
+                                            <Border Background="#F1F5F9" CornerRadius="4" Padding="5,2" Margin="0,0,5,3">
+                                                <TextBlock x:Name="lblPreviewBarcode" Text="Code: -" FontSize="9.5" FontWeight="SemiBold" Foreground="#475569"/>
+                                            </Border>
+                                            <Border Background="#F1F5F9" CornerRadius="4" Padding="5,2" Margin="0,0,5,3">
+                                                <TextBlock x:Name="lblPreviewMarque" Text="Marque: -" FontSize="9.5" Foreground="#64748B"/>
+                                            </Border>
+                                        </WrapPanel>
+
+                                        <!-- Row 2: Stock Indicators (Current Stock | Min Stock | Stock Status Badge) -->
+                                        <Border Grid.Row="2" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="6,4" Margin="0,0,0,8">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- Current Stock -->
+                                                <StackPanel Grid.Column="0" HorizontalAlignment="Center">
+                                                    <TextBlock Text="{x:Static res:Strings.supplier_order_col_current_stock}" FontSize="8.5" Foreground="#64748B" HorizontalAlignment="Center"/>
+                                                    <TextBlock x:Name="lblPreviewCurrentStock" Text="0" FontSize="11.5" FontWeight="Bold" Foreground="#1E293B" HorizontalAlignment="Center"/>
+                                                </StackPanel>
+
+                                                <!-- Min Stock -->
+                                                <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                                                    <TextBlock Text="{x:Static res:Strings.supplier_order_col_min_stock}" FontSize="8.5" Foreground="#64748B" HorizontalAlignment="Center"/>
+                                                    <TextBlock x:Name="lblPreviewMinStock" Text="0" FontSize="11.5" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
+                                                </StackPanel>
+
+                                                <!-- Stock Status Badge -->
+                                                <StackPanel Grid.Column="2" HorizontalAlignment="Center">
+                                                    <TextBlock Text="État Stock" FontSize="8.5" Foreground="#64748B" HorizontalAlignment="Center"/>
+                                                    <Border x:Name="bdPreviewStockBadge" Background="#F1F5F9" CornerRadius="4" Padding="4,1" Margin="0,1,0,0">
+                                                        <TextBlock x:Name="lblPreviewStockStatus" Text="-" FontSize="9" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center"/>
+                                                    </Border>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+
+                                        <!-- Row 3: Order Quantity & Purchase Price Inputs -->
+                                        <Grid Grid.Row="3" Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Quantity Input -->
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{x:Static res:Strings.supplier_order_qty_to_order}" Style="{StaticResource FieldLabel}"/>
+                                                <Border Style="{StaticResource FieldBorder}">
+                                                    <TextBox x:Name="txtOrderQty" Style="{StaticResource FieldTextBox}"
+                                                             Text="1" TextAlignment="Center" FontWeight="Bold" Foreground="#1E3A8A"
+                                                             TextChanged="Inputs_TextChanged" KeyDown="Input_KeyDown"/>
+                                                </Border>
+                                            </StackPanel>
+
+                                            <!-- Purchase Price Input -->
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="{x:Static res:Strings.stock_col_purchase_price}" Style="{StaticResource FieldLabel}"/>
+                                                <Border Style="{StaticResource FieldBorder}">
+                                                    <TextBox x:Name="txtUnitPrice" Style="{StaticResource FieldTextBox}"
+                                                             Text="0" TextAlignment="Right" FontWeight="SemiBold" Foreground="#047857"
+                                                             TextChanged="Inputs_TextChanged" KeyDown="Input_KeyDown"/>
+                                                </Border>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <!-- Row 4: Total & Add Button -->
+                                        <Grid Grid.Row="4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Amount Display -->
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                <TextBlock Text="{x:Static res:Strings.purchase_col_amount}" FontSize="8.5" Foreground="#64748B"/>
+                                                <TextBlock x:Name="lblPreviewLineTotal" Text="0.00 DA" FontSize="13" FontWeight="ExtraBold" Foreground="#1E293B"/>
+                                            </StackPanel>
+
+                                            <!-- Green Add Button -->
+                                            <Button Grid.Column="1" Click="BtnAddProduct_Click" Style="{StaticResource SuccessButton}" Height="30" Padding="14,0">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <fa:PackIconFontAwesome Kind="PlusSolid" Width="9" Height="9" Foreground="White" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{x:Static res:Strings.add}" FontSize="11" FontWeight="Bold"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- RESIZABLE SPLITTER -->
+            <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" Background="Transparent" Cursor="SizeWE"/>
+
+            <!-- MAIN ORDER ITEMS PANEL (ARTICLES DE LA COMMANDE) -->
+            <Border Grid.Column="2" Style="{StaticResource SectionCard}" Margin="0" Padding="10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/> <!-- Table Header Bar -->
+                        <RowDefinition Height="*"/>    <!-- DataGrid -->
+                    </Grid.RowDefinitions>
+
+                    <!-- Table Header Bar -->
+                    <Grid Grid.Row="0" Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <fa:PackIconFontAwesome Kind="ListCheckSolid" Width="11" Height="11" Foreground="#4F46E5" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.supplier_order_items_list}" FontSize="12" FontWeight="ExtraBold" Foreground="#1E293B"/>
+                            <Border Background="#EEF2FF" CornerRadius="10" Padding="8,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="lblHeaderItemsCount" Text="0" FontSize="10" FontWeight="Bold" Foreground="#4F46E5"/>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Hint Text -->
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="💡 Modifiez la quantité ou le prix directement dans le tableau"
+                                   FontSize="9.5" Foreground="#94A3B8"/>
+
+                        <!-- Clear Order Button -->
+                        <Button Grid.Column="3" Click="BtnClearOrder_Click" Style="{StaticResource DangerOutlineButton}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <fa:PackIconFontAwesome Kind="TrashCanRegular" Width="9" Height="9" Foreground="#DC2626" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{x:Static res:Strings.supplier_order_clear_order}"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <!-- DataGrid of Order Items -->
+                    <Grid Grid.Row="1">
+                        <DataGrid x:Name="dgvOrderItems" AutoGenerateColumns="False" CanUserAddRows="False"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                  HorizontalGridLinesBrush="#E2E8F0"
+                                  Background="White" BorderBrush="#E2E8F0" BorderThickness="1"
+                                  RowHeight="30" FontSize="11" SelectionMode="Single"
+                                  SelectionChanged="DgvOrderItems_SelectionChanged"
+                                  LoadingRow="DgvOrderItems_LoadingRow"
+                                  PreviewKeyDown="DgvOrderItems_PreviewKeyDown">
+
+                            <DataGrid.CellStyle>
+                                <Style TargetType="DataGridCell">
+                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                    <Setter Property="Padding" Value="4,0"/>
+                                    <Setter Property="BorderThickness" Value="0"/>
+                                    <Setter Property="FontSize" Value="10.5"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                </Style>
+                            </DataGrid.CellStyle>
+
+                            <DataGrid.RowStyle>
+                                <Style TargetType="DataGridRow">
+                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                    <Setter Property="Height" Value="30"/>
+                                    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                                    <Setter Property="BorderBrush" Value="#F1F5F9"/>
+                                    <Setter Property="Background" Value="White"/>
+                                    <Setter Property="Foreground" Value="#1E293B"/>
+                                    <Style.Triggers>
+                                        <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                                            <Setter Property="Background" Value="#F8FAFC"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter Property="Background" Value="#EEF2FF"/>
+                                            <Setter Property="Foreground" Value="#1E3A8A"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.RowStyle>
+
+                            <DataGrid.Columns>
+                                <!-- # -->
+                                <DataGridTextColumn x:Name="colGridNum" Header="#" Binding="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=GetIndex, Mode=OneWay}" Width="28" IsReadOnly="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="HorizontalAlignment" Value="Center"/>
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="Foreground" Value="#94A3B8"/>
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+
+                                <!-- Barcode -->
+                                <DataGridTextColumn x:Name="colGridBarcode" Header="{x:Static res:Strings.stock_barcode}" Binding="{Binding CodeBarres}" Width="95" IsReadOnly="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="Foreground" Value="#475569"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+
+                                <!-- Reference -->
+                                <DataGridTextColumn x:Name="colGridRef" Header="{x:Static res:Strings.stock_col_reference}" Binding="{Binding Reference}" Width="90" IsReadOnly="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="FontWeight" Value="Bold"/>
+                                            <Setter Property="Foreground" Value="#1E293B"/>
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+
+                                <!-- Designation -->
+                                <DataGridTextColumn x:Name="colGridDesignation" Header="{x:Static res:Strings.stock_col_designation}" Binding="{Binding Designation}" Width="*" IsReadOnly="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                            <Setter Property="Foreground" Value="#0F172A"/>
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+
+                                <!-- Marque -->
+                                <DataGridTextColumn x:Name="colGridMarque" Header="{x:Static res:Strings.stock_col_brand}" Binding="{Binding Marque}" Width="75" IsReadOnly="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="Foreground" Value="#64748B"/>
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+
+                                <!-- Category -->
+                                <DataGridTextColumn x:Name="colGridCategory" Header="{x:Static res:Strings.stock_col_category}" Binding="{Binding Category}" Width="75" IsReadOnly="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="Foreground" Value="#64748B"/>
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+
+                                <!-- Unit -->
+                                <DataGridTextColumn x:Name="colGridUnit" Header="{x:Static res:Strings.stock_col_unit}" Binding="{Binding UnitDisplay}" Width="50" IsReadOnly="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="HorizontalAlignment" Value="Center"/>
+                                            <Setter Property="Foreground" Value="#64748B"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+
+                                <!-- Current Stock -->
+                                <DataGridTextColumn x:Name="colGridCurrentStock" Header="{x:Static res:Strings.supplier_order_col_current_stock}" Binding="{Binding CurrentStock, StringFormat='N0'}" Width="55" IsReadOnly="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="HorizontalAlignment" Value="Center"/>
+                                            <Setter Property="FontWeight" Value="Bold"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+
+                                <!-- Min Stock -->
+                                <DataGridTextColumn x:Name="colGridMinStock" Header="{x:Static res:Strings.supplier_order_col_min_stock}" Binding="{Binding MinStock, StringFormat='N0'}" Width="52" IsReadOnly="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="HorizontalAlignment" Value="Center"/>
+                                            <Setter Property="Foreground" Value="#94A3B8"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+
+                                <!-- Editable Qty to Order -->
+                                <DataGridTemplateColumn x:Name="colGridOrderQty" Header="{x:Static res:Strings.supplier_order_qty_to_order}" Width="65">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4" Height="22" Margin="1">
+                                                <TextBox Text="{Binding OrderQty, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, StringFormat='0.##'}"
+                                                         TextAlignment="Center" FontWeight="Bold" Foreground="#1E3A8A" FontSize="11"
+                                                         Background="Transparent" BorderThickness="0" VerticalContentAlignment="Center"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <!-- Editable Purchase Price -->
+                                <DataGridTemplateColumn x:Name="colGridUnitPrice" Header="{x:Static res:Strings.stock_col_purchase_price}" Width="75">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4" Height="22" Margin="1">
+                                                <TextBox Text="{Binding UnitPrice, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, StringFormat='0.##'}"
+                                                         TextAlignment="Right" FontWeight="SemiBold" Foreground="#047857" FontSize="10.5"
+                                                         Background="Transparent" BorderThickness="0" VerticalContentAlignment="Center" Padding="0,0,4,0"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <!-- Line Total -->
+                                <DataGridTextColumn x:Name="colGridTotal" Header="{x:Static res:Strings.purchase_col_amount}" Binding="{Binding TotalEstimated, StringFormat='N2'}" Width="80" IsReadOnly="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="HorizontalAlignment" Value="Right"/>
+                                            <Setter Property="FontWeight" Value="ExtraBold"/>
+                                            <Setter Property="Foreground" Value="#0F172A"/>
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                            <Setter Property="Padding" Value="0,0,4,0"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+
+                                <!-- Delete Button -->
+                                <DataGridTemplateColumn Width="30">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Click="BtnDeleteItem_Click" Tag="{Binding}" Background="Transparent" BorderThickness="0" Cursor="Hand" Width="22" Height="22">
+                                                <fa:PackIconFontAwesome Kind="TrashCanRegular" Width="10" Height="10" Foreground="#EF4444"/>
+                                            </Button>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <!-- Empty State Overlay for Order Items -->
+                        <StackPanel x:Name="pnlEmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+                            <Border Background="#EEF2FF" CornerRadius="12" Width="44" Height="44" HorizontalAlignment="Center" Margin="0,0,0,8">
+                                <fa:PackIconFontAwesome Kind="BoxesPackingSolid" Width="18" Height="18" Foreground="#4F46E5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="{x:Static res:Strings.supplier_order_empty_order}" FontSize="12" FontWeight="Bold" Foreground="#334155" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.supplier_order_empty_order_hint}" FontSize="10" Foreground="#94A3B8" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- 2. Keyboard Shortcuts Legend Bar -->
+        <Border Grid.Row="2" Background="White" CornerRadius="8" BorderBrush="#E2E8F0" BorderThickness="1" Padding="12,5" Margin="0,0,0,8">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Border Background="#EEF2FF" CornerRadius="4" Padding="5,1" Margin="0,0,4,0">
+                    <TextBlock Text="F3" FontSize="9.5" FontWeight="ExtraBold" Foreground="#4F46E5"/>
+                </Border>
+                <TextBlock Text="{x:Static res:Strings.search}" FontSize="9.5" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,14,0"/>
+
+                <Border Background="#EEF2FF" CornerRadius="4" Padding="5,1" Margin="0,0,4,0">
+                    <TextBlock Text="Enter" FontSize="9.5" FontWeight="ExtraBold" Foreground="#4F46E5"/>
+                </Border>
+                <TextBlock Text="{x:Static res:Strings.add}" FontSize="9.5" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,14,0"/>
+
+                <Border Background="#EEF2FF" CornerRadius="4" Padding="5,1" Margin="0,0,4,0">
+                    <TextBlock Text="F4" FontSize="9.5" FontWeight="ExtraBold" Foreground="#4F46E5"/>
+                </Border>
+                <TextBlock Text="{x:Static res:Strings.supplier_order_switch_table}" FontSize="9.5" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,14,0"/>
+
+                <Border Background="#EEF2FF" CornerRadius="4" Padding="5,1" Margin="0,0,4,0">
+                    <TextBlock Text="+ / -" FontSize="9.5" FontWeight="ExtraBold" Foreground="#4F46E5"/>
+                </Border>
+                <TextBlock Text="{x:Static res:Strings.stock_quantity}" FontSize="9.5" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,14,0"/>
+
+                <Border Background="#FEE2E2" CornerRadius="4" Padding="5,1" Margin="0,0,4,0">
+                    <TextBlock Text="Del" FontSize="9.5" FontWeight="ExtraBold" Foreground="#DC2626"/>
+                </Border>
+                <TextBlock Text="{x:Static res:Strings.dialog_delete}" FontSize="9.5" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,14,0"/>
+
+                <Border Background="#EFF6FF" CornerRadius="4" Padding="5,1" Margin="0,0,4,0">
+                    <TextBlock Text="F5" FontSize="9.5" FontWeight="ExtraBold" Foreground="#2563EB"/>
+                </Border>
+                <TextBlock Text="{x:Static res:Strings.supplier_report_preview}" FontSize="9.5" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,14,0"/>
+
+                <Border Background="#ECFDF5" CornerRadius="4" Padding="5,1" Margin="0,0,4,0">
+                    <TextBlock Text="Ctrl+S" FontSize="9.5" FontWeight="ExtraBold" Foreground="#059669"/>
+                </Border>
+                <TextBlock Text="{x:Static res:Strings.supplier_order_send_btn}" FontSize="9.5" Foreground="#64748B" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
+        <!-- 3. Footer Bar: Notes + KPI Summary + Actions -->
+        <Border Grid.Row="3" Background="White" CornerRadius="10" BorderBrush="#E2E8F0" BorderThickness="1" Padding="12,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>     <!-- Notes -->
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="Auto"/>  <!-- Toast notification -->
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="Auto"/>  <!-- KPI Totals Summary -->
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="Auto"/>  <!-- Action Buttons -->
+                </Grid.ColumnDefinitions>
+
+                <!-- Order Notes -->
+                <Grid Grid.Column="0">
+                    <Border BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Background="#F8FAFC" Height="30">
+                        <Grid>
+                            <TextBox x:Name="txtOrderNotes" BorderThickness="0" Background="Transparent"
+                                     FontSize="10" FontWeight="SemiBold"
+                                     Padding="24,0,8,0" VerticalContentAlignment="Center"/>
+                            <fa:PackIconFontAwesome Kind="PenToSquareRegular" Width="10" Height="10" Foreground="#94A3B8"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False"/>
+                            <TextBlock x:Name="lblNotesHint" Text="{x:Static res:Strings.supplier_order_notes_hint}"
+                                       Foreground="#94A3B8" FontSize="10" VerticalAlignment="Center" Margin="26,0,0,0" IsHitTestVisible="False"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Instant Toast Notification -->
+                <Border Grid.Column="2" x:Name="pnlToast" Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1" CornerRadius="6"
+                        Padding="8,2" VerticalAlignment="Center" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <fa:PackIconFontAwesome Kind="CheckSolid" Width="9" Height="9" Foreground="#047857" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                        <TextBlock x:Name="lblToastMessage" Text="" FontSize="10" FontWeight="Bold" Foreground="#047857" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- KPI Totals Summary Box -->
+                <Border Grid.Column="4" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8,2">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Margin="0,0,10,0">
+                            <TextBlock Text="{x:Static res:Strings.supplier_order_items_list}" FontSize="8" Foreground="#64748B"/>
+                            <TextBlock x:Name="lblItemsCount" Text="0" FontSize="11" FontWeight="Bold" Foreground="#1E293B"/>
+                        </StackPanel>
+
+                        <Border Width="1" Background="#E2E8F0" Margin="0,2,10,2"/>
+
+                        <StackPanel Margin="0,0,10,0">
+                            <TextBlock Text="{x:Static res:Strings.rpt_total_qty}" FontSize="8" Foreground="#64748B"/>
+                            <TextBlock x:Name="lblTotalQty" Text="0" FontSize="11" FontWeight="Bold" Foreground="#2563EB"/>
+                        </StackPanel>
+
+                        <Border Width="1" Background="#E2E8F0" Margin="0,2,10,2"/>
+
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.supplier_order_total_estimated}" FontSize="8" Foreground="#64748B"/>
+                            <TextBlock x:Name="lblTotalEstimated" Text="0.00 DA" FontSize="12.5" FontWeight="ExtraBold" Foreground="#16A34A"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Action Buttons: Preview PDF & Unified Send Order Button -->
+                <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Preview PDF -->
+                    <Button Click="BtnPreviewPdf_Click" Style="{StaticResource BlueButton}" Height="30" Margin="0,0,6,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <fa:PackIconFontAwesome Kind="FilePdfRegular" Width="10" Height="10" Foreground="White" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.supplier_report_preview}" FontSize="10.5" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Button>
+
+                    <!-- UNIFIED SEND ORDER BUTTON (WhatsApp & Email Dialog) -->
+                    <Button Click="BtnSendOrder_Click" Style="{StaticResource SuccessButton}" Height="30">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <fa:PackIconFontAwesome Kind="PaperPlaneSolid" Width="10" Height="10" Foreground="White" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.supplier_order_send_btn}" FontSize="10.5" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Page>

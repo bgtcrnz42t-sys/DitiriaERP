@@ -6214,4 +6214,97 @@
   <data name="settings_debt_msg_preview_title" xml:space="preserve">
     <value>معاينة حية للرسالة (كما يستلمها الزبون)</value>
   </data>
+  <data name="supplier_order_title" xml:space="preserve">
+    <value>طلبية شراء المورد</value>
+  </data>
+  <data name="supplier_order_btn" xml:space="preserve">
+    <value>طلبية شراء</value>
+  </data>
+  <data name="supplier_order_add_low_stock" xml:space="preserve">
+    <value>إضافة المواد النافذة / حد المخزون</value>
+  </data>
+  <data name="supplier_order_low_stock_added" xml:space="preserve">
+    <value>تمت إضافة {0} مادة تحت حد المخزون الأدنى.</value>
+  </data>
+  <data name="supplier_order_no_low_stock" xml:space="preserve">
+    <value>لا توجد مواد نافذة أو تحت حد المخزون الأدنى.</value>
+  </data>
+  <data name="supplier_order_search_product" xml:space="preserve">
+    <value>بحث عن مادة (باركود، رمز، تعيين)...</value>
+  </data>
+  <data name="supplier_order_qty_to_order" xml:space="preserve">
+    <value>الكمية المطلوبة</value>
+  </data>
+  <data name="supplier_order_items_count" xml:space="preserve">
+    <value>المواد: {0}</value>
+  </data>
+  <data name="supplier_order_total_estimated" xml:space="preserve">
+    <value>المجموع التقديري</value>
+  </data>
+  <data name="supplier_order_col_current_stock" xml:space="preserve">
+    <value>المخزون الحالي</value>
+  </data>
+  <data name="supplier_order_col_min_stock" xml:space="preserve">
+    <value>الحد الأدنى</value>
+  </data>
+  <data name="supplier_order_whatsapp_template" xml:space="preserve">
+    <value>مرحبا {fournisseur}،&#xA;تجدون مرفقا طلبية الشراء رقم #{order_no}.&#xA;عدد المواد: {items_count}&#xA;المبلغ التقديري: {total} دج&#xA;شكرا، {shop}</value>
+  </data>
+  <data name="supplier_statement_whatsapp_template" xml:space="preserve">
+    <value>مرحبا {fournisseur}،&#xA;تجدون مرفقا كشف الحساب بتاريخ {date}.&#xA;مجموع المشتريات: {credit} دج | المدفوع: {versement} دج | الرصيد المتبقي: {reste} دج.&#xA;تحياتنا، {shop}</value>
+  </data>
+  <data name="send_supplier_statement_title" xml:space="preserve">
+    <value>كشف حساب المورد</value>
+  </data>
+  <data name="send_supplier_order_title" xml:space="preserve">
+    <value>إرسال طلبية الشراء</value>
+  </data>
+  <data name="send_supplier_purchase_title" xml:space="preserve">
+    <value>إرسال فاتورة المشتريات</value>
+  </data>
+  <data name="supplier_statement_send_btn" xml:space="preserve">
+    <value>إرسال الكشف</value>
+  </data>
+  <data name="supplier_doc_balance_owed" xml:space="preserve">
+    <value>الرصيد المتبقي للمورد</value>
+  </data>
+  <data name="supplier_order_preview_product" xml:space="preserve">
+    <value>معاينة المادة</value>
+  </data>
+  <data name="supplier_order_items_list" xml:space="preserve">
+    <value>مواد طلبية الشراء</value>
+  </data>
+  <data name="supplier_order_notes_hint" xml:space="preserve">
+    <value>ملاحظات أو تعليمات للمورد...</value>
+  </data>
+  <data name="supplier_order_select_product" xml:space="preserve">
+    <value>اختر مادة</value>
+  </data>
+  <data name="supplier_order_catalog_title" xml:space="preserve">
+    <value>كتالوج المخزون</value>
+  </data>
+  <data name="supplier_order_clear_order" xml:space="preserve">
+    <value>إفراغ الطلبية</value>
+  </data>
+  <data name="supplier_order_clear_confirm" xml:space="preserve">
+    <value>هل أنت متأكد من رغبتك في إفراغ جميع المواد من هذه الطلبية؟</value>
+  </data>
+  <data name="supplier_order_item_added" xml:space="preserve">
+    <value>تمت إضافة {0} إلى الطلبية</value>
+  </data>
+  <data name="supplier_order_empty_order" xml:space="preserve">
+    <value>لم يتم إضافة مواد للطلبية بعد</value>
+  </data>
+  <data name="supplier_order_empty_order_hint" xml:space="preserve">
+    <value>انقر مرتين أو اضغط Enter على أي مادة من الكتالوج لإضافتها</value>
+  </data>
+  <data name="supplier_order_double_click_hint" xml:space="preserve">
+    <value>نقر مزدوج أو Enter للإضافة</value>
+  </data>
+  <data name="supplier_order_switch_table" xml:space="preserve">
+    <value>تبديل الجدول</value>
+  </data>
+  <data name="supplier_order_send_btn" xml:space="preserve">
+    <value>إرسال الطلبية</value>
+  </data>
 </root>

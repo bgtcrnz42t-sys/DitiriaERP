@@ -6204,4 +6204,97 @@ Message: {0}</value>
   <data name="settings_debt_msg_preview_title" xml:space="preserve">
     <value>Live Message Preview (Customer View)</value>
   </data>
+  <data name="supplier_order_title" xml:space="preserve">
+    <value>Supplier Purchase Order</value>
+  </data>
+  <data name="supplier_order_btn" xml:space="preserve">
+    <value>Purchase Order</value>
+  </data>
+  <data name="supplier_order_add_low_stock" xml:space="preserve">
+    <value>Auto-Add Low Stock</value>
+  </data>
+  <data name="supplier_order_low_stock_added" xml:space="preserve">
+    <value>{0} low-stock item(s) added to the order.</value>
+  </data>
+  <data name="supplier_order_no_low_stock" xml:space="preserve">
+    <value>No low-stock items found.</value>
+  </data>
+  <data name="supplier_order_search_product" xml:space="preserve">
+    <value>Search product (Barcode, Ref, Designation)...</value>
+  </data>
+  <data name="supplier_order_qty_to_order" xml:space="preserve">
+    <value>Order Qty</value>
+  </data>
+  <data name="supplier_order_items_count" xml:space="preserve">
+    <value>Items: {0}</value>
+  </data>
+  <data name="supplier_order_total_estimated" xml:space="preserve">
+    <value>Estimated Total</value>
+  </data>
+  <data name="supplier_order_col_current_stock" xml:space="preserve">
+    <value>Current Stock</value>
+  </data>
+  <data name="supplier_order_col_min_stock" xml:space="preserve">
+    <value>Min Stock</value>
+  </data>
+  <data name="supplier_order_whatsapp_template" xml:space="preserve">
+    <value>Hello {fournisseur},&#xA;Please find attached our purchase order #{order_no}.&#xA;Items: {items_count}&#xA;Estimated Total: {total} DA&#xA;Thank you, {shop}</value>
+  </data>
+  <data name="supplier_statement_whatsapp_template" xml:space="preserve">
+    <value>Hello {fournisseur},&#xA;Please find attached our account statement as of {date}.&#xA;Total Purchases: {credit} DA | Total Paid: {versement} DA | Remaining Balance: {reste} DA.&#xA;Regards, {shop}</value>
+  </data>
+  <data name="send_supplier_statement_title" xml:space="preserve">
+    <value>Supplier Account Statement</value>
+  </data>
+  <data name="send_supplier_order_title" xml:space="preserve">
+    <value>Send Purchase Order</value>
+  </data>
+  <data name="send_supplier_purchase_title" xml:space="preserve">
+    <value>Send Purchase Invoice</value>
+  </data>
+  <data name="supplier_statement_send_btn" xml:space="preserve">
+    <value>Send Statement</value>
+  </data>
+  <data name="supplier_doc_balance_owed" xml:space="preserve">
+    <value>Balance Owed to Supplier</value>
+  </data>
+  <data name="supplier_order_preview_product" xml:space="preserve">
+    <value>Product Preview</value>
+  </data>
+  <data name="supplier_order_items_list" xml:space="preserve">
+    <value>Order Items</value>
+  </data>
+  <data name="supplier_order_notes_hint" xml:space="preserve">
+    <value>Notes or instructions for supplier...</value>
+  </data>
+  <data name="supplier_order_select_product" xml:space="preserve">
+    <value>Select a product</value>
+  </data>
+  <data name="supplier_order_catalog_title" xml:space="preserve">
+    <value>Stock Catalog</value>
+  </data>
+  <data name="supplier_order_clear_order" xml:space="preserve">
+    <value>Clear Order</value>
+  </data>
+  <data name="supplier_order_clear_confirm" xml:space="preserve">
+    <value>Are you sure you want to clear all items from this order?</value>
+  </data>
+  <data name="supplier_order_item_added" xml:space="preserve">
+    <value>{0} added to order</value>
+  </data>
+  <data name="supplier_order_empty_order" xml:space="preserve">
+    <value>No products in the order yet</value>
+  </data>
+  <data name="supplier_order_empty_order_hint" xml:space="preserve">
+    <value>Double-click or press Enter on any product from the catalog to add it</value>
+  </data>
+  <data name="supplier_order_double_click_hint" xml:space="preserve">
+    <value>Double-click or Enter to add</value>
+  </data>
+  <data name="supplier_order_switch_table" xml:space="preserve">
+    <value>Switch Table</value>
+  </data>
+  <data name="supplier_order_send_btn" xml:space="preserve">
+    <value>Send Order</value>
+  </data>
 </root>
