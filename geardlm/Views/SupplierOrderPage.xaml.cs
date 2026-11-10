@@ -204,6 +204,17 @@ namespace Nexus.Views
                 pnlSupplierDetails.Visibility = Visibility.Collapsed;
             }
         }
+
+        private void CmbSupplier_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                cmbSupplier.IsDropDownOpen = false;
+                txtProductSearch.Focus();
+                txtProductSearch.SelectAll();
+                e.Handled = true;
+            }
+        }
         #endregion
 
         #region Auto-Add Low Stock
@@ -270,9 +281,34 @@ namespace Nexus.Views
         {
             if (!_isInitialized) return;
 
-            string q = txtProductSearch.Text.Trim();
-            lblSearchHint.Visibility = string.IsNullOrEmpty(q) ? Visibility.Visible : Visibility.Collapsed;
-            btnClearProductSearch.Visibility = string.IsNullOrEmpty(q) ? Visibility.Collapsed : Visibility.Visible;
+            string raw = txtProductSearch.Text.Trim();
+            lblSearchHint.Visibility = string.IsNullOrEmpty(raw) ? Visibility.Visible : Visibility.Collapsed;
+            btnClearProductSearch.Visibility = string.IsNullOrEmpty(raw) ? Visibility.Collapsed : Visibility.Visible;
+
+            string q = raw;
+            decimal multiplier = 1;
+            if (raw.Contains('*'))
+            {
+                var parts = raw.Split('*');
+                if (parts.Length == 2)
+                {
+                    if (decimal.TryParse(parts[0], NumberStyles.Any, CultureInfo.InvariantCulture, out decimal m1) && m1 > 0)
+                    {
+                        multiplier = m1;
+                        q = parts[1].Trim();
+                    }
+                    else if (decimal.TryParse(parts[1], NumberStyles.Any, CultureInfo.InvariantCulture, out decimal m2) && m2 > 0)
+                    {
+                        multiplier = m2;
+                        q = parts[0].Trim();
+                    }
+                }
+            }
+
+            if (multiplier > 1 && txtOrderQty != null)
+            {
+                txtOrderQty.Text = multiplier.ToString("0.##");
+            }
 
             if (q.Length < 2)
             {
@@ -308,7 +344,15 @@ namespace Nexus.Views
                 }
 
                 lstProductResults.ItemsSource = list;
-                popProductSearch.IsOpen = list.Count > 0;
+                if (list.Count > 0)
+                {
+                    lstProductResults.SelectedIndex = 0;
+                    popProductSearch.IsOpen = true;
+                }
+                else
+                {
+                    popProductSearch.IsOpen = false;
+                }
             }
             catch { }
         }
@@ -321,26 +365,79 @@ namespace Nexus.Views
             txtProductSearch.Focus();
         }
 
-        private void TxtProductSearch_KeyDown(object sender, KeyEventArgs e)
+        private async void TxtProductSearch_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter)
+            if (e.Key == Key.Down)
             {
                 if (popProductSearch.IsOpen && lstProductResults.Items.Count > 0)
                 {
-                    lstProductResults.SelectedIndex = 0;
+                    int newIdx = lstProductResults.SelectedIndex + 1;
+                    if (newIdx >= lstProductResults.Items.Count)
+                        newIdx = 0; // Wrap to first
+                    lstProductResults.SelectedIndex = newIdx;
+                    lstProductResults.ScrollIntoView(lstProductResults.SelectedItem);
+                    e.Handled = true;
+                    return;
                 }
-                else if (_currentSelectedProduct != null)
+                else if (dgvOrderItems.Items.Count > 0)
                 {
-                    txtOrderQty.Focus();
-                    txtOrderQty.SelectAll();
+                    FocusDataGridRow(0);
+                    e.Handled = true;
+                    return;
                 }
-                e.Handled = true;
             }
-            else if (e.Key == Key.Down && popProductSearch.IsOpen)
+            else if (e.Key == Key.Up)
             {
-                lstProductResults.Focus();
-                if (lstProductResults.Items.Count > 0) lstProductResults.SelectedIndex = 0;
+                if (popProductSearch.IsOpen && lstProductResults.Items.Count > 0)
+                {
+                    int newIdx = lstProductResults.SelectedIndex - 1;
+                    if (newIdx < 0)
+                        newIdx = lstProductResults.Items.Count - 1; // Wrap to last
+                    lstProductResults.SelectedIndex = newIdx;
+                    lstProductResults.ScrollIntoView(lstProductResults.SelectedItem);
+                    e.Handled = true;
+                    return;
+                }
+            }
+            else if (e.Key == Key.PageDown)
+            {
+                if (popProductSearch.IsOpen && lstProductResults.Items.Count > 0)
+                {
+                    int newIdx = Math.Min(lstProductResults.SelectedIndex + 5, lstProductResults.Items.Count - 1);
+                    lstProductResults.SelectedIndex = newIdx;
+                    lstProductResults.ScrollIntoView(lstProductResults.SelectedItem);
+                    e.Handled = true;
+                    return;
+                }
+            }
+            else if (e.Key == Key.PageUp)
+            {
+                if (popProductSearch.IsOpen && lstProductResults.Items.Count > 0)
+                {
+                    int newIdx = Math.Max(lstProductResults.SelectedIndex - 5, 0);
+                    lstProductResults.SelectedIndex = newIdx;
+                    lstProductResults.ScrollIntoView(lstProductResults.SelectedItem);
+                    e.Handled = true;
+                    return;
+                }
+            }
+            else if (e.Key == Key.Enter)
+            {
+                await HandleProductSearchEnterAsync();
                 e.Handled = true;
+                return;
+            }
+            else if (e.Key == Key.Tab && popProductSearch.IsOpen && lstProductResults.Items.Count > 0)
+            {
+                if (lstProductResults.SelectedIndex >= 0 && lstProductResults.SelectedItem is SupplierOrderItem selected)
+                {
+                    popProductSearch.IsOpen = false;
+                    await SetProductPreviewAsync(selected);
+                }
+                txtOrderQty.Focus();
+                txtOrderQty.SelectAll();
+                e.Handled = true;
+                return;
             }
             else if (e.Key == Key.Escape)
             {
@@ -348,7 +445,88 @@ namespace Nexus.Views
                 {
                     popProductSearch.IsOpen = false;
                     e.Handled = true;
+                    return;
                 }
+                else if (!string.IsNullOrEmpty(txtProductSearch.Text))
+                {
+                    txtProductSearch.Clear();
+                    ResetPreviewCard();
+                    e.Handled = true;
+                    return;
+                }
+            }
+        }
+
+        private async Task HandleProductSearchEnterAsync()
+        {
+            string raw = txtProductSearch.Text.Trim();
+            if (string.IsNullOrEmpty(raw))
+            {
+                if (_currentSelectedProduct != null)
+                {
+                    txtOrderQty.Focus();
+                    txtOrderQty.SelectAll();
+                }
+                return;
+            }
+
+            // 1. Check for multiplier syntax: "qty*query" or "query*qty"
+            decimal multiplier = 1;
+            string query = raw;
+            if (raw.Contains('*'))
+            {
+                var parts = raw.Split('*');
+                if (parts.Length == 2)
+                {
+                    if (decimal.TryParse(parts[0], NumberStyles.Any, CultureInfo.InvariantCulture, out decimal m1) && m1 > 0)
+                    {
+                        multiplier = m1;
+                        query = parts[1].Trim();
+                    }
+                    else if (decimal.TryParse(parts[1], NumberStyles.Any, CultureInfo.InvariantCulture, out decimal m2) && m2 > 0)
+                    {
+                        multiplier = m2;
+                        query = parts[0].Trim();
+                    }
+                }
+            }
+
+            // 2. Exact match check (Barcode scanner or direct Reference)
+            var exactProduct = await FindExactProductAsync(query);
+            if (exactProduct != null)
+            {
+                popProductSearch.IsOpen = false;
+                exactProduct.OrderQty = multiplier;
+                AddProductDirectly(exactProduct, multiplier);
+                return;
+            }
+
+            // 3. Autocomplete popup items
+            if (popProductSearch.IsOpen && lstProductResults.Items.Count > 0)
+            {
+                var selected = (lstProductResults.SelectedItem as SupplierOrderItem)
+                            ?? (lstProductResults.Items[0] as SupplierOrderItem);
+                if (selected != null)
+                {
+                    popProductSearch.IsOpen = false;
+                    await SetProductPreviewAsync(selected);
+                    if (multiplier > 1)
+                    {
+                        txtOrderQty.Text = multiplier.ToString("0.##");
+                    }
+                    txtOrderQty.Focus();
+                    txtOrderQty.SelectAll();
+                    return;
+                }
+            }
+            else if (_currentSelectedProduct != null)
+            {
+                if (multiplier > 1)
+                {
+                    txtOrderQty.Text = multiplier.ToString("0.##");
+                }
+                txtOrderQty.Focus();
+                txtOrderQty.SelectAll();
             }
         }
 
@@ -356,21 +534,18 @@ namespace Nexus.Views
         {
             if (lstProductResults.SelectedItem is SupplierOrderItem selected)
             {
-                popProductSearch.IsOpen = false;
                 await SetProductPreviewAsync(selected);
-                txtOrderQty.Focus();
-                txtOrderQty.SelectAll();
             }
         }
 
-        private void LstProductResults_KeyDown(object sender, KeyEventArgs e)
+        private async void LstProductResults_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter)
             {
                 if (lstProductResults.SelectedItem is SupplierOrderItem selected)
                 {
                     popProductSearch.IsOpen = false;
-                    _ = SetProductPreviewAsync(selected);
+                    await SetProductPreviewAsync(selected);
                     txtOrderQty.Focus();
                     txtOrderQty.SelectAll();
                 }
@@ -380,6 +555,100 @@ namespace Nexus.Views
             {
                 popProductSearch.IsOpen = false;
                 txtProductSearch.Focus();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Up && lstProductResults.SelectedIndex == 0)
+            {
+                popProductSearch.IsOpen = false;
+                txtProductSearch.Focus();
+                txtProductSearch.CaretIndex = txtProductSearch.Text.Length;
+                e.Handled = true;
+            }
+        }
+
+        private async Task<SupplierOrderItem?> FindExactProductAsync(string code)
+        {
+            if (string.IsNullOrWhiteSpace(code)) return null;
+            try
+            {
+                string sql = @"
+                    SELECT FIRST 1 ID_Article, Reference, Code_barres, Designation, Marque, Category, Unit, Quant, Stock_Min, Prix_Achat
+                    FROM Stock
+                    WHERE (Code_barres = @code OR Reference = @code)
+                    ORDER BY Designation";
+                var dt = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@code", code) });
+                if (dt.Rows.Count > 0)
+                {
+                    DataRow r = dt.Rows[0];
+                    return new SupplierOrderItem
+                    {
+                        ArticleId = Convert.ToInt32(r["ID_Article"]),
+                        Reference = r["Reference"]?.ToString() ?? "",
+                        CodeBarres = r["Code_barres"]?.ToString() ?? "",
+                        Designation = r["Designation"]?.ToString() ?? "",
+                        Marque = r["Marque"]?.ToString() ?? "",
+                        Category = r["Category"]?.ToString() ?? "",
+                        Unit = r["Unit"]?.ToString() ?? "Pcs",
+                        CurrentStock = r["Quant"] != DBNull.Value ? Convert.ToDecimal(r["Quant"]) : 0,
+                        MinStock = r["Stock_Min"] != DBNull.Value ? Convert.ToDecimal(r["Stock_Min"]) : 0,
+                        UnitPrice = r["Prix_Achat"] != DBNull.Value ? Convert.ToDecimal(r["Prix_Achat"]) : 0
+                    };
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        private void AddProductDirectly(SupplierOrderItem item, decimal qty)
+        {
+            if (qty <= 0) qty = 1;
+            var existing = Items.FirstOrDefault(x => (x.ArticleId > 0 && x.ArticleId == item.ArticleId) ||
+                                                    (!string.IsNullOrWhiteSpace(x.Reference) && x.Reference.Equals(item.Reference, StringComparison.OrdinalIgnoreCase)));
+            if (existing != null)
+            {
+                existing.OrderQty += qty;
+            }
+            else
+            {
+                item.OrderQty = qty;
+                item.PropertyChanged += (ps, pe) => UpdateTotals();
+                Items.Add(item);
+            }
+
+            ShowToast(string.Format(Strings.supplier_order_item_added, item.Designation));
+            txtProductSearch.Clear();
+            ResetPreviewCard();
+            UpdateTotals();
+            txtProductSearch.Focus();
+        }
+
+        private void TxtOrderQty_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                txtUnitPrice.Focus();
+                txtUnitPrice.SelectAll();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                txtProductSearch.Focus();
+                txtProductSearch.SelectAll();
+                e.Handled = true;
+            }
+        }
+
+        private void TxtUnitPrice_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                BtnAddProduct_Click(sender, e);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                txtOrderQty.Focus();
+                txtOrderQty.SelectAll();
                 e.Handled = true;
             }
         }
@@ -609,32 +878,80 @@ namespace Nexus.Views
             }
         }
 
+        private void FocusDataGridRow(int index = -1)
+        {
+            if (dgvOrderItems.Items.Count == 0) return;
+
+            if (index < 0)
+                index = dgvOrderItems.SelectedIndex >= 0 ? dgvOrderItems.SelectedIndex : 0;
+
+            index = Math.Clamp(index, 0, dgvOrderItems.Items.Count - 1);
+            dgvOrderItems.SelectedIndex = index;
+            var item = dgvOrderItems.Items[index];
+            dgvOrderItems.ScrollIntoView(item);
+
+            if (dgvOrderItems.Columns.Count > 0)
+            {
+                dgvOrderItems.CurrentCell = new DataGridCellInfo(item, dgvOrderItems.Columns[0]);
+            }
+
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+            {
+                dgvOrderItems.UpdateLayout();
+                var row = (DataGridRow)dgvOrderItems.ItemContainerGenerator.ContainerFromIndex(index);
+                if (row != null)
+                {
+                    row.Focusable = true;
+                    row.IsSelected = true;
+                    row.Focus();
+                    Keyboard.Focus(row);
+                }
+                else
+                {
+                    dgvOrderItems.Focus();
+                }
+            }));
+        }
+
         private void DgvOrderItems_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             if (dgvOrderItems.SelectedItem is SupplierOrderItem selected)
             {
-                if (e.Key == Key.Delete)
+                if (e.Key == Key.Delete || e.Key == Key.Back)
                 {
+                    int idx = dgvOrderItems.SelectedIndex;
                     Items.Remove(selected);
                     UpdateTotals();
+                    if (Items.Count > 0)
+                    {
+                        int nextIdx = Math.Min(idx, Items.Count - 1);
+                        FocusDataGridRow(nextIdx);
+                    }
+                    else
+                    {
+                        txtProductSearch.Focus();
+                        txtProductSearch.SelectAll();
+                    }
                     e.Handled = true;
                 }
                 else if (e.Key == Key.Add || e.Key == Key.OemPlus)
                 {
-                    selected.OrderQty++;
+                    decimal step = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control ? 10 : 1;
+                    selected.OrderQty += step;
                     UpdateTotals();
                     e.Handled = true;
                 }
                 else if (e.Key == Key.Subtract || e.Key == Key.OemMinus)
                 {
-                    if (selected.OrderQty > 1)
-                    {
-                        selected.OrderQty--;
-                        UpdateTotals();
-                    }
+                    decimal step = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control ? 10 : 1;
+                    if (selected.OrderQty > step)
+                        selected.OrderQty -= step;
+                    else
+                        selected.OrderQty = 1;
+                    UpdateTotals();
                     e.Handled = true;
                 }
-                else if (e.Key == Key.F4)
+                else if (e.Key == Key.F4 || e.Key == Key.Escape)
                 {
                     txtProductSearch.Focus();
                     txtProductSearch.SelectAll();
@@ -827,30 +1144,68 @@ namespace Nexus.Views
         #region Keyboard Structure & Page Navigation
         private void Page_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            // F2: Focus Supplier ComboBox and open dropdown
+            if (e.Key == Key.F2)
+            {
+                cmbSupplier.Focus();
+                cmbSupplier.IsDropDownOpen = true;
+                e.Handled = true;
+            }
             // F1 or F3: Focus Search Box
-            if (e.Key == Key.F1 || e.Key == Key.F3)
+            else if (e.Key == Key.F1 || e.Key == Key.F3)
             {
                 txtProductSearch.Focus();
                 txtProductSearch.SelectAll();
                 e.Handled = true;
             }
-            // F4: Switch focus between search and order table
+            // F4: Switch focus between search/inputs and order table
             else if (e.Key == Key.F4)
             {
-                if (txtProductSearch.IsFocused || txtOrderQty.IsFocused || txtUnitPrice.IsFocused)
-                {
-                    if (dgvOrderItems.Items.Count > 0)
-                    {
-                        dgvOrderItems.Focus();
-                        if (dgvOrderItems.SelectedIndex < 0) dgvOrderItems.SelectedIndex = 0;
-                    }
-                }
-                else
+                if (dgvOrderItems.IsKeyboardFocusWithin)
                 {
                     txtProductSearch.Focus();
                     txtProductSearch.SelectAll();
                 }
+                else
+                {
+                    if (dgvOrderItems.Items.Count > 0)
+                    {
+                        FocusDataGridRow();
+                    }
+                    else
+                    {
+                        txtProductSearch.Focus();
+                        txtProductSearch.SelectAll();
+                    }
+                }
                 e.Handled = true;
+            }
+            // Delete or Back: delete selected row when not typing inside an input
+            else if (e.Key == Key.Delete || e.Key == Key.Back)
+            {
+                bool isTyping = txtProductSearch.IsFocused ||
+                                txtOrderQty.IsFocused ||
+                                txtUnitPrice.IsFocused ||
+                                txtOrderNotes.IsFocused ||
+                                cmbSupplier.IsFocused;
+
+                if (!isTyping && dgvOrderItems.SelectedItem is SupplierOrderItem itemToDelete)
+                {
+                    int idx = dgvOrderItems.SelectedIndex;
+                    Items.Remove(itemToDelete);
+                    UpdateTotals();
+                    if (Items.Count > 0)
+                    {
+                        int nextIdx = Math.Min(idx, Items.Count - 1);
+                        FocusDataGridRow(nextIdx);
+                    }
+                    else
+                    {
+                        txtProductSearch.Focus();
+                        txtProductSearch.SelectAll();
+                    }
+                    e.Handled = true;
+                }
             }
             // F5 or Ctrl+P: Preview PDF
             else if (e.Key == Key.F5 || (e.Key == Key.P && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control))
@@ -858,8 +1213,8 @@ namespace Nexus.Views
                 BtnPreviewPdf_Click(sender, e);
                 e.Handled = true;
             }
-            // Ctrl+S: Unified Send Order
-            else if (e.Key == Key.S && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            // F12 or Ctrl+S: Unified Send Order
+            else if (e.Key == Key.F12 || (e.Key == Key.S && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control))
             {
                 BtnSendOrder_Click(sender, e);
                 e.Handled = true;
@@ -870,12 +1225,31 @@ namespace Nexus.Views
                 BtnAddLowStock_Click(sender, e);
                 e.Handled = true;
             }
-            // ESC: Close popup if open
+            // ESC: Smart context escape
             else if (e.Key == Key.Escape)
             {
                 if (popProductSearch.IsOpen)
                 {
                     popProductSearch.IsOpen = false;
+                    e.Handled = true;
+                }
+                else if (!string.IsNullOrEmpty(txtProductSearch.Text))
+                {
+                    txtProductSearch.Clear();
+                    ResetPreviewCard();
+                    txtProductSearch.Focus();
+                    e.Handled = true;
+                }
+                else if (_currentSelectedProduct != null)
+                {
+                    ResetPreviewCard();
+                    txtProductSearch.Focus();
+                    e.Handled = true;
+                }
+                else if (dgvOrderItems.IsKeyboardFocusWithin)
+                {
+                    txtProductSearch.Focus();
+                    txtProductSearch.SelectAll();
                     e.Handled = true;
                 }
             }
