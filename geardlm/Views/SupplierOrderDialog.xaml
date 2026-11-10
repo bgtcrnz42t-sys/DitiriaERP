@@ -409,7 +409,7 @@
                                 <Border Style="{StaticResource FieldBorder}">
                                     <Grid>
                                         <TextBox x:Name="txtProductSearch" Style="{StaticResource FieldTextBox}"
-                                                 TextChanged="TxtProductSearch_TextChanged" PreviewKeyDown="TxtProductSearch_PreviewKeyDown"
+                                                 TextChanged="TxtProductSearch_TextChanged" KeyDown="TxtProductSearch_KeyDown"
                                                  Padding="26,0,24,0"/>
                                         <fa:PackIconFontAwesome Kind="MagnifyingGlassSolid" Width="10" Height="10" Foreground="#94A3B8"
                                                                 HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False"/>
@@ -432,34 +432,6 @@
                                         </Border.Effect>
                                         <ListBox x:Name="lstProductResults" SelectionChanged="LstProductResults_SelectionChanged"
                                                  KeyDown="LstProductResults_KeyDown" BorderThickness="0" Padding="4">
-                                            <ListBox.ItemContainerStyle>
-                                                <Style TargetType="ListBoxItem">
-                                                    <Setter Property="Padding" Value="0"/>
-                                                    <Setter Property="Margin" Value="0,1"/>
-                                                    <Setter Property="BorderThickness" Value="0"/>
-                                                    <Setter Property="Background" Value="Transparent"/>
-                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                                    <Setter Property="Template">
-                                                        <Setter.Value>
-                                                            <ControlTemplate TargetType="ListBoxItem">
-                                                                <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="6,4">
-                                                                    <ContentPresenter HorizontalAlignment="Stretch"/>
-                                                                </Border>
-                                                                <ControlTemplate.Triggers>
-                                                                    <Trigger Property="IsSelected" Value="True">
-                                                                        <Setter TargetName="Bd" Property="Background" Value="#EEF2FF"/>
-                                                                        <Setter TargetName="Bd" Property="BorderBrush" Value="#C7D2FE"/>
-                                                                        <Setter TargetName="Bd" Property="BorderThickness" Value="1"/>
-                                                                    </Trigger>
-                                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                                        <Setter TargetName="Bd" Property="Background" Value="#F8FAFC"/>
-                                                                    </Trigger>
-                                                                </ControlTemplate.Triggers>
-                                                            </ControlTemplate>
-                                                        </Setter.Value>
-                                                    </Setter>
-                                                </Style>
-                                            </ListBox.ItemContainerStyle>
                                             <ListBox.ItemTemplate>
                                                 <DataTemplate>
                                                     <Border Padding="6,4" BorderBrush="#F1F5F9" BorderThickness="0,0,0,1" CornerRadius="6">
@@ -690,7 +662,6 @@
                                       HorizontalGridLinesBrush="#E2E8F0"
                                       Background="White" BorderBrush="#E2E8F0" BorderThickness="1"
                                       RowHeight="30" FontSize="11" SelectionMode="Single"
-                                      SelectionUnit="FullRow" IsSynchronizedWithCurrentItem="True"
                                       SelectionChanged="DgvOrderItems_SelectionChanged"
                                       LoadingRow="DgvOrderItems_LoadingRow"
                                       PreviewKeyDown="DgvOrderItems_PreviewKeyDown">
@@ -707,7 +678,6 @@
 
                                 <DataGrid.RowStyle>
                                     <Style TargetType="DataGridRow">
-                                        <Setter Property="Focusable" Value="True"/>
                                         <Setter Property="VerticalContentAlignment" Value="Center"/>
                                         <Setter Property="Height" Value="30"/>
                                         <Setter Property="BorderThickness" Value="0,0,0,1"/>
@@ -721,14 +691,6 @@
                                             <Trigger Property="IsSelected" Value="True">
                                                 <Setter Property="Background" Value="#EEF2FF"/>
                                                 <Setter Property="Foreground" Value="#1E3A8A"/>
-                                                <Setter Property="BorderBrush" Value="#6366F1"/>
-                                                <Setter Property="BorderThickness" Value="1"/>
-                                            </Trigger>
-                                            <Trigger Property="IsFocused" Value="True">
-                                                <Setter Property="Background" Value="#E0E7FF"/>
-                                                <Setter Property="Foreground" Value="#1E1B4B"/>
-                                                <Setter Property="BorderBrush" Value="#4F46E5"/>
-                                                <Setter Property="BorderThickness" Value="1.5"/>
                                             </Trigger>
                                         </Style.Triggers>
                                     </Style>
