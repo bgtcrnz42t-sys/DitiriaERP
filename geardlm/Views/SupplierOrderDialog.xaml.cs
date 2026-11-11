@@ -32,6 +32,8 @@ namespace Nexus.Views
         private SupplierOrderItem? _currentSelectedProduct;
         private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(2) };
         private bool _isInitialized = false;
+        private int _searchVersion = 0;
+        private bool _hasNavigatedSearchResults = false;
 
         private class FournisseurComboItem
         {
@@ -210,6 +212,17 @@ namespace Nexus.Views
                 pnlSupplierDetails.Visibility = Visibility.Collapsed;
             }
         }
+
+        private void CmbSupplier_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                cmbSupplier.IsDropDownOpen = false;
+                txtProductSearch.Focus();
+                txtProductSearch.SelectAll();
+                e.Handled = true;
+            }
+        }
         #endregion
 
         #region Auto-Add Low Stock
@@ -276,9 +289,18 @@ namespace Nexus.Views
         {
             if (!_isInitialized) return;
 
-            string q = txtProductSearch.Text.Trim();
-            lblSearchHint.Visibility = string.IsNullOrEmpty(q) ? Visibility.Visible : Visibility.Collapsed;
-            btnClearProductSearch.Visibility = string.IsNullOrEmpty(q) ? Visibility.Collapsed : Visibility.Visible;
+            int version = ++_searchVersion;
+            _hasNavigatedSearchResults = false;
+
+            string raw = txtProductSearch.Text.Trim();
+            lblSearchHint.Visibility = string.IsNullOrEmpty(raw) ? Visibility.Visible : Visibility.Collapsed;
+            btnClearProductSearch.Visibility = string.IsNullOrEmpty(raw) ? Visibility.Collapsed : Visibility.Visible;
+
+            var (multiplier, q) = SupplierOrderKeyboardHelper.ParseMultiplierQuery(raw);
+            if (multiplier > 1 && txtOrderQty != null)
+            {
+                txtOrderQty.Text = multiplier.ToString("0.##");
+            }
 
             if (q.Length < 2)
             {
@@ -295,6 +317,8 @@ namespace Nexus.Views
                     ORDER BY Designation";
 
                 var dt = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@q", $"%{q.ToLower()}%") });
+                if (version != _searchVersion) return;
+
                 var list = new List<SupplierOrderItem>();
                 foreach (DataRow r in dt.Rows)
                 {
@@ -314,7 +338,15 @@ namespace Nexus.Views
                 }
 
                 lstProductResults.ItemsSource = list;
-                popProductSearch.IsOpen = list.Count > 0;
+                if (list.Count > 0)
+                {
+                    lstProductResults.SelectedIndex = 0;
+                    popProductSearch.IsOpen = true;
+                }
+                else
+                {
+                    popProductSearch.IsOpen = false;
+                }
             }
             catch { }
         }
@@ -327,56 +359,137 @@ namespace Nexus.Views
             txtProductSearch.Focus();
         }
 
-        private void TxtProductSearch_KeyDown(object sender, KeyEventArgs e)
+        private async void TxtProductSearch_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (SupplierOrderKeyboardHelper.TryNavigateSearchPopup(e, popProductSearch, lstProductResults))
+            {
+                _hasNavigatedSearchResults = true;
+                return;
+            }
+
+            if (e.Key == Key.Down && dgvOrderItems.Items.Count > 0)
+            {
+                SupplierOrderKeyboardHelper.FocusDataGridRow(dgvOrderItems, 0);
+                e.Handled = true;
+                return;
+            }
+
             if (e.Key == Key.Enter)
             {
-                if (popProductSearch.IsOpen && lstProductResults.Items.Count > 0)
-                {
-                    lstProductResults.SelectedIndex = 0;
-                }
-                else if (_currentSelectedProduct != null)
-                {
-                    txtOrderQty.Focus();
-                    txtOrderQty.SelectAll();
-                }
+                await HandleProductSearchEnterAsync();
                 e.Handled = true;
+                return;
             }
-            else if (e.Key == Key.Down && popProductSearch.IsOpen)
+
+            if (e.Key == Key.Tab && popProductSearch.IsOpen && lstProductResults.Items.Count > 0)
             {
-                lstProductResults.Focus();
-                if (lstProductResults.Items.Count > 0) lstProductResults.SelectedIndex = 0;
+                await ConfirmPopupSelectionAsync(1);
                 e.Handled = true;
+                return;
             }
-            else if (e.Key == Key.Escape)
+
+            if (e.Key == Key.Escape)
             {
                 if (popProductSearch.IsOpen)
                 {
                     popProductSearch.IsOpen = false;
                     e.Handled = true;
                 }
+                else if (!string.IsNullOrEmpty(txtProductSearch.Text))
+                {
+                    txtProductSearch.Clear();
+                    ResetPreviewCard();
+                    e.Handled = true;
+                }
             }
+        }
+
+        private async Task HandleProductSearchEnterAsync()
+        {
+            string raw = txtProductSearch.Text.Trim();
+            if (string.IsNullOrEmpty(raw))
+            {
+                if (_currentSelectedProduct != null)
+                {
+                    txtOrderQty.Focus();
+                    txtOrderQty.SelectAll();
+                }
+                return;
+            }
+
+            var (multiplier, query) = SupplierOrderKeyboardHelper.ParseMultiplierQuery(raw);
+
+            // Exact match scan/reference bypass unless user explicitly arrow-navigated the dropdown
+            if (!_hasNavigatedSearchResults)
+            {
+                var exactProduct = await SupplierOrderKeyboardHelper.FindExactProductAsync(query);
+                if (exactProduct != null)
+                {
+                    popProductSearch.IsOpen = false;
+                    AddProductDirectly(exactProduct, multiplier);
+                    return;
+                }
+            }
+
+            if (popProductSearch.IsOpen && lstProductResults.Items.Count > 0)
+            {
+                await ConfirmPopupSelectionAsync(multiplier);
+            }
+            else if (_currentSelectedProduct != null)
+            {
+                if (multiplier > 1)
+                    txtOrderQty.Text = multiplier.ToString("0.##");
+                txtOrderQty.Focus();
+                txtOrderQty.SelectAll();
+            }
+        }
+
+        private async Task ConfirmPopupSelectionAsync(decimal multiplier)
+        {
+            var selected = (lstProductResults.SelectedItem as SupplierOrderItem)
+                        ?? (lstProductResults.Items[0] as SupplierOrderItem);
+            if (selected == null) return;
+
+            popProductSearch.IsOpen = false;
+            await SetProductPreviewAsync(selected);
+            if (multiplier > 1)
+                txtOrderQty.Text = multiplier.ToString("0.##");
+
+            txtOrderQty.Focus();
+            txtOrderQty.SelectAll();
         }
 
         private async void LstProductResults_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (lstProductResults.SelectedItem is SupplierOrderItem selected)
             {
+                await SetProductPreviewAsync(selected);
+            }
+        }
+
+        private async void LstProductResultItem_MouseUp(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is ListBoxItem lbi && lbi.DataContext is SupplierOrderItem selected)
+            {
+                lstProductResults.SelectedItem = selected;
+                var (multiplier, _) = SupplierOrderKeyboardHelper.ParseMultiplierQuery(txtProductSearch.Text.Trim());
                 popProductSearch.IsOpen = false;
                 await SetProductPreviewAsync(selected);
+                if (multiplier > 1)
+                    txtOrderQty.Text = multiplier.ToString("0.##");
                 txtOrderQty.Focus();
                 txtOrderQty.SelectAll();
             }
         }
 
-        private void LstProductResults_KeyDown(object sender, KeyEventArgs e)
+        private async void LstProductResults_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter)
             {
                 if (lstProductResults.SelectedItem is SupplierOrderItem selected)
                 {
                     popProductSearch.IsOpen = false;
-                    _ = SetProductPreviewAsync(selected);
+                    await SetProductPreviewAsync(selected);
                     txtOrderQty.Focus();
                     txtOrderQty.SelectAll();
                 }
@@ -386,6 +499,14 @@ namespace Nexus.Views
             {
                 popProductSearch.IsOpen = false;
                 txtProductSearch.Focus();
+                txtProductSearch.SelectAll();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Up && lstProductResults.SelectedIndex == 0)
+            {
+                popProductSearch.IsOpen = false;
+                txtProductSearch.Focus();
+                txtProductSearch.CaretIndex = txtProductSearch.Text.Length;
                 e.Handled = true;
             }
         }
@@ -506,13 +627,40 @@ namespace Nexus.Views
             lblPreviewLineTotal.Text = $"{total:N2} DA";
         }
 
-        private void Input_KeyDown(object sender, KeyEventArgs e)
+        private void TxtOrderQty_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                txtUnitPrice.Focus();
+                txtUnitPrice.SelectAll();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                txtProductSearch.Focus();
+                txtProductSearch.SelectAll();
+                e.Handled = true;
+            }
+        }
+
+        private void TxtUnitPrice_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter)
             {
                 BtnAddProduct_Click(sender, e);
                 e.Handled = true;
             }
+            else if (e.Key == Key.Escape)
+            {
+                txtOrderQty.Focus();
+                txtOrderQty.SelectAll();
+                e.Handled = true;
+            }
+        }
+
+        private void AddProductDirectly(SupplierOrderItem item, decimal qty)
+        {
+            AddOrIncrementOrderItem(item, qty <= 0 ? 1 : qty, item.UnitPrice, updateExistingPrice: false);
         }
 
         private void BtnAddProduct_Click(object sender, RoutedEventArgs e)
@@ -539,12 +687,17 @@ namespace Nexus.Views
             if (price <= 0) decimal.TryParse(txtUnitPrice.Text.Trim(), out price);
             if (price < 0) price = 0;
 
+            AddOrIncrementOrderItem(item, qty, price, updateExistingPrice: true);
+        }
+
+        private void AddOrIncrementOrderItem(SupplierOrderItem item, decimal qty, decimal price, bool updateExistingPrice)
+        {
             var existing = Items.FirstOrDefault(x => (x.ArticleId > 0 && x.ArticleId == item.ArticleId) ||
                                                     (!string.IsNullOrWhiteSpace(x.Reference) && x.Reference.Equals(item.Reference, StringComparison.OrdinalIgnoreCase)));
             if (existing != null)
             {
                 existing.OrderQty += qty;
-                if (price > 0) existing.UnitPrice = price;
+                if (updateExistingPrice && price > 0) existing.UnitPrice = price;
             }
             else
             {
@@ -597,56 +750,9 @@ namespace Nexus.Views
             }
         }
 
-        private void DgvOrderItems_LoadingRow(object sender, DataGridRowEventArgs e)
-        {
-            if (e.Row.Item is SupplierOrderItem item)
-            {
-                if (item.IsLowStock)
-                {
-                    e.Row.Background = new SolidColorBrush(Color.FromArgb(0x18, 0xEA, 0x58, 0x0C));
-                    e.Row.BorderBrush = new SolidColorBrush(Color.FromRgb(0xFB, 0x92, 0x3C));
-                    e.Row.BorderThickness = new Thickness(2, 0, 0, 0);
-                }
-                else
-                {
-                    e.Row.Background = Brushes.Transparent;
-                    e.Row.BorderThickness = new Thickness(0);
-                }
-            }
-        }
-
         private void DgvOrderItems_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (dgvOrderItems.SelectedItem is SupplierOrderItem selected)
-            {
-                if (e.Key == Key.Delete)
-                {
-                    Items.Remove(selected);
-                    UpdateTotals();
-                    e.Handled = true;
-                }
-                else if (e.Key == Key.Add || e.Key == Key.OemPlus)
-                {
-                    selected.OrderQty++;
-                    UpdateTotals();
-                    e.Handled = true;
-                }
-                else if (e.Key == Key.Subtract || e.Key == Key.OemMinus)
-                {
-                    if (selected.OrderQty > 1)
-                    {
-                        selected.OrderQty--;
-                        UpdateTotals();
-                    }
-                    e.Handled = true;
-                }
-                else if (e.Key == Key.F4)
-                {
-                    txtProductSearch.Focus();
-                    txtProductSearch.SelectAll();
-                    e.Handled = true;
-                }
-            }
+            SupplierOrderKeyboardHelper.HandleOrderTablePreviewKeyDown(e, dgvOrderItems, Items, txtProductSearch, UpdateTotals);
         }
 
         private void BtnDeleteItem_Click(object sender, RoutedEventArgs e)
@@ -833,23 +939,31 @@ namespace Nexus.Views
         #region Keyboard Structure & Window Navigation
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            // F2: Focus Supplier ComboBox and open dropdown
+            if (e.Key == Key.F2)
+            {
+                cmbSupplier.Focus();
+                cmbSupplier.IsDropDownOpen = true;
+                e.Handled = true;
+            }
             // F1 or F3: Focus Search Box
-            if (e.Key == Key.F1 || e.Key == Key.F3)
+            else if (e.Key == Key.F1 || e.Key == Key.F3)
             {
                 txtProductSearch.Focus();
                 txtProductSearch.SelectAll();
                 e.Handled = true;
             }
-            // F4: Switch focus between search and order table
+            // F4: Switch focus between search/inputs and order table row
             else if (e.Key == Key.F4)
             {
-                if (txtProductSearch.IsFocused || txtOrderQty.IsFocused || txtUnitPrice.IsFocused)
+                if (dgvOrderItems.IsKeyboardFocusWithin)
                 {
-                    if (dgvOrderItems.Items.Count > 0)
-                    {
-                        dgvOrderItems.Focus();
-                        if (dgvOrderItems.SelectedIndex < 0) dgvOrderItems.SelectedIndex = 0;
-                    }
+                    txtProductSearch.Focus();
+                    txtProductSearch.SelectAll();
+                }
+                else if (dgvOrderItems.Items.Count > 0)
+                {
+                    SupplierOrderKeyboardHelper.FocusDataGridRow(dgvOrderItems);
                 }
                 else
                 {
@@ -858,10 +972,27 @@ namespace Nexus.Views
                 }
                 e.Handled = true;
             }
+            // Delete or Back: delete selected table row only when NOT typing inside any TextBox or ComboBox
+            else if (e.Key == Key.Delete || e.Key == Key.Back)
+            {
+                if (!SupplierOrderKeyboardHelper.IsTextInputFocused(e.OriginalSource as DependencyObject) &&
+                    !cmbSupplier.IsKeyboardFocusWithin &&
+                    dgvOrderItems.SelectedItem != null)
+                {
+                    SupplierOrderKeyboardHelper.DeleteSelectedOrderRow(dgvOrderItems, Items, txtProductSearch, UpdateTotals);
+                    e.Handled = true;
+                }
+            }
             // F5 or Ctrl+P: Preview PDF
             else if (e.Key == Key.F5 || (e.Key == Key.P && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control))
             {
                 BtnPreviewPdf_Click(sender, e);
+                e.Handled = true;
+            }
+            // F12 or Ctrl+S: Unified Send Order
+            else if (e.Key == Key.F12 || (e.Key == Key.S && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control))
+            {
+                BtnSendOrder_Click(sender, e);
                 e.Handled = true;
             }
             // F8 or Alt+L: Auto-add low stock
@@ -870,24 +1001,45 @@ namespace Nexus.Views
                 BtnAddLowStock_Click(sender, e);
                 e.Handled = true;
             }
-            // Ctrl+S: Unified Send Order
-            else if (e.Key == Key.S && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
-            {
-                BtnSendOrder_Click(sender, e);
-                e.Handled = true;
-            }
-            // ESC: Close dialog (or close popup if open)
+            // ESC: Smart context escape
             else if (e.Key == Key.Escape)
             {
                 if (popProductSearch.IsOpen)
                 {
                     popProductSearch.IsOpen = false;
+                    e.Handled = true;
+                }
+                else if (dgvOrderItems.IsKeyboardFocusWithin &&
+                         SupplierOrderKeyboardHelper.IsTextInputFocused(e.OriginalSource as DependencyObject))
+                {
+                    // Exit inline DataGrid cell editing back to the row instead of closing dialog
+                    SupplierOrderKeyboardHelper.FocusDataGridRow(dgvOrderItems, dgvOrderItems.SelectedIndex);
+                    e.Handled = true;
+                }
+                else if (dgvOrderItems.IsKeyboardFocusWithin)
+                {
+                    txtProductSearch.Focus();
+                    txtProductSearch.SelectAll();
+                    e.Handled = true;
+                }
+                else if (!string.IsNullOrEmpty(txtProductSearch.Text))
+                {
+                    txtProductSearch.Clear();
+                    ResetPreviewCard();
+                    txtProductSearch.Focus();
+                    e.Handled = true;
+                }
+                else if (_currentSelectedProduct != null)
+                {
+                    ResetPreviewCard();
+                    txtProductSearch.Focus();
+                    e.Handled = true;
                 }
                 else
                 {
                     Close();
+                    e.Handled = true;
                 }
-                e.Handled = true;
             }
         }
 
