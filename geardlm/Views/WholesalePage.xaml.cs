@@ -745,7 +745,7 @@ namespace Nexus.Views
                     if (built.Count != count)
                     {
                         var full = new List<IndexedProduct>(count);
-                        DatabaseService.ReadAsync(
+                        DatabaseService.Read(
                             $"SELECT {cols} FROM Stock WHERE Quant > 0",
                             null,
                             reader =>
@@ -761,7 +761,7 @@ namespace Nexus.Views
                                     Quant = ToDec(reader.GetValue(6)),
                                     StockMin = ToDec(reader.GetValue(7))
                                 });
-                            }).GetAwaiter().GetResult();
+                            });
                         if (full.Count > built.Count)
                             built = full;
                     }
@@ -1867,28 +1867,21 @@ namespace Nexus.Views
 
                 try
                 {
-                    DataTable appDt = await DatabaseService.QueryAsync("SELECT FIRST 1 CreditCeiling, CustomerCreditAlert, CreditBlockPolicy FROM AppSettings");
-                    if (appDt.Rows.Count > 0)
+                    var policy = await SalesService.GetCreditPolicyAsync();
+                    if (policy is { AlertEnabled: true } p && projectedDebt > p.CreditCeiling)
                     {
-                        decimal ceiling = appDt.Columns.Contains("CreditCeiling") && appDt.Rows[0]["CreditCeiling"] != DBNull.Value ? Convert.ToDecimal(appDt.Rows[0]["CreditCeiling"]) : 0m;
-                        bool alertEnabled = appDt.Columns.Contains("CustomerCreditAlert") && appDt.Rows[0]["CustomerCreditAlert"] != DBNull.Value && Convert.ToBoolean(appDt.Rows[0]["CustomerCreditAlert"]);
-                        short blockPolicy = appDt.Columns.Contains("CreditBlockPolicy") && appDt.Rows[0]["CreditBlockPolicy"] != DBNull.Value ? Convert.ToInt16(appDt.Rows[0]["CreditBlockPolicy"]) : (short)0;
-
-                        if (alertEnabled && projectedDebt > ceiling)
+                        if (p.BlockPolicy == 0) // Warn cashier with confirmation
                         {
-                            if (blockPolicy == 0) // Warn cashier with confirmation
-                            {
-                                var ans = MessageBox.Show(string.Format(Strings.sale_confirm_credit_continue, projectedDebt, ceiling),
-                                    Strings.sale_alert_credit_exceeded_title, MessageBoxButton.YesNo, MessageBoxImage.Warning);
-                                if (ans != MessageBoxResult.Yes) return;
-                            }
-                            else if (blockPolicy == 1) // Strict Admin Password override
-                            {
-                                MessageBox.Show(Strings.sale_admin_override_required,
-                                    Strings.sale_alert_credit_exceeded_title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                                bool auth = await VerifyAdminPasswordAsync();
-                                if (!auth) return;
-                            }
+                            var ans = MessageBox.Show(string.Format(Strings.sale_confirm_credit_continue, projectedDebt, p.CreditCeiling),
+                                Strings.sale_alert_credit_exceeded_title, MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                            if (ans != MessageBoxResult.Yes) return;
+                        }
+                        else if (p.BlockPolicy == 1) // Strict Admin Password override
+                        {
+                            MessageBox.Show(Strings.sale_admin_override_required,
+                                Strings.sale_alert_credit_exceeded_title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                            bool auth = await VerifyAdminPasswordAsync();
+                            if (!auth) return;
                         }
                     }
                 }
@@ -1900,33 +1893,10 @@ namespace Nexus.Views
 
             try
             {
-                var commands = new List<string>();
-                var paramsList = new List<FbParameter[]>();
+                var saleLines = _selectedProducts.Select(p =>
+                    new SaleLineInput(p.ID_Article, p.SelectedQuant, p.Unit ?? "", p.CurrentPrice)).ToList();
 
-                if (_selectedProducts.Count > 0)
-                {
-                    // All sales are stored in VentesG. When no client is selected, ID_Client is NULL.
-                    var sel = _selectedProducts.Select((p, i) => $"SELECT @userId{i}, @nFacture{i}, @idClient{i}, @artic{i}, @quant{i}, @unit{i}, @prix{i} FROM RDB$DATABASE");
-                    commands.Add("INSERT INTO VentesG (UserID, N_Facture, ID_Client, ID_Article, Quant, Unit, Prix_Gros) " + string.Join(" UNION ALL ", sel));
-                    var ap = new List<FbParameter>();
-                    for (int i = 0; i < _selectedProducts.Count; i++)
-                    {
-                        var p = _selectedProducts[i];
-                        ap.Add(new FbParameter($"@userId{i}", FbDbType.Integer) { Value = UserSession.UserID });
-                        ap.Add(new FbParameter($"@nFacture{i}", FbDbType.VarChar, 50) { Value = nFacture });
-                        ap.Add(new FbParameter($"@idClient{i}", FbDbType.Integer) { Value = idClient > 0 ? (object)idClient : DBNull.Value });
-                        ap.Add(new FbParameter($"@artic{i}", FbDbType.Integer) { Value = p.ID_Article });
-                        ap.Add(new FbParameter($"@ref{i}", FbDbType.VarChar, 50) { Value = (object?)p.Reference ?? DBNull.Value });
-                        ap.Add(new FbParameter($"@quant{i}", FbDbType.Decimal) { Value = p.SelectedQuant });
-                        ap.Add(new FbParameter($"@unit{i}", FbDbType.VarChar, 20) { Value = (object?)p.Unit ?? DBNull.Value });
-                        ap.Add(new FbParameter($"@prix{i}", FbDbType.Decimal) { Value = p.CurrentPrice });
-                    }
-                    paramsList.Add(ap.ToArray());
-                    commands.Add("INSERT INTO SystemLogs (TableName, OperationType, AffectedID, AffectedColumn, UserID, NewValue, IsRead) SELECT 'VenteDetails', 'INSERT', COALESCE((SELECT FIRST 1 ID_Detail FROM VenteDetails WHERE N_Facture = @lf ORDER BY ID_Detail DESC), 0), 'Montant', @lu, CAST(COALESCE((SELECT SUM(COALESCE(vg.Montant,0)) FROM VentesG vg WHERE vg.N_Facture = @lf), 0) AS VARCHAR(50)), 0 FROM RDB$DATABASE");
-                    paramsList.Add(new FbParameter[] { new("@lf", FbDbType.VarChar, 50) { Value = nFacture }, new("@lu", FbDbType.Integer) { Value = UserSession.UserID } });
-                }
-
-                await DatabaseService.ExecuteTransactionAsync(commands.ToArray(), paramsList.ToArray());
+                await SalesService.RecordSaleAsync(nFacture, idClient, UserSession.UserID, saleLines);
 
                 lblStatusText.Text = string.Format(Strings.sale_recorded, nFacture);
                 await ShowSuccessFeedback();
@@ -2203,22 +2173,12 @@ namespace Nexus.Views
                 var hidden = DatabaseService.LoadColumnVisibility();
                 if (hidden.ContainsKey("ExpiryAlertsEnabled")) return false; // Alerts disabled
 
-                DataTable dtExp = await DatabaseService.QueryAsync(@"
-                    SELECT FIRST 1 COALESCE(
-                        (SELECT MIN(l.DATE_PEREMPTION) FROM LOTS l WHERE l.ID_ARTICLE = @id AND l.QUANT_RESTANTE > 0 AND l.DATE_PEREMPTION IS NOT NULL),
-                        (SELECT FIRST 1 s.DATE_PEREMPTION FROM STOCK s WHERE s.ID_ARTICLE = @id)
-                    ) AS ExpDate FROM RDB$DATABASE",
-                    new[] { new FbParameter("@id", productId) });
-
-                if (dtExp.Rows.Count > 0 && dtExp.Rows[0]["ExpDate"] != DBNull.Value)
+                DateTime? expDate = await SalesService.GetProductExpiryDateAsync(productId);
+                if (expDate.HasValue && expDate.Value.Date < DateTime.Today)
                 {
-                    DateTime expDate = Convert.ToDateTime(dtExp.Rows[0]["ExpDate"]);
-                    if (expDate.Date < DateTime.Today)
-                    {
-                        MessageBox.Show(string.Format(Strings.sale_product_expired_warning, $"{designation} ({expDate:dd/MM/yyyy})"),
-                            Strings.error_warning, MessageBoxButton.OK, MessageBoxImage.Stop);
-                        return true;
-                    }
+                    MessageBox.Show(string.Format(Strings.sale_product_expired_warning, $"{designation} ({expDate.Value:dd/MM/yyyy})"),
+                        Strings.error_warning, MessageBoxButton.OK, MessageBoxImage.Stop);
+                    return true;
                 }
             }
             catch { }

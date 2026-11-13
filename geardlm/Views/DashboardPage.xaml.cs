@@ -133,53 +133,43 @@ namespace Nexus.Views
             {
                 try
                 {
-                    string reference = dialog.ProductReference;
-                    decimal newQty = dialog.Quantite;
-
-                    var existing = await DatabaseService.QueryAsync("SELECT ID_Article, Quant FROM Stock WHERE Reference = @ref",
-                        new[] { new FbParameter("@ref", reference) });
-
-                    if (existing.Rows.Count > 0)
+                    var product = new StockProductInput
                     {
-                        decimal currentQty = existing.Rows[0]["Quant"] == DBNull.Value ? 0 : Convert.ToDecimal(existing.Rows[0]["Quant"]);
-                        int id = Convert.ToInt32(existing.Rows[0]["ID_Article"]);
-                        await DatabaseService.ExecuteAsync("UPDATE Stock SET Quant = @q WHERE ID_Article = @id",
-                            new[] { new FbParameter("@q", currentQty + newQty), new FbParameter("@id", id) });
+                        Reference = dialog.ProductReference,
+                        CodeBarres = dialog.ProductCodeBarres,
+                        Designation = dialog.ProductDesignation,
+                        Marque = dialog.ProductMarque,
+                        Category = dialog.ProductCategory,
+                        Unit = dialog.ProductUnite,
+                        Quant = dialog.Quantite,
+                        StockMin = dialog.StockMin,
+                        PrixAchat = dialog.PrixAchat,
+                        PrixGros = dialog.PrixGros,
+                        PrixDetail = dialog.PrixDetail,
+                        Prix3 = dialog.Prix3,
+                        Prix4 = dialog.Prix4,
+                        Tva = dialog.Tva,
+                        ImageData = dialog.ProductImageData
+                    };
+
+                    var res = await StockService.SaveOrIncrementProductAsync(product, UserSession.UserID);
+                    if (res.Outcome == SaveStockOutcome.TrialProductLimitExceeded)
+                    {
+                        MessageBox.Show(string.Format(Strings.license_trial_product_limit, LicenseService.TRIAL_MAX_PRODUCTS),
+                            Strings.license_trial_limit_title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                        return;
                     }
-                    else
+                    if (res.Outcome == SaveStockOutcome.Failed)
                     {
-                        if (!LicenseService.CheckProductLimit())
-                        {
-                            MessageBox.Show(string.Format(Strings.license_trial_product_limit, LicenseService.TRIAL_MAX_PRODUCTS),
-                                Strings.license_trial_limit_title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                            return;
-                        }
-                        bool hasTva = await DatabaseService.TableHasColumnAsync("STOCK", "TVA");
-                        string tvaCols = hasTva ? ", TVA" : "";
-                        string tvaParams = hasTva ? ", @tva" : "";
-                        var insertParms = new System.Collections.Generic.List<FbParameter>
-                        {
-                            new FbParameter("@cb", dialog.ProductCodeBarres),
-                            new FbParameter("@ref", reference),
-                            new FbParameter("@des", dialog.ProductDesignation),
-                            new FbParameter("@mar", dialog.ProductMarque),
-                            new FbParameter("@cat", dialog.ProductCategory),
-                            new FbParameter("@q", newQty),
-                            new FbParameter("@pa", dialog.PrixAchat),
-                            new FbParameter("@pg", dialog.PrixGros),
-                            new FbParameter("@pd", dialog.PrixDetail),
-                        };
-                        if (hasTva) insertParms.Add(new FbParameter("@tva", dialog.Tva));
-                        await DatabaseService.ExecuteAsync(
-                            @"INSERT INTO Stock (Code_barres, Reference, Designation, Marque, Category, Quant, Prix_Achat, Prix_Gros, Prix_Detail" + tvaCols + @") 
-                              VALUES (@cb, @ref, @des, @mar, @cat, @q, @pa, @pg, @pd" + tvaParams + ")",
-                            insertParms.ToArray());
+                        MessageBox.Show(Strings.error_failure, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+                        return;
                     }
 
                     if (DataContext is DashboardVm vm) _ = vm.RefreshDataAsync();
                 }
                 catch (Exception ex)
                 {
+                    AppLogger.Error("Dashboard", "Quick add stock product failed.", ex);
                     MessageBox.Show($"{Strings.error_generic}: {ex.Message}", Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }

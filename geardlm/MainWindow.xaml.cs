@@ -649,6 +649,7 @@ namespace Nexus
 
         public void OpenSupplierOrderTab(int supplierId = 0)
         {
+            if (!UserSession.CanBuy && !UserSession.CanManageSuppliers && !UserSession.IsAdmin) return;
             OpenTab("supplierOrder", Strings.supplier_order_title, () => new SupplierOrderPage(supplierId), btnNavPurchGroup);
         }
 

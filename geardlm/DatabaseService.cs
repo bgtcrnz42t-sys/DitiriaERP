@@ -635,6 +635,19 @@ namespace Nexus
 
 
 
+        private static void AttachParameters(FbCommand cmd, DbParameter[]? parameters)
+        {
+            if (parameters == null) return;
+            foreach (var p in parameters)
+            {
+                if (p == null) continue;
+                if (p is ICloneable cloneable)
+                    cmd.Parameters.Add(cloneable.Clone());
+                else
+                    cmd.Parameters.Add(p);
+            }
+        }
+
         public static DataTable Query(string sql, DbParameter[]? parameters = null)
         {
             VerifyLicenseIntegrity();
@@ -644,12 +657,13 @@ namespace Nexus
                 using var conn = new FbConnection(ConnStr);
                 conn.Open();
                 using var cmd = new FbCommand(sql, conn);
-                if (parameters != null) cmd.Parameters.AddRange(parameters);
+                AttachParameters(cmd, parameters);
                 using var da = new FbDataAdapter(cmd);
                 da.Fill(dt);
             }
             catch (Exception ex)
             {
+                AppLogger.Error("Database", $"Query failed: {ex.Message}", ex);
                 if (!string.IsNullOrEmpty(ConnStr))
                 {
                     try
@@ -662,10 +676,6 @@ namespace Nexus
                                     Nexus.Resources.Strings.db_error_title, System.Windows.MessageBoxButton.OK,
                                     System.Windows.MessageBoxImage.Error);
                             });
-                        }
-                        else
-                        {
-                            System.Diagnostics.Debug.WriteLine($"Database query error: {ex.Message}");
                         }
                     }
                     catch { }
@@ -685,16 +695,31 @@ namespace Nexus
                     using var conn = new FbConnection(ConnStr);
                     conn.Open();
                     using var cmd = new FbCommand(sql, conn);
-                    if (parameters != null) cmd.Parameters.AddRange(parameters);
+                    AttachParameters(cmd, parameters);
                     using var da = new FbDataAdapter(cmd);
                     da.Fill(dt);
                 }
                 catch (Exception ex)
                 {
-                    // Log error - showing empty DataTable to avoid crash
-                    // but in production you'd want proper logging
-                    System.Diagnostics.Debug.WriteLine($"Database Query Error: {ex.Message}");
+                    AppLogger.Error("Database", $"QueryAsync failed: {ex.Message}", ex);
                 }
+                return dt;
+            });
+        }
+
+        /// <summary>Executes a query asynchronously and rethrows on failure instead of returning an empty table.</summary>
+        public static Task<DataTable> QueryOrThrowAsync(string sql, DbParameter[]? parameters = null)
+        {
+            return Task.Run(() =>
+            {
+                VerifyLicenseIntegrity();
+                var dt = new DataTable();
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                using var cmd = new FbCommand(sql, conn);
+                AttachParameters(cmd, parameters);
+                using var da = new FbDataAdapter(cmd);
+                da.Fill(dt);
                 return dt;
             });
         }
@@ -747,40 +772,37 @@ namespace Nexus
         }
 
         /// <summary>
+        /// Reads rows directly from a DataReader synchronously, avoiding DataTable overhead.
+        /// Each row is passed to the converter callback for processing.
+        /// </summary>
+        public static void Read(string sql, DbParameter[]? parameters, Action<FbDataReader> processRow, string? connectionString = null)
+        {
+            VerifyLicenseIntegrity();
+            try
+            {
+                using var conn = new FbConnection(connectionString ?? ConnStr);
+                conn.Open();
+                using var cmd = new FbCommand(sql, conn);
+                AttachParameters(cmd, parameters);
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    processRow(reader);
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("Database", $"Read failed: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
         /// Reads rows directly from a DataReader, avoiding DataTable overhead.
         /// Each row is passed to the converter callback for processing.
         /// </summary>
         public static Task ReadAsync(string sql, DbParameter[]? parameters, Action<FbDataReader> processRow, string? connectionString = null)
         {
-            return Task.Run(() =>
-            {
-                VerifyLicenseIntegrity();
-                try
-                {
-                    using var conn = new FbConnection(connectionString ?? ConnStr);
-                    conn.Open();
-                    using var cmd = new FbCommand(sql, conn);
-                    if (parameters != null)
-                    {
-                        foreach (var p in parameters)
-                        {
-                            if (p is ICloneable cloneable)
-                                cmd.Parameters.Add(cloneable.Clone());
-                            else
-                                cmd.Parameters.Add(p);
-                        }
-                    }
-                    using var reader = cmd.ExecuteReader();
-                    while (reader.Read())
-                    {
-                        processRow(reader);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"Database Read Error: {ex.Message}");
-                }
-            });
+            return Task.Run(() => Read(sql, parameters, processRow, connectionString));
         }
 
         /// <summary>
@@ -815,7 +837,7 @@ namespace Nexus
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[GetProductHistory] Error: {ex.Message}");
+                AppLogger.Error("Database", $"GetProductHistory failed for article {articleId}: {ex.Message}", ex);
                 return new DataTable();
             }
         }
@@ -829,11 +851,12 @@ namespace Nexus
                     using var conn = new FbConnection(ConnStr);
                     conn.Open();
                     using var cmd = new FbCommand(sql, conn);
-                    if (parameters != null) cmd.Parameters.AddRange(parameters);
+                    AttachParameters(cmd, parameters);
                     return cmd.ExecuteNonQuery();
                 }
-                catch
+                catch (Exception ex)
                 {
+                    AppLogger.Error("Database", $"ExecuteAsync failed: {ex.Message}", ex);
                     return -1;
                 }
             });
@@ -848,7 +871,7 @@ namespace Nexus
                 using var conn = new FbConnection(ConnStr);
                 conn.Open();
                 using var cmd = new FbCommand(sql, conn);
-                if (parameters != null) cmd.Parameters.AddRange(parameters);
+                AttachParameters(cmd, parameters);
                 return cmd.ExecuteNonQuery();
             });
         }
@@ -858,8 +881,7 @@ namespace Nexus
             {
                 using (var command = new FbCommand(query, connection))
                 {
-                    if (parameters != null)
-                        command.Parameters.AddRange(parameters);
+                    AttachParameters(command, parameters);
 
                     connection.Open();
                     object result = command.ExecuteScalar();
@@ -883,10 +905,14 @@ namespace Nexus
                 using var conn = new FbConnection(ConnStr);
                 conn.Open();
                 using var cmd = new FbCommand(sql, conn);
-                if (parameters != null) cmd.Parameters.AddRange(parameters);
+                AttachParameters(cmd, parameters);
                 return cmd.ExecuteScalar();
             }
-            catch { return null; }
+            catch (Exception ex)
+            {
+                AppLogger.Error("Database", $"Scalar failed: {ex.Message}", ex);
+                return null;
+            }
         }
 
         public static int Execute(string sql, DbParameter[]? parameters = null)
@@ -897,11 +923,12 @@ namespace Nexus
                 using var conn = new FbConnection(ConnStr);
                 conn.Open();
                 using var cmd = new FbCommand(sql, conn);
-                if (parameters != null) cmd.Parameters.AddRange(parameters);
+                AttachParameters(cmd, parameters);
                 return cmd.ExecuteNonQuery();
             }
             catch (Exception ex)
             {
+                AppLogger.Error("Database", $"Execute failed: {ex.Message}", ex);
                 if (!string.IsNullOrEmpty(ConnStr))
                 {
                     try
@@ -915,10 +942,6 @@ namespace Nexus
                                     System.Windows.MessageBoxImage.Error);
                             });
                         }
-                        else
-                        {
-                            System.Diagnostics.Debug.WriteLine($"Database execute error: {ex.Message}");
-                        }
                     }
                     catch { }
                 }
@@ -926,61 +949,41 @@ namespace Nexus
             }
         }
 
-        private static string SqlLiteral(object? val)
-        {
-            if (val == null || val == DBNull.Value) return "NULL";
-            if (val is string s) return "'" + s.Replace("'", "''") + "'";
-            if (val is bool b) return b ? "1" : "0";
-            if (val is decimal d) return d.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (val is double db) return db.ToString("G", System.Globalization.CultureInfo.InvariantCulture);
-            if (val is float f) return f.ToString("G", System.Globalization.CultureInfo.InvariantCulture);
-            if (val is int || val is short || val is long || val is byte)
-                return Convert.ToInt64(val).ToString();
-            if (val is DateTime dt) return "'" + dt.ToString("yyyy-MM-dd") + "'";
-            return "'" + val.ToString()!.Replace("'", "''") + "'";
-        }
-
         public static void ExecuteTransaction(string[] sqlCommands, DbParameter[][]? parametersArray = null)
         {
+            ExecuteTransaction(sqlCommands, parametersArray, null);
+        }
+
+        /// <summary>
+        /// Executes all SQL statements atomically inside a single parameterized <see cref="FbTransaction"/>.
+        /// Rolls back and rethrows on any statement failure.
+        /// </summary>
+        public static void ExecuteTransaction(string[] sqlCommands, DbParameter[][]? parametersArray, string? connectionString)
+        {
+            if (sqlCommands == null || sqlCommands.Length == 0) return;
+
             VerifyLicenseIntegrity();
-            using var conn = new FbConnection(ConnStr);
+            using var conn = new FbConnection(connectionString ?? ConnStr);
             conn.Open();
             using var tx = conn.BeginTransaction();
             try
             {
-                var sb = new System.Text.StringBuilder();
-                sb.AppendLine("EXECUTE BLOCK AS BEGIN");
                 for (int i = 0; i < sqlCommands.Length; i++)
                 {
                     string sql = sqlCommands[i];
-                    if (parametersArray != null && i < parametersArray.Length && parametersArray[i] != null)
-                    {
-                        var pars = parametersArray[i];
-                        // Build a lookup from @name -> value
-                        var lookup = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-                        foreach (DbParameter p in pars)
-                            lookup[p.ParameterName] = p.Value;
-                        string result = System.Text.RegularExpressions.Regex.Replace(sql, @"@(\w+)", m =>
-                        {
-                            string name = "@" + m.Groups[1].Value;
-                            return lookup.TryGetValue(name, out var val) ? SqlLiteral(val) : m.Value;
-                        });
-                        sb.AppendLine(result + ";");
-                    }
-                    else
-                    {
-                        sb.AppendLine(sql + ";");
-                    }
+                    if (string.IsNullOrWhiteSpace(sql)) continue;
+
+                    using var cmd = new FbCommand(sql, conn, tx);
+                    DbParameter[]? pars = parametersArray != null && i < parametersArray.Length ? parametersArray[i] : null;
+                    AttachParameters(cmd, pars);
+                    cmd.ExecuteNonQuery();
                 }
-                sb.AppendLine("END");
-                var finalSql = sb.ToString();
-                using var cmd = new FbCommand(finalSql, conn, tx);
-                cmd.ExecuteNonQuery();
                 tx.Commit();
             }
-            catch
+            catch (Exception ex)
             {
-                tx.Rollback();
+                AppLogger.Error("Database", $"Transaction rolled back: {ex.Message}", ex);
+                try { tx.Rollback(); } catch { }
                 throw;
             }
         }
@@ -997,7 +1000,9 @@ namespace Nexus
 
         public static DataTable GetColumns(string tableName)
         {
-            return Query($"SELECT rf.RDB$FIELD_NAME, f.RDB$FIELD_TYPE, f.RDB$CHARACTER_LENGTH FROM RDB$RELATION_FIELDS rf JOIN RDB$FIELDS f ON rf.RDB$FIELD_SOURCE = f.RDB$FIELD_NAME WHERE rf.RDB$RELATION_NAME = '{tableName}' ORDER BY rf.RDB$FIELD_POSITION");
+            return Query(
+                "SELECT rf.RDB$FIELD_NAME, f.RDB$FIELD_TYPE, f.RDB$CHARACTER_LENGTH FROM RDB$RELATION_FIELDS rf JOIN RDB$FIELDS f ON rf.RDB$FIELD_SOURCE = f.RDB$FIELD_NAME WHERE UPPER(rf.RDB$RELATION_NAME) = @tableName ORDER BY rf.RDB$FIELD_POSITION",
+                new DbParameter[] { new FbParameter("@tableName", (tableName ?? string.Empty).Trim().ToUpperInvariant()) });
         }
 
         private static string? _cachedSecret = null;
@@ -1021,7 +1026,11 @@ namespace Nexus
                 _cachedSecret = newSecret;
                 return _cachedSecret;
             }
-            catch { return "GEAR-DEFAULT-SECRET-2026"; }
+            catch (Exception ex)
+            {
+                AppLogger.Error("Database", "Failed to load or create MobileSecret.", ex);
+                return "";
+            }
         }
 
         public static async Task<Reports.ShopInfo> GetShopInfoAsync()

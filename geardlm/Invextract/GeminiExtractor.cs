@@ -11,7 +11,13 @@ namespace Nexus.Invextract;
 
 public class GeminiExtractor : IDisposable
 {
+    private static readonly HttpClient SharedHttp = new()
+    {
+        Timeout = TimeSpan.FromSeconds(300)
+    };
+
     private readonly HttpClient _http;
+    private readonly bool _ownsHttp;
     private string? _modelName;
     private bool _disposed;
 
@@ -50,16 +56,25 @@ Exemple de réponse attendue:
 
     public GeminiExtractor()
     {
-        _http = new HttpClient();
-        _http.Timeout = TimeSpan.FromSeconds(300);
+        _http = SharedHttp;
+        _ownsHttp = false;
     }
 
     public GeminiExtractor(HttpClient httpClient)
     {
-        _http = httpClient;
+        _http = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+        _ownsHttp = false;
     }
 
     public void SetModel(string modelName) => _modelName = modelName;
+
+    private async Task<HttpResponseMessage> PostGenerateContentAsync(string model, string apiKey, object body, CancellationToken ct = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/models/{model}:generateContent");
+        request.Headers.Add("x-goog-api-key", apiKey);
+        request.Content = new StringContent(JsonSerializer.Serialize(body, JsonOpts), Encoding.UTF8, "application/json");
+        return await _http.SendAsync(request, ct);
+    }
 
     /// <summary>
     /// Tests the API key with the given model name. If modelName is null/empty, uses _modelName (from settings).
@@ -89,8 +104,7 @@ Exemple de réponse attendue:
                 }
             }
         };
-        var content = new StringContent(JsonSerializer.Serialize(body, JsonOpts), Encoding.UTF8, "application/json");
-        var response = await _http.PostAsync($"{BaseUrl}/models/{model}:generateContent?key={apiKey}", content);
+        using var response = await PostGenerateContentAsync(model, apiKey, body);
 
         if (!response.IsSuccessStatusCode)
         {
@@ -162,11 +176,8 @@ Exemple de réponse attendue:
             }
         };
 
-        string jsonRequest = JsonSerializer.Serialize(requestBody, JsonOpts);
-        var content = new StringContent(jsonRequest, Encoding.UTF8, "application/json");
-
         progress?.Report(50);
-        var response = await _http.PostAsync($"{BaseUrl}/models/{model}:generateContent?key={apiKey}", content, ct);
+        using var response = await PostGenerateContentAsync(model, apiKey, requestBody, ct);
         progress?.Report(80);
 
         string jsonResponse = await response.Content.ReadAsStringAsync(ct);
@@ -223,8 +234,7 @@ Exemple de réponse attendue:
         {
             contents = new[] { new { parts = new[] { new { text = "OK" } } } }
         };
-        var content = new StringContent(JsonSerializer.Serialize(body, JsonOpts), Encoding.UTF8, "application/json");
-        var response = await _http.PostAsync($"{BaseUrl}/models/{model}:generateContent?key={apiKey}", content);
+        using var response = await PostGenerateContentAsync(model, apiKey, body);
 
         if (!response.IsSuccessStatusCode)
         {
@@ -364,6 +374,7 @@ Exemple de réponse attendue:
     {
         if (_disposed) return;
         _disposed = true;
-        _http?.Dispose();
+        if (_ownsHttp)
+            _http.Dispose();
     }
 }

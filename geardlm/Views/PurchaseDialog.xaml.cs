@@ -245,52 +245,15 @@ namespace Nexus.Views
         {
             try
             {
-                string sql = @"
-                    SELECT a.Reference, a.Code_barres, a.Designation, a.Marque, a.Category, a.Unit, a.Quant, a.Prix_Achat, a.ID_Fournisseurs,
-                           a.STOCK_MIN, a.TVA, a.DATE_PEREMPTION, a.Prix_Gros, a.Prix_Detail
-                    FROM Achats a
-                    WHERE a.N_Facture = @facture";
-                DataTable dt = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@facture", invoiceNo) });
+                var loaded = await PurchaseService.LoadInvoiceAsync(invoiceNo);
                 Items.Clear();
-                foreach (DataRow row in dt.Rows)
-                {
-                    var item = new PurchaseItem
-                    {
-                        Reference = row["Reference"] == DBNull.Value ? "" : row["Reference"].ToString() ?? "",
-                        CodeBarres = row["Code_barres"] == DBNull.Value ? "" : row["Code_barres"].ToString() ?? "",
-                        Designation = row["Designation"] == DBNull.Value ? "" : row["Designation"].ToString() ?? "",
-                        Marque = row["Marque"] == DBNull.Value ? "" : row["Marque"].ToString() ?? "",
-                        Category = dt.Columns.Contains("Category") && row["Category"] != DBNull.Value ? row["Category"].ToString() ?? "" : "",
-                        Unit = row["Unit"] == DBNull.Value ? "Pcs" : row["Unit"].ToString() ?? "",
-                        Qty = row["Quant"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Quant"], _inv),
-                        Price = row["Prix_Achat"] == DBNull.Value ? 0m : Convert.ToDecimal(row["Prix_Achat"], _inv),
-                        PrixGros = dt.Columns.Contains("Prix_Gros") && row["Prix_Gros"] != DBNull.Value ? Convert.ToDecimal(row["Prix_Gros"], _inv) : 0m,
-                        PrixDetail = dt.Columns.Contains("Prix_Detail") && row["Prix_Detail"] != DBNull.Value ? Convert.ToDecimal(row["Prix_Detail"], _inv) : 0m,
-                        StockMin = dt.Columns.Contains("STOCK_MIN") && row["STOCK_MIN"] != DBNull.Value ? Convert.ToDecimal(row["STOCK_MIN"], _inv) : (decimal?)null,
-                        Tva = dt.Columns.Contains("TVA") && row["TVA"] != DBNull.Value ? Convert.ToDecimal(row["TVA"], _inv) : (decimal?)null,
-                        DatePeremption = dt.Columns.Contains("DATE_PEREMPTION") && row["DATE_PEREMPTION"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row["DATE_PEREMPTION"]) : null
-                    };
+                foreach (var item in loaded.Items)
                     Items.Add(item);
-                }
-                _originalItems = Items.Select(i => new PurchaseItem
+
+                _originalItems = PurchaseService.CloneItems(Items);
+                if (loaded.FournisseurId.HasValue)
                 {
-                    Reference = i.Reference,
-                    CodeBarres = i.CodeBarres,
-                    Designation = i.Designation,
-                    Marque = i.Marque,
-                    Category = i.Category,
-                    Unit = i.Unit,
-                    Qty = i.Qty,
-                    Price = i.Price,
-                    PrixGros = i.PrixGros,
-                    PrixDetail = i.PrixDetail,
-                    StockMin = i.StockMin,
-                    Tva = i.Tva,
-                    DatePeremption = i.DatePeremption
-                }).ToList();
-                if (dt.Rows.Count > 0 && dt.Rows[0]["ID_Fournisseurs"] != DBNull.Value)
-                {
-                    FournisseurId = Convert.ToInt32(dt.Rows[0]["ID_Fournisseurs"]);
+                    FournisseurId = loaded.FournisseurId.Value;
                     _selectedFournisseurId = FournisseurId;
                     SetFournisseur(_selectedFournisseurId);
                 }
@@ -580,15 +543,16 @@ namespace Nexus.Views
             e.Handled = true;
 
             // Ordered list of editable fields — skip any hidden by column visibility.
-            var fields = new FrameworkElement[] {
-                txtReference, txtCodeBarres, txtDesignation, cmbMarque!, cmbCategory!,
+            var fields = new FrameworkElement?[] {
+                txtReference, txtCodeBarres, txtDesignation, cmbMarque, cmbCategory,
                 cmbUnite, txtPrixAchat, txtQuantite, txtPrixGros, txtPrixDetail, txtMinStock, cmbTva, dpPeremption
             };
 
             int idx = -1;
             for (int i = 0; i < fields.Length; i++)
             {
-                if (ReferenceEquals(fields[i], focused) || fields[i].IsKeyboardFocusWithin)
+                var f = fields[i];
+                if (f != null && (ReferenceEquals(f, focused) || f.IsKeyboardFocusWithin))
                 {
                     idx = i;
                     break;
@@ -598,9 +562,10 @@ namespace Nexus.Views
             {
                 for (int i = idx + 1; i < fields.Length; i++)
                 {
-                    if (fields[i].IsVisible && fields[i].IsEnabled)
+                    var next = fields[i];
+                    if (next != null && next.IsVisible && next.IsEnabled)
                     {
-                        fields[i].Focus();
+                        next.Focus();
                         return;
                     }
                 }
@@ -765,9 +730,11 @@ namespace Nexus.Views
 
             try
             {
-                await SaveAllItemsAsync();
-                DialogResult = true;
-                Close();
+                if (await SaveAllItemsAsync())
+                {
+                    DialogResult = true;
+                    Close();
+                }
             }
             finally
             {
@@ -776,207 +743,25 @@ namespace Nexus.Views
             }
         }
 
-        private async Task SaveAllItemsAsync()
+        private async Task<bool> SaveAllItemsAsync()
         {
             try
             {
                 int userId = UserSession.UserID;
 
                 if (_isEditMode)
-                {
-                    var added = Items.Where(p => !_originalItems.Any(o => o.Reference == p.Reference)).ToList();
-                    var removed = _originalItems.Where(o => !Items.Any(p => p.Reference == o.Reference)).ToList();
-                    var kept = Items.Where(p => _originalItems.Any(o => o.Reference == p.Reference)).ToList();
-                    var changed = kept.Where(p =>
-                    {
-                        var o = _originalItems.First(x => x.Reference == p.Reference);
-                        return o.Qty != p.Qty || o.Price != p.Price || o.Unit != p.Unit
-                            || o.Designation != p.Designation || o.Marque != p.Marque || o.CodeBarres != p.CodeBarres
-                            || o.Category != p.Category || o.StockMin != p.StockMin || o.Tva != p.Tva
-                            || o.DatePeremption != p.DatePeremption
-                            || o.PrixGros != p.PrixGros
-                            || o.PrixDetail != p.PrixDetail;
-                    }).ToList();
-
-                    var commands = new List<string>();
-                    var paramsList = new List<FbParameter[]>();
-
-                    if (removed.Any())
-                    {
-                        var dr = removed.Select((r, i) => $"@dr{i}").ToList();
-                        commands.Add($"DELETE FROM Achats WHERE N_Facture = @facture AND Reference IN ({string.Join(",", dr)})");
-                        var dp = new List<FbParameter> { new("@facture", N_Facture) };
-                        dp.AddRange(removed.Select((r, i) => new FbParameter($"@dr{i}", string.IsNullOrWhiteSpace(r.Reference) ? (object)DBNull.Value : r.Reference)));
-                        paramsList.Add(dp.ToArray());
-                    }
-
-                    if (changed.Any())
-                    {
-                        var sb = new StringBuilder(@"
-UPDATE Achats SET
-    Code_barres = CASE Reference");
-                        var up = new List<FbParameter> { new("@facture", N_Facture) };
-                        for (int i = 0; i < changed.Count; i++)
-                        {
-                            sb.Append($" WHEN @cr{i} THEN @cb{i}");
-                            up.Add(new FbParameter($"@cr{i}", changed[i].Reference));
-                            up.Add(new FbParameter($"@cb{i}", string.IsNullOrWhiteSpace(changed[i].CodeBarres) ? (object)DBNull.Value : changed[i].CodeBarres));
-                        }
-                        sb.Append(" END, Designation = CASE Reference");
-                        for (int i = 0; i < changed.Count; i++)
-                        {
-                            sb.Append($" WHEN @cr{i} THEN @des{i}");
-                            up.Add(new FbParameter($"@des{i}", changed[i].Designation ?? ""));
-                        }
-                        sb.Append(" END, Marque = CASE Reference");
-                        for (int i = 0; i < changed.Count; i++)
-                        {
-                            sb.Append($" WHEN @cr{i} THEN @ma{i}");
-                            up.Add(new FbParameter($"@ma{i}", string.IsNullOrWhiteSpace(changed[i].Marque) ? (object)DBNull.Value : changed[i].Marque));
-                        }
-                        sb.Append(" END, Category = CASE Reference");
-                        for (int i = 0; i < changed.Count; i++)
-                        {
-                            sb.Append($" WHEN @cr{i} THEN @cat{i}");
-                            up.Add(new FbParameter($"@cat{i}", string.IsNullOrWhiteSpace(changed[i].Category) ? (object)DBNull.Value : changed[i].Category));
-                        }
-                        sb.Append(" END, Unit = CASE Reference");
-                        for (int i = 0; i < changed.Count; i++)
-                        {
-                            sb.Append($" WHEN @cr{i} THEN @un{i}");
-                            up.Add(new FbParameter($"@un{i}", changed[i].Unit ?? "Pcs"));
-                        }
-                        sb.Append(" END, Prix_Achat = CASE Reference");
-                        for (int i = 0; i < changed.Count; i++)
-                        {
-                            sb.Append($" WHEN @cr{i} THEN @pr{i}");
-                            up.Add(new FbParameter($"@pr{i}", changed[i].Price));
-                        }
-                        sb.Append(" END, Quant = CASE Reference");
-                        for (int i = 0; i < changed.Count; i++)
-                        {
-                            sb.Append($" WHEN @cr{i} THEN @qt{i}");
-                            up.Add(new FbParameter($"@qt{i}", changed[i].Qty));
-                        }
-                        sb.Append(" END, Prix_Gros = CASE Reference");
-                        for (int i = 0; i < changed.Count; i++)
-                        {
-                            sb.Append($" WHEN @cr{i} THEN @pg{i}");
-                            up.Add(new FbParameter($"@pg{i}", changed[i].PrixGros));
-                        }
-                        sb.Append(" END, Prix_Detail = CASE Reference");
-                        for (int i = 0; i < changed.Count; i++)
-                        {
-                            sb.Append($" WHEN @cr{i} THEN @pd{i}");
-                            up.Add(new FbParameter($"@pd{i}", changed[i].PrixDetail));
-                        }
-                        sb.Append(" END, STOCK_MIN = CASE Reference");
-                        for (int i = 0; i < changed.Count; i++)
-                        {
-                            sb.Append($" WHEN @cr{i} THEN @min{i}");
-                            up.Add(new FbParameter($"@min{i}", changed[i].StockMin ?? (object)DBNull.Value));
-                        }
-                        sb.Append(" END, TVA = CASE Reference");
-                        for (int i = 0; i < changed.Count; i++)
-                        {
-                            sb.Append($" WHEN @cr{i} THEN @tva{i}");
-                            up.Add(new FbParameter($"@tva{i}", changed[i].Tva ?? (object)DBNull.Value));
-                        }
-                        sb.Append(" END, DATE_PEREMPTION = CASE Reference");
-                        for (int i = 0; i < changed.Count; i++)
-                        {
-                            sb.Append($" WHEN @cr{i} THEN @exp{i}");
-                            up.Add(new FbParameter($"@exp{i}", changed[i].DatePeremption ?? (object)DBNull.Value));
-                        }
-                        sb.Append(" END WHERE N_Facture = @facture AND Reference IN (");
-                        sb.Append(string.Join(",", changed.Select((_, i) => $"@cr{i}")));
-                        sb.Append(")");
-                        commands.Add(sb.ToString());
-                        paramsList.Add(up.ToArray());
-                    }
-
-                    if (added.Any())
-                    {
-                        var (sql, pars) = BuildItemInsertCommand(added, userId);
-                        commands.Add(sql);
-                        paramsList.Add(pars);
-                    }
-
-                    if (_isEditMode && (removed.Any() || changed.Any() || added.Any()))
-                    {
-                        commands.Add("INSERT INTO SystemLogs (TableName, OperationType, AffectedID, AffectedColumn, UserID, NewValue, IsRead) SELECT 'AchatDetails', 'UPDATE', COALESCE((SELECT FIRST 1 IDDetail FROM AchatDetails WHERE N_Facture = @lf ORDER BY IDDetail DESC), 0), 'Montant', @lu, CAST(COALESCE((SELECT SUM(COALESCE(a.Montant,0)) FROM Achats a WHERE a.N_Facture = @lf), 0) AS VARCHAR(50)), 0 FROM RDB$DATABASE");
-                        paramsList.Add(new FbParameter[] { new("@lf", N_Facture), new("@lu", userId) });
-                    }
-
-                    if (commands.Any())
-                        await DatabaseService.ExecuteTransactionAsync(commands.ToArray(), paramsList.ToArray());
-                }
+                    await PurchaseService.SaveEditedInvoiceAsync(N_Facture, FournisseurId, userId, _originalItems, Items);
                 else
-                {
-                    var commands = new List<string>();
-                    var paramsList = new List<FbParameter[]>();
-                    if (Items.Count > 0)
-                    {
-                        var (sql, pars) = BuildItemInsertCommand(Items, userId);
-                        commands.Add(sql);
-                        paramsList.Add(pars);
+                    await PurchaseService.SaveNewInvoiceAsync(N_Facture, FournisseurId, userId, Items);
 
-                        commands.Add("INSERT INTO SystemLogs (TableName, OperationType, AffectedID, AffectedColumn, UserID, NewValue, IsRead) SELECT 'AchatDetails', 'INSERT', COALESCE((SELECT FIRST 1 IDDetail FROM AchatDetails WHERE N_Facture = @lf ORDER BY IDDetail DESC), 0), 'Montant', @lu, CAST(COALESCE((SELECT SUM(COALESCE(a.Montant,0)) FROM Achats a WHERE a.N_Facture = @lf), 0) AS VARCHAR(50)), 0 FROM RDB$DATABASE");
-                        paramsList.Add(new FbParameter[] { new("@lf", N_Facture), new("@lu", userId) });
-                    }
-                    await DatabaseService.ExecuteTransactionAsync(commands.ToArray(), paramsList.ToArray());
-                }
+                return true;
             }
             catch (Exception ex)
             {
+                AppLogger.Error("Purchase", $"Failed to save purchase invoice '{N_Facture}'.", ex);
                 MessageBox.Show(string.Format(Strings.purchase_dialog_error_save, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
             }
-        }
-
-        private (string Sql, FbParameter[] Parameters) BuildItemInsertCommand(IReadOnlyList<PurchaseItem> items, int userId)
-        {
-            string cols = "UserID, N_Facture, ID_Fournisseurs, Code_barres, Reference, Designation, Marque, Category, Unit, Prix_Achat, Quant, STOCK_MIN, TVA, DATE_PEREMPTION, Prix_Gros, Prix_Detail";
-            var sb = new StringBuilder();
-            var pars = new List<FbParameter>();
-            for (int i = 0; i < items.Count; i++)
-            {
-                var item = items[i];
-                if (i > 0) sb.Append(";");
-                sb.Append("INSERT INTO Achats (").Append(cols).Append(") VALUES (")
-                    .Append("@userId").Append(i).Append(", ")
-                    .Append("@facture").Append(i).Append(", ")
-                    .Append("@fournisseurId").Append(i).Append(", ")
-                    .Append("@codeBarres").Append(i).Append(", ")
-                    .Append("@ref").Append(i).Append(", ")
-                    .Append("@des").Append(i).Append(", ")
-                    .Append("@marque").Append(i).Append(", ")
-                    .Append("@category").Append(i).Append(", ")
-                    .Append("@unit").Append(i).Append(", ")
-                    .Append("@prix").Append(i).Append(", ")
-                    .Append("@qty").Append(i).Append(", ")
-                    .Append("@min").Append(i).Append(", ")
-                    .Append("@tva").Append(i).Append(", ")
-                    .Append("@exp").Append(i).Append(", ")
-                    .Append("@pg").Append(i).Append(", ")
-                    .Append("@pd").Append(i).Append(")");
-                pars.Add(new FbParameter($"@userId{i}", userId));
-                pars.Add(new FbParameter($"@facture{i}", N_Facture));
-                pars.Add(new FbParameter($"@fournisseurId{i}", FournisseurId ?? (object)DBNull.Value));
-                pars.Add(new FbParameter($"@codeBarres{i}", string.IsNullOrWhiteSpace(item.CodeBarres) ? (object)DBNull.Value : item.CodeBarres));
-                pars.Add(new FbParameter($"@ref{i}", string.IsNullOrWhiteSpace(item.Reference) ? (object)DBNull.Value : item.Reference));
-                pars.Add(new FbParameter($"@des{i}", item.Designation ?? ""));
-                pars.Add(new FbParameter($"@marque{i}", string.IsNullOrWhiteSpace(item.Marque) ? (object)DBNull.Value : item.Marque));
-                pars.Add(new FbParameter($"@category{i}", string.IsNullOrWhiteSpace(item.Category) ? (object)DBNull.Value : item.Category));
-                pars.Add(new FbParameter($"@unit{i}", item.Unit ?? "Pcs"));
-                pars.Add(new FbParameter($"@prix{i}", item.Price));
-                pars.Add(new FbParameter($"@qty{i}", item.Qty));
-                pars.Add(new FbParameter($"@min{i}", item.StockMin ?? (object)DBNull.Value));
-                pars.Add(new FbParameter($"@tva{i}", item.Tva ?? (object)DBNull.Value));
-                pars.Add(new FbParameter($"@exp{i}", item.DatePeremption ?? (object)DBNull.Value));
-                pars.Add(new FbParameter($"@pg{i}", item.PrixGros));
-                pars.Add(new FbParameter($"@pd{i}", item.PrixDetail));
-            }
-            return (sb.ToString(), pars.ToArray());
         }
 
         private async void BtnSelectImage_Click(object sender, RoutedEventArgs e)

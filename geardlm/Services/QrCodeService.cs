@@ -1,13 +1,17 @@
 using System;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
-using QRCoder;
-
+using System.Runtime.InteropServices;
+using ZXing;
+using ZXing.QrCode;
+using ZXing.QrCode.Internal;
 
 namespace Nexus.Services
 {
+    /// <summary>Generates LAN connection URLs and QR codes using ZXing.Net.</summary>
     public static class QrCodeService
     {
         public static string GetDeviceHostname()
@@ -43,33 +47,60 @@ namespace Nexus.Services
             return $"https://{ip}:{port}/api/mobile/connect?key={apiKey}";
         }
 
+        /// <summary>Generates a QR code Bitmap at the requested pixel size.</summary>
         public static Bitmap GenerateQrCode(string url, int size = 300)
         {
-            using (var qrGenerator = new QRCodeGenerator())
+            int targetSize = Math.Clamp(size, 64, 1200);
+            string payload = string.IsNullOrEmpty(url) ? " " : url;
+
+            var writer = new BarcodeWriterPixelData
             {
-                using (var qrData = qrGenerator.CreateQrCode(url, QRCodeGenerator.ECCLevel.Q))
+                Format = BarcodeFormat.QR_CODE,
+                Options = new QrCodeEncodingOptions
                 {
-                    using (var qrCode = new QRCode(qrData))
+                    Width = targetSize,
+                    Height = targetSize,
+                    Margin = 1,
+                    ErrorCorrection = ErrorCorrectionLevel.Q,
+                    CharacterSet = "UTF-8"
+                }
+            };
+
+            var pixelData = writer.Write(payload);
+            var bitmap = new Bitmap(pixelData.Width, pixelData.Height, PixelFormat.Format32bppRgb);
+            var rect = new Rectangle(0, 0, pixelData.Width, pixelData.Height);
+            var bitmapData = bitmap.LockBits(rect, ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb);
+            try
+            {
+                int rowBytes = pixelData.Width * 4;
+                if (bitmapData.Stride == rowBytes)
+                {
+                    Marshal.Copy(pixelData.Pixels, 0, bitmapData.Scan0, pixelData.Pixels.Length);
+                }
+                else
+                {
+                    for (int y = 0; y < pixelData.Height; y++)
                     {
-                        return qrCode.GetGraphic(size);
+                        Marshal.Copy(pixelData.Pixels, y * rowBytes, IntPtr.Add(bitmapData.Scan0, y * bitmapData.Stride), rowBytes);
                     }
                 }
             }
+            finally
+            {
+                bitmap.UnlockBits(bitmapData);
+            }
+
+            return bitmap;
         }
 
+        /// <summary>Generates a PNG-encoded QR code byte array scaled cleanly from module size.</summary>
         public static byte[] GenerateQrCodePng(string url, int pixelsPerModule = 10)
         {
-            using (var qrGenerator = new QRCodeGenerator())
-            {
-                using (var qrData = qrGenerator.CreateQrCode(url, QRCodeGenerator.ECCLevel.Q))
-                {
-                    using (var qrCode = new PngByteQRCode(qrData))
-                    {
-                        return qrCode.GetGraphic(pixelsPerModule);
-                    }
-                }
-            }
+            int pixelSize = Math.Clamp(pixelsPerModule * 33, 160, 1200);
+            using var bitmap = GenerateQrCode(url, pixelSize);
+            using var ms = new MemoryStream();
+            bitmap.Save(ms, ImageFormat.Png);
+            return ms.ToArray();
         }
-
     }
 }

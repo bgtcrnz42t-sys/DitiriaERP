@@ -13,7 +13,8 @@
     <Version>26.11.11</Version>
     <StartupObject>Nexus.Program</StartupObject>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
-    <ApplicationIcon>Nesxus26.ico</ApplicationIcon>
+    <ApplicationIcon>Resources\Nexus26.ico</ApplicationIcon>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <DisableImplicitWorkloadImport>true</DisableImplicitWorkloadImport>
     <DisableTempProjectCache>true</DisableTempProjectCache>
   </PropertyGroup>
@@ -31,14 +32,11 @@
     <Content Include="FBirdDB\**">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="Nesxus26.ico" />
     <Content Include="Prerequisites\**">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Remove="C:\Users\Admin\.nuget\packages\pdfiumviewer.native.x86.v8-xfa\2018.4.8.256\Build\x86\pdfium.dll" />
-    <Content Remove="C:\Users\Admin\.nuget\packages\pdfiumviewer.native.x86_64.v8-xfa\2018.4.8.256\Build\x64\pdfium.dll" />
     <Content Include="pdfium.dll">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="NexusCoreNative.dll">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
@@ -72,28 +70,16 @@
   <ItemGroup>
     <PackageReference Include="Aegis" Version="1.4.0" />
     <PackageReference Include="FirebirdSql.Data.FirebirdClient" Version="10.3.4" />
-    <PackageReference Include="HtmlAgilityPack" Version="1.13.0" />
     <PackageReference Include="MahApps.Metro.IconPacks.FontAwesome" Version="6.2.1" />
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4191.47" />
     <PackageReference Include="Obfuscar" Version="2.2.50">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="PdfiumViewer.Native.x86.v8-xfa" Version="2018.4.8.256" />
-    <PackageReference Include="PdfiumViewer.Native.x86_64.v8-xfa" Version="2018.4.8.256" />
-
-    <PackageReference Include="QRCoder" Version="1.8.0" />
-
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.12" />
-
     <PackageReference Include="Velopack" Version="1.2.0" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
     <PackageReference Include="QuestPDF" Version="2026.9.0" />
     <PackageReference Include="PdfiumViewer.Updated" Version="2.14.5" />
-    
-    <!-- Mobile API Dependencies -->
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
-    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -134,6 +120,26 @@
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
+
+  <Target Name="PruneNonWinX64Runtimes" AfterTargets="Build;Publish">
+    <ItemGroup>
+      <_UnusedRuntimeDirs Include="$(OutDir)runtimes\linux-x64" />
+      <_UnusedRuntimeDirs Include="$(OutDir)runtimes\linux-musl-x64" />
+      <_UnusedRuntimeDirs Include="$(OutDir)runtimes\linux-arm64" />
+      <_UnusedRuntimeDirs Include="$(OutDir)runtimes\osx-x64" />
+      <_UnusedRuntimeDirs Include="$(OutDir)runtimes\osx-arm64" />
+      <_UnusedRuntimeDirs Include="$(OutDir)runtimes\win-x86" />
+      <_UnusedRuntimeDirs Include="$(OutDir)runtimes\win-arm64" />
+      <_UnusedRuntimeDirs Include="$(PublishDir)runtimes\linux-x64" Condition="'$(PublishDir)' != ''" />
+      <_UnusedRuntimeDirs Include="$(PublishDir)runtimes\linux-musl-x64" Condition="'$(PublishDir)' != ''" />
+      <_UnusedRuntimeDirs Include="$(PublishDir)runtimes\linux-arm64" Condition="'$(PublishDir)' != ''" />
+      <_UnusedRuntimeDirs Include="$(PublishDir)runtimes\osx-x64" Condition="'$(PublishDir)' != ''" />
+      <_UnusedRuntimeDirs Include="$(PublishDir)runtimes\osx-arm64" Condition="'$(PublishDir)' != ''" />
+      <_UnusedRuntimeDirs Include="$(PublishDir)runtimes\win-x86" Condition="'$(PublishDir)' != ''" />
+      <_UnusedRuntimeDirs Include="$(PublishDir)runtimes\win-arm64" Condition="'$(PublishDir)' != ''" />
+    </ItemGroup>
+    <RemoveDir Directories="@(_UnusedRuntimeDirs)" />
+  </Target>
 
   <Target Name="VelopackPack" AfterTargets="Publish" Condition="'$(PublishReadyToRun)'=='true'">
     <!-- Remove all PDB debug symbols before packaging with Velopack -->

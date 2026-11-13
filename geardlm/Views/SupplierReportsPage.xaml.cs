@@ -698,7 +698,7 @@ namespace Nexus.Views
         {
             if (v is null || v == DBNull.Value) return DateTime.MinValue;
             if (v is DateTime dt) return dt;
-            string s = v.ToString().Trim();
+            string s = v.ToString()?.Trim() ?? "";
             int spaceIdx = s.LastIndexOf(' ');
             if (spaceIdx > 19 && s.IndexOf(':') > 0) s = s.Substring(0, spaceIdx);
             if (DateTime.TryParse(s, out DateTime res)) return res;

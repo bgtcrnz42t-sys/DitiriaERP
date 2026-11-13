@@ -384,10 +384,33 @@ namespace Nexus.Services
                     Timeout = 25000
                 };
 
+                string subject;
+                string attachName;
+                if (invoiceNo.StartsWith("BC-", StringComparison.OrdinalIgnoreCase))
+                {
+                    subject = $"{shopName} - {Strings.supplier_order_title} #{invoiceNo[3..]}";
+                    attachName = $"{invoiceNo}.pdf";
+                }
+                else if (invoiceNo.StartsWith("STMT-", StringComparison.OrdinalIgnoreCase))
+                {
+                    subject = $"{shopName} - {Strings.client_report_account_statement}";
+                    attachName = $"{invoiceNo}.pdf";
+                }
+                else if (invoiceNo.StartsWith("FA-", StringComparison.OrdinalIgnoreCase))
+                {
+                    subject = $"{shopName} - {Strings.rpt_ticket_facture} #{invoiceNo[3..]}";
+                    attachName = $"Facture_{invoiceNo[3..]}.pdf";
+                }
+                else
+                {
+                    subject = $"{shopName} - {Strings.rpt_ticket_facture} #{invoiceNo}";
+                    attachName = $"Facture_{invoiceNo}.pdf";
+                }
+
                 using var mail = new MailMessage
                 {
                     From = new MailAddress(gmail.GmailUser.Trim(), shopName),
-                    Subject = $"{shopName} - {Strings.rpt_ticket_facture} #{invoiceNo}",
+                    Subject = subject,
                     IsBodyHtml = false
                 };
 
@@ -411,7 +434,7 @@ namespace Nexus.Services
 
                 using var attachment = new Attachment(pdfPath, MediaTypeNames.Application.Pdf)
                 {
-                    Name = $"Facture_{invoiceNo}.pdf"
+                    Name = attachName
                 };
                 mail.Attachments.Add(attachment);
 

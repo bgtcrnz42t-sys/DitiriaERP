@@ -5,8 +5,8 @@
   <!--  INPUT = fresh Release build                                    -->
   <!--  OUTPUT = protected build in obfuscar_test/out                 -->
   <!-- ============================================================== -->
-  <Var name="InPath"  value="C:\D\myproject\geardlm\obfuscar_test\in\net10.0-windows" />
-  <Var name="OutPath" value="C:\D\myproject\geardlm\obfuscar_test\out" />
+  <Var name="InPath"  value=".\in\net10.0-windows" />
+  <Var name="OutPath" value=".\out" />
 
   <!-- ============================================================== -->
   <!--  GLOBAL SETTINGS                                               -->

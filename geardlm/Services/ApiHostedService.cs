@@ -8,6 +8,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
@@ -114,8 +115,9 @@ namespace Nexus.Services
                 sanBuilder.AddDnsName("localhost");
                 request.CertificateExtensions.Add(sanBuilder.Build());
                 var certificate = request.CreateSelfSigned(DateTimeOffset.Now, DateTimeOffset.Now.AddYears(10));
-                byte[] pfxData = certificate.Export(X509ContentType.Pfx, "password");
-                return X509CertificateLoader.LoadPkcs12(pfxData, "password", X509KeyStorageFlags.Exportable);
+                string ephemeralPassword = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+                byte[] pfxData = certificate.Export(X509ContentType.Pfx, ephemeralPassword);
+                return X509CertificateLoader.LoadPkcs12(pfxData, ephemeralPassword, X509KeyStorageFlags.Exportable);
             }
         }
 
@@ -144,7 +146,8 @@ namespace Nexus.Services
 
         public static IHost BuildApiHost(int port, X509Certificate2 cert)
         {
-            string baseUrl = $"https://{GetLocalIpAddress()}:{port}";
+            string localIp = GetLocalIpAddress();
+            string baseUrl = $"https://{localIp}:{port}";
 
             return Host.CreateDefaultBuilder()
                 .ConfigureWebHostDefaults(webBuilder =>
@@ -161,16 +164,20 @@ namespace Nexus.Services
                     {
                         services.AddCors(options =>
                         {
-                            options.AddPolicy("AllowAll", policy =>
+                            options.AddPolicy("MobileLocalOnly", policy =>
                             {
-                                policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader();
+                                policy.SetIsOriginAllowed(origin =>
+                                        Uri.TryCreate(origin, UriKind.Absolute, out var uri) &&
+                                        (uri.IsLoopback || string.Equals(uri.Host, localIp, StringComparison.OrdinalIgnoreCase)))
+                                      .WithHeaders("X-Api-Key", "X-Device-Id", "Content-Type")
+                                      .WithMethods("GET", "POST");
                             });
                         });
                     });
 
                     webBuilder.Configure(app =>
                     {
-                        app.UseCors("AllowAll");
+                        app.UseCors("MobileLocalOnly");
                         app.UseRouting();
 
                         app.Use(async (context, next) =>
@@ -182,12 +189,36 @@ namespace Nexus.Services
                                 return;
                             }
 
-                            if (!context.Request.Headers.TryGetValue("X-Api-Key", out var extractedApiKey) ||
-                                extractedApiKey != DatabaseService.GetMobileSecret())
+                            var expectedSecret = DatabaseService.GetMobileSecret();
+                            if (string.IsNullOrEmpty(expectedSecret) ||
+                                !context.Request.Headers.TryGetValue("X-Api-Key", out var extractedApiKey) ||
+                                !CryptographicOperations.FixedTimeEquals(
+                                    Encoding.UTF8.GetBytes(extractedApiKey.ToString()),
+                                    Encoding.UTF8.GetBytes(expectedSecret)))
                             {
                                 context.Response.StatusCode = 401;
                                 await context.Response.WriteAsync("Accès non autorisé. Clé API manquante ou incorrecte.");
                                 return;
+                            }
+
+                            // If the mobile app sends X-Device-Id, verify it has not been revoked in MobileDevices
+                            if (context.Request.Headers.TryGetValue("X-Device-Id", out var deviceHeader))
+                            {
+                                string devId = deviceHeader.ToString().Trim();
+                                if (!string.IsNullOrEmpty(devId))
+                                {
+                                    var devDt = DatabaseService.Query(
+                                        "SELECT FIRST 1 IsAuthorized FROM MobileDevices WHERE DeviceID = @id",
+                                        new[] { new FbParameter("@id", devId) });
+                                    if (devDt.Rows.Count == 0 ||
+                                        devDt.Rows[0]["IsAuthorized"] == DBNull.Value ||
+                                        Convert.ToInt32(devDt.Rows[0]["IsAuthorized"]) != 1)
+                                    {
+                                        context.Response.StatusCode = 403;
+                                        await context.Response.WriteAsync("Appareil non autorisé ou déconnecté.");
+                                        return;
+                                    }
+                                }
                             }
 
                             await next();
@@ -209,7 +240,8 @@ namespace Nexus.Services
                             {
                                 var key = context.Request.Query["key"].FirstOrDefault();
                                 var mobileSecret = DatabaseService.GetMobileSecret();
-                                if (string.IsNullOrEmpty(key) || key != mobileSecret)
+                                if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(mobileSecret) ||
+                                    !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(mobileSecret)))
                                 {
                                     context.Response.StatusCode = 401;
                                     await context.Response.WriteAsJsonAsync(new { success = false, error = "Invalid key" });
@@ -284,18 +316,19 @@ namespace Nexus.Services
                                         return;
                                     }
 
-                                    var sqlParams = BuildSqlParams(rpcRequest.Params);
-                                    var sqlTrimmed = rpcRequest.Sql.TrimStart().ToUpperInvariant();
-
-                                    if (sqlTrimmed.StartsWith("DROP") || sqlTrimmed.StartsWith("ALTER") || sqlTrimmed.StartsWith("TRUNCATE") || sqlTrimmed.StartsWith("CREATE") || sqlTrimmed.StartsWith("EXEC") || sqlTrimmed.StartsWith("EXECUTE"))
+                                    var validation = RpcSqlGuard.Validate(rpcRequest.Sql);
+                                    if (!validation.IsAllowed)
                                     {
-                                        await WriteEncryptedResponse(context, new { success = false, error = "Operation not allowed" }, mobileSecret);
+                                        AppLogger.Warn("ApiRpc", $"Blocked SQL RPC: {validation.Reason}");
+                                        await WriteEncryptedResponse(context, new { success = false, error = validation.Reason }, mobileSecret);
                                         return;
                                     }
 
-                                    if (sqlTrimmed.StartsWith("SELECT"))
+                                    var sqlParams = BuildSqlParams(rpcRequest.Params);
+
+                                    if (validation.Kind == RpcOperationKind.Query)
                                     {
-                                        var dt = DatabaseService.Query(rpcRequest.Sql, sqlParams);
+                                        var dt = DatabaseService.Query(validation.NormalizedSql, sqlParams);
                                         var rows = new List<Dictionary<string, object?>>();
                                         foreach (DataRow row in dt.Rows)
                                         {
@@ -306,21 +339,16 @@ namespace Nexus.Services
                                         }
                                         await WriteEncryptedResponse(context, new { success = true, type = "query", rows, count = rows.Count }, mobileSecret);
                                     }
-                                    else if (sqlTrimmed.StartsWith("INSERT") || sqlTrimmed.StartsWith("UPDATE") || sqlTrimmed.StartsWith("DELETE") || sqlTrimmed.StartsWith("BEGIN"))
-                                    {
-                                        int rowsAffected = DatabaseService.Execute(rpcRequest.Sql, sqlParams);
-                                        await WriteEncryptedResponse(context, new { success = true, type = "execute", rowsAffected }, mobileSecret);
-                                    }
                                     else
                                     {
-                                        var scalarVal = DatabaseService.Scalar(rpcRequest.Sql, sqlParams);
-                                        string? strVal = (scalarVal == null || scalarVal == DBNull.Value) ? null : scalarVal.ToString();
-                                        await WriteEncryptedResponse(context, new { success = true, type = "scalar", value = strVal }, mobileSecret);
+                                        int rowsAffected = DatabaseService.Execute(validation.NormalizedSql, sqlParams);
+                                        await WriteEncryptedResponse(context, new { success = true, type = "execute", rowsAffected }, mobileSecret);
                                     }
                                 }
                                 catch (Exception ex)
                                 {
-                                    await WriteEncryptedResponse(context, new { success = false, error = ex.Message }, DatabaseService.GetMobileSecret());
+                                    AppLogger.Error("ApiRpc", "RPC execution failed.", ex);
+                                    await WriteEncryptedResponse(context, new { success = false, error = "Query execution failed" }, DatabaseService.GetMobileSecret());
                                 }
                             });
 

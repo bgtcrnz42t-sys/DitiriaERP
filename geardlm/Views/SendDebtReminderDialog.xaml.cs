@@ -297,7 +297,7 @@ namespace Nexus.Views
                 while (pos < line.Length)
                 {
                     int bestIdx = -1;
-                    (string token, SolidColorBrush brush, bool bold) bestTarget = default;
+                    var bestTarget = (token: "", brush: BrushDefault, bold: false);
 
                     foreach (var target in distinctTargets)
                     {

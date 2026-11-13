@@ -324,7 +324,7 @@ namespace Nexus.Views
                     else
                     {
                         // Télécharger l'image depuis l'URL
-                        imageData = await _imageService.DownloadImageAsync(dialog.SelectedUrl);
+                        imageData = await _imageService.DownloadImageAsync(dialog.SelectedUrl ?? "");
                     }
 
                     if (imageData == null)
@@ -609,8 +609,8 @@ namespace Nexus.Views
                 }
 
                 // Ordered list of the editable fields — skip any that are hidden by column visibility.
-                var fields = new FrameworkElement[] {
-                    txtReference, txtCodeBarres, txtDesignation, cmbMarque!, cmbCategory!,
+                var fields = new FrameworkElement?[] {
+                    txtReference, txtCodeBarres, txtDesignation, cmbMarque, cmbCategory,
                     cmbUnite, txtQuantite, txtStockMin, txtPrixAchat, txtPrixGros, txtPrixDetail,
                     cmbTva, txtPrix3, txtPrix4
                 };
@@ -618,7 +618,8 @@ namespace Nexus.Views
                 int idx = -1;
                 for (int i = 0; i < fields.Length; i++)
                 {
-                    if (ReferenceEquals(fields[i], focused) || fields[i].IsKeyboardFocusWithin)
+                    var f = fields[i];
+                    if (f != null && (ReferenceEquals(f, focused) || f.IsKeyboardFocusWithin))
                     {
                         idx = i;
                         break;
@@ -628,9 +629,10 @@ namespace Nexus.Views
                 {
                     for (int i = idx + 1; i < fields.Length; i++)
                     {
-                        if (fields[i].IsVisible && fields[i].IsEnabled)
+                        var next = fields[i];
+                        if (next != null && next.IsVisible && next.IsEnabled)
                         {
-                            fields[i].Focus();
+                            next.Focus();
                             return;
                         }
                     }
@@ -712,7 +714,8 @@ namespace Nexus.Views
                 FlowDirection,
                 new Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight, tb.FontStretch),
                 tb.FontSize,
-                System.Windows.Media.Brushes.Black);
+                System.Windows.Media.Brushes.Black,
+                1.0);
             double desired = formatted.WidthIncludingTrailingWhitespace + 24;
             col.MinWidth = Math.Min(Math.Max(desired, 110), 320);
         }

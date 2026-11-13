@@ -30,7 +30,6 @@ namespace Nexus.Views
         private int _totalCount = 0;
         private int _currentPage;
         private int _loadGeneration;
-        private bool? _stockHasTvaColumn;
         private bool _isLoading;
         private bool _isLoadingMore;
         private bool _hasMore = true;
@@ -594,7 +593,7 @@ namespace Nexus.Views
                         if (built.Count != count)
                         {
                             var full = new List<IndexedProduct>(count);
-                            DatabaseService.ReadAsync(
+                            DatabaseService.Read(
                                 $"SELECT {cols} FROM Stock",
                                 null,
                                 reader =>
@@ -612,7 +611,7 @@ namespace Nexus.Views
                                     DatePeremption = (reader.FieldCount > 8 && !reader.IsDBNull(8)) ? Convert.ToDateTime(reader.GetValue(8)) : null,
                                     ExpiryStatus = (reader.FieldCount > 8 && !reader.IsDBNull(8) && Convert.ToDateTime(reader.GetValue(8)).Date < DateTime.Today) ? 2 : (reader.FieldCount > 8 && !reader.IsDBNull(8) && Convert.ToDateTime(reader.GetValue(8)).Date <= DateTime.Today.AddDays(_expiryAlertDays)) ? 1 : 0
                                     });
-                                }).GetAwaiter().GetResult();
+                                });
                             if (full.Count > built.Count)
                                 built = full;
                         }
@@ -849,12 +848,7 @@ namespace Nexus.Views
             return null;
         }
 
-        private async Task<bool> StockHasTvaColumnAsync()
-        {
-            if (_stockHasTvaColumn == null)
-                _stockHasTvaColumn = await DatabaseService.TableHasColumnAsync("STOCK", "TVA");
-            return _stockHasTvaColumn.Value;
-        }
+        private Task<bool> StockHasTvaColumnAsync() => StockService.HasTvaColumnAsync();
 
         private static byte[]? ReadBlob(FbDataReader reader, int index)
         {
@@ -1338,115 +1332,6 @@ namespace Nexus.Views
             return FindParent<T>(parentObject);
         }
 
-        private async Task SaveNewProductAsync(ProductDialog dialog)
-        {
-            try
-            {
-                string reference = dialog.ProductReference;
-                decimal newQty = dialog.Quantite;
-
-                var existing = await DatabaseService.QueryAsync("SELECT ID_Article, Quant FROM Stock WHERE Reference = @ref",
-                    new[] { new FbParameter("@ref", reference) });
-
-                if (existing.Rows.Count > 0)
-                {
-                    decimal currentQty = existing.Rows[0]["Quant"] == DBNull.Value ? 0 : Convert.ToDecimal(existing.Rows[0]["Quant"]);
-                    int id = Convert.ToInt32(existing.Rows[0]["ID_Article"]);
-                    int updateResult = await DatabaseService.ExecuteAsync("UPDATE Stock SET Quant = @q WHERE ID_Article = @id",
-                        new[] { new FbParameter("@q", currentQty + newQty), new FbParameter("@id", id) });
-                    if (updateResult <= 0)
-                    {
-                        MessageBox.Show(Strings.error_failure, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
-                        return;
-                    }
-                    await DatabaseService.ExecuteAsync(
-                        "INSERT INTO SystemLogs (TableName, OperationType, AffectedID, AffectedColumn, NewValue, UserID) VALUES (@table, @op, @affId, @col, @newVal, @userId)",
-                        new[] {
-                            new FbParameter("@table", "Stock"),
-                            new FbParameter("@op", "UPDATE"),
-                            new FbParameter("@affId", id),
-                            new FbParameter("@col", "Quant"),
-                            new FbParameter("@newVal", (currentQty + newQty).ToString("F2")),
-                            new FbParameter("@userId", UserSession.UserID)
-                        });
-                    if (_indexById.TryGetValue(id, out var idx))
-                        idx.Quant = currentQty + newQty;
-                    MessageBox.Show(Strings.stock_qty_added, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-                else
-                {
-                    if (!LicenseService.CheckProductLimit())
-                    {
-                        MessageBox.Show(string.Format(Strings.license_trial_product_limit, LicenseService.TRIAL_MAX_PRODUCTS),
-                            Strings.license_trial_limit_title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                        return;
-                    }
-                    bool hasTva = await StockHasTvaColumnAsync();
-                    string tvaCols = hasTva ? ", TVA" : "";
-                    string tvaParams = hasTva ? ", @tva" : "";
-                    var insertParms = new List<FbParameter>
-                    {
-                        new FbParameter("@ref", reference),
-                        new FbParameter("@des", dialog.ProductDesignation),
-                        new FbParameter("@marque", dialog.ProductMarque),
-                        new FbParameter("@category", dialog.ProductCategory),
-                        new FbParameter("@cb", dialog.ProductCodeBarres),
-                        new FbParameter("@unite", dialog.ProductUnite),
-                        new FbParameter("@quant", newQty),
-                        new FbParameter("@smin", dialog.StockMin),
-                        new FbParameter("@pa", dialog.PrixAchat),
-                        new FbParameter("@pg", dialog.PrixGros),
-                        new FbParameter("@pd", dialog.PrixDetail),
-                        new FbParameter("@p3", dialog.Prix3),
-                        new FbParameter("@p4", dialog.Prix4)
-                    };
-                    if (hasTva) insertParms.Add(new FbParameter("@tva", dialog.Tva));
-                    insertParms.Add(new FbParameter("@img",
-                        (object?)(dialog.ProductImageData != null ? Convert.ToBase64String(dialog.ProductImageData) : null) ?? DBNull.Value));
-                    int newId = await DatabaseService.ExecuteScalarAsync<int>(
-                        "INSERT INTO Stock (Reference, Designation, Marque, Category, Code_barres, Unit, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4" + tvaCols + ", Imag) " +
-                        "VALUES (@ref, @des, @marque, @category, @cb, @unite, @quant, @smin, @pa, @pg, @pd, @p3, @p4" + tvaParams + ", @img) RETURNING ID_Article",
-                        insertParms.ToArray());
-                    if (_indexReady)
-                    {
-                        var added = new IndexedProduct
-                        {
-                            Id = newId,
-                            CodeBarres = dialog.ProductCodeBarres ?? "",
-                            Reference = dialog.ProductReference ?? "",
-                            Designation = dialog.ProductDesignation ?? "",
-                            Marque = dialog.ProductMarque ?? "",
-                            Category = dialog.ProductCategory ?? "",
-                            Quant = dialog.Quantite,
-                            StockMin = dialog.StockMin
-                        };
-                        _index.Insert(0, added);
-                        _indexById[newId] = added;
-                        _knownCheckMaxId = Math.Max(_knownCheckMaxId, newId);
-                        _knownCheckCount++;
-                        _knownCheckSum += added.Quant;
-                    }
-                    await DatabaseService.ExecuteAsync(
-                        "INSERT INTO SystemLogs (TableName, OperationType, AffectedID, NewValue, UserID) VALUES (@table, @op, @affId, @newVal, @userId)",
-                        new[] {
-                            new FbParameter("@table", "Stock"),
-                            new FbParameter("@op", "INSERT"),
-                            new FbParameter("@affId", newId),
-                            new FbParameter("@newVal", newQty.ToString("F2")),
-                            new FbParameter("@userId", UserSession.UserID)
-                        });
-                    MessageBox.Show(Strings.stock_product_added, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-
-                await LoadStockAsync(replace: true, refreshBrands: true);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"{Strings.error_generic}: {ex.Message}", Strings.error_generic,
-                    MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
         private async Task ShowSuccessFeedback()
         {
             successFeedbackBorder.Visibility = Visibility.Visible;
@@ -1500,75 +1385,29 @@ namespace Nexus.Views
         {
             try
             {
-                bool hasTva = await StockHasTvaColumnAsync();
-                int result = await Task.Run(() =>
+                var input = new StockProductInput
                 {
-                    try
-                    {
-                        using var conn = new FbConnection(DatabaseService.ConnStr);
-                        conn.Open();
+                    IdArticle = dialog.ProductId,
+                    Reference = dialog.ProductReference,
+                    CodeBarres = dialog.ProductCodeBarres,
+                    Designation = dialog.ProductDesignation,
+                    Marque = dialog.ProductMarque,
+                    Category = dialog.ProductCategory,
+                    Unit = dialog.ProductUnite,
+                    Quant = dialog.Quantite,
+                    StockMin = dialog.StockMin,
+                    PrixAchat = dialog.PrixAchat,
+                    PrixGros = dialog.PrixGros,
+                    PrixDetail = dialog.PrixDetail,
+                    Prix3 = dialog.Prix3,
+                    Prix4 = dialog.Prix4,
+                    Tva = dialog.Tva,
+                    ImageData = dialog.ProductImageData
+                };
 
-                        string sql = "UPDATE Stock SET Reference=@ref, Designation=@des, Marque=@marque, Category=@category, " +
-                                     "Code_barres=@cb, Unit=@unite, Quant=@quant, Stock_Min=@smin, " +
-                                     "Prix_Achat=@pa, Prix_Gros=@pg, Prix_Detail=@pd, Prix_3=@p3, Prix_4=@p4" +
-                                     (hasTva ? ", TVA=@tva" : "") +
-                                     " WHERE ID_Article=@id";
-
-                        var parms = new List<FbParameter>
-                        {
-                            new FbParameter("@id", dialog.ProductId),
-                            new FbParameter("@ref", dialog.ProductReference),
-                            new FbParameter("@des", dialog.ProductDesignation),
-                            new FbParameter("@marque", dialog.ProductMarque),
-                            new FbParameter("@category", dialog.ProductCategory),
-                            new FbParameter("@cb", dialog.ProductCodeBarres),
-                            new FbParameter("@unite", dialog.ProductUnite),
-                            new FbParameter("@quant", dialog.Quantite),
-                            new FbParameter("@smin", dialog.StockMin),
-                            new FbParameter("@pa", dialog.PrixAchat),
-                            new FbParameter("@pg", dialog.PrixGros),
-                            new FbParameter("@pd", dialog.PrixDetail),
-                            new FbParameter("@p3", dialog.Prix3),
-                            new FbParameter("@p4", dialog.Prix4),
-                        };
-                        if (hasTva) parms.Add(new FbParameter("@tva", dialog.Tva));
-
-                        using var cmd = new FbCommand(sql, conn);
-                        cmd.Parameters.AddRange(parms.ToArray());
-                        return cmd.ExecuteNonQuery();
-                    }
-                    catch (Exception ex)
-                    {
-                        System.Windows.MessageBox.Show(ex.Message, "Main UPDATE Error",
-                            System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
-                        return -1;
-                    }
-                });
-
-                if (result <= 0)
+                bool updated = await StockService.UpdateProductAsync(input, UserSession.UserID);
+                if (!updated)
                     return;
-
-                if (dialog.ProductImageData != null)
-                {
-                    string imgBase64 = Convert.ToBase64String(dialog.ProductImageData);
-                    int imgResult = await DatabaseService.ExecuteAsync(
-                        "UPDATE Stock SET Imag = @img WHERE ID_Article = @id",
-                        new FbParameter[]
-                        {
-                            new FbParameter("@id", dialog.ProductId),
-                            new FbParameter("@img", imgBase64)
-                        });
-                    if (imgResult <= 0) return;
-                }
-
-                await DatabaseService.ExecuteAsync(
-                    "INSERT INTO SystemLogs (TableName, OperationType, AffectedID, UserID) VALUES (@table, @op, @affId, @userId)",
-                    new[] {
-                        new FbParameter("@table", "Stock"),
-                        new FbParameter("@op", "UPDATE"),
-                        new FbParameter("@affId", dialog.ProductId),
-                        new FbParameter("@userId", UserSession.UserID)
-                    });
 
                 if (_indexById.TryGetValue(dialog.ProductId, out var idxP))
                 {
@@ -1586,11 +1425,11 @@ namespace Nexus.Views
                 var existing = _rows?.FirstOrDefault(r => r.IdArticle == dialog.ProductId);
                 if (existing != null)
                 {
-                    existing.Reference = dialog.ProductReference;
-                    existing.CodeBarres = dialog.ProductCodeBarres;
-                    existing.Designation = dialog.ProductDesignation;
-                    existing.Marque = dialog.ProductMarque;
-                    existing.Category = dialog.ProductCategory;
+                    existing.Reference = dialog.ProductReference ?? "";
+                    existing.CodeBarres = dialog.ProductCodeBarres ?? "";
+                    existing.Designation = dialog.ProductDesignation ?? "";
+                    existing.Marque = dialog.ProductMarque ?? "";
+                    existing.Category = dialog.ProductCategory ?? "";
                     existing.Unit = dialog.ProductUnite;
                     existing.StockMin = dialog.StockMin;
                     existing.PrixAchat = dialog.PrixAchat;

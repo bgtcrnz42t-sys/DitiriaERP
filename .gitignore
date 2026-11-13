@@ -361,3 +361,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Nexus generated staging / installer outputs
+obfuscar_test/in/
+obfuscar_test/out/
+geardlm/Releases/
+*_wpftmp.csproj

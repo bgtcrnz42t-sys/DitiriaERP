@@ -42,7 +42,7 @@ namespace Nexus.Reports
         private readonly Func<string> _subTitleFactory;
         private readonly Func<string> _paymentTypeFactory;
 
-        public ThermalTicketReport(List<WholesaleSaleItem> items, ShopInfo shop, Func<string> titleFactory, Func<string> subTitleFactory, Func<string> paymentTypeFactory = null, float pageWidth = 227, float qrSize = 0)
+        public ThermalTicketReport(List<WholesaleSaleItem> items, ShopInfo shop, Func<string> titleFactory, Func<string> subTitleFactory, Func<string>? paymentTypeFactory = null, float pageWidth = 227, float qrSize = 0)
         {
             Items = items;
             Shop = shop;

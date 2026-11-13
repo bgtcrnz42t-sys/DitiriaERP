@@ -62,6 +62,7 @@ namespace Nexus
             }
             catch (Exception ex)
             {
+                AppLogger.Error("License", "License initialization failed at startup.", ex);
                 MessageBox.Show(string.Format(Nexus.Resources.Strings.app_error_license_critical, ex.Message));
                 Application.Current.Shutdown();
                 return;
@@ -89,7 +90,7 @@ namespace Nexus
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"Failed to start Mobile API: {ex.Message}");
+                AppLogger.Error("ApiHost", "Failed to start Mobile API.", ex);
             }
 
             // AppMode selection is handled inside LoginWindow wizard (Step 1)
@@ -242,12 +243,12 @@ namespace Nexus
             {
                 if (!LicenseService.IsActivated) return;
                 if (DateTime.UtcNow - _lastBackupTime < TimeSpan.FromHours(4)) return;
-                await Task.Run(() => PerformAutoBackup());
+                await PerformAutoBackupAsync();
             }
             catch { }
         }
 
-        private void PerformAutoBackup()
+        private async Task PerformAutoBackupAsync()
         {
             if (!LicenseService.IsActivated)
             {
@@ -256,7 +257,7 @@ namespace Nexus
             }
             if (DateTime.UtcNow - _lastBackupTime < TimeSpan.FromHours(4))
             {
-                System.Diagnostics.Debug.WriteLine("[Backup] Skipped: less than 12h since last backup");
+                System.Diagnostics.Debug.WriteLine("[Backup] Skipped: less than 4h since last backup");
                 return;
             }
 
@@ -277,31 +278,23 @@ namespace Nexus
 
             string fileName = $"Nexus_Daily_{DateTime.Now:yyyyMMdd_HHmmss}.fbk";
             string fullPath = System.IO.Path.Combine(path, fileName);
-            System.Diagnostics.Debug.WriteLine("[Backup] Starting: " + fullPath);
+            AppLogger.Info("Backup", $"Starting auto-backup to {fullPath}");
 
             try
             {
-                var b = new FbConnectionStringBuilder(cs);
-                string dbPath = b.Database;
-                if (string.IsNullOrEmpty(dbPath))
-                {
-                    System.Diagnostics.Debug.WriteLine("[Backup] Database path empty");
-                    return;
-                }
-
-                System.IO.File.Copy(dbPath, fullPath, overwrite: true);
+                await BackupService.CreateBackupAsync(fullPath, cs);
                 _lastBackupTime = DateTime.UtcNow;
                 SaveBackupState();
-                System.Diagnostics.Debug.WriteLine("[Backup] Success: " + fullPath);
+                AppLogger.Info("Backup", $"Auto-backup completed: {fullPath}");
                 CleanupOldBackups(path, 10, "Nexus_Daily_*.fbk");
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine("[Backup] Failed: " + ex.Message);
+                AppLogger.Error("Backup", "Auto-backup failed.", ex);
             }
         }
 
-        private static void CleanupOldBackups(string backupDir, int keepCount, string pattern = "Nexus_Daily_*.bak")
+        private static void CleanupOldBackups(string backupDir, int keepCount, string pattern = "Nexus_Daily_*.fbk")
         {
             try
             {
@@ -336,12 +329,14 @@ namespace Nexus
         private void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)
         {
             Exception? ex = e.ExceptionObject as Exception;
+            AppLogger.Error("Fatal", "Unhandled AppDomain exception.", ex);
             MessageBox.Show(string.Format(Nexus.Resources.Strings.app_fatal_error_msg, ex?.Message, ex?.StackTrace),
                 Nexus.Resources.Strings.app_fatal_error_title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
         
         private void App_DispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
         {
+            AppLogger.Error("UI", "Unhandled Dispatcher exception.", e.Exception);
             string msg = e.Exception.InnerException != null 
                 ? $"{e.Exception.Message}\n\n-> {e.Exception.InnerException.Message}" 
                 : e.Exception.Message;

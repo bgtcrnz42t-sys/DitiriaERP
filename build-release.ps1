@@ -21,13 +21,19 @@ $ErrorActionPreference = "Stop"
 $Root = $PSScriptRoot
 $ProjectDir = Join-Path $Root "geardlm"
 $Csproj = Join-Path $ProjectDir "Nexus.csproj"
+$TestCsproj = Join-Path $Root "Nexus.Tests\Nexus.Tests.csproj"
 $BinRelease = Join-Path $ProjectDir "bin\Release\net10.0-windows"
 $NativeDllSource = Join-Path $Root "NexusCoreNative\bin\Release\net10.0\win-x64\native\NexusCoreNative.dll"
 $ObfuscarDir = Join-Path $Root "obfuscar_test"
 $ObfuscarXml = Join-Path $ObfuscarDir "obfuscar.xml"
 $ObfuscarIn = Join-Path $ObfuscarDir "in\net10.0-windows"
 $ObfuscarOut = Join-Path $ObfuscarDir "out"
-$ObfuscarExe = "C:\Users\Admin\.nuget\packages\obfuscar\2.2.50\tools\Obfuscar.Console.exe"
+
+$nugetRoot = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE ".nuget\packages" }
+$ObfuscarExe = Get-ChildItem -Path (Join-Path $nugetRoot "obfuscar") -Filter "Obfuscar.Console.exe" -Recurse -ErrorAction SilentlyContinue |
+    Sort-Object FullName -Descending |
+    Select-Object -First 1 -ExpandProperty FullName
+if (-not $ObfuscarExe) { $ObfuscarExe = "Obfuscar.Console.exe" }
 
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host "   NEXUS PRO SECURITY BUILD PIPELINE (ENTERPRISE EDITION)" -ForegroundColor Green
@@ -39,36 +45,47 @@ Get-Process Nexus -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 500
 Write-Host "   -> Clean state confirmed." -ForegroundColor Gray
 
-# 2. Compile dotnet Release
-Write-Host "`n[2/5] Compiling Nexus.csproj in Release mode (Debug symbols stripped)..." -ForegroundColor Yellow
-$build = dotnet build "$Csproj" -c Release --no-restore
+# 2. Run automated tests & compile Release
+Write-Host "`n[2/5] Running automated tests & compiling Nexus.csproj in Release mode..." -ForegroundColor Yellow
+if (Test-Path $TestCsproj) {
+    dotnet test "$TestCsproj" -c Release
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "ERROR: dotnet test failed!" -ForegroundColor Red
+        exit 1
+    }
+}
+dotnet build "$Csproj" -c Release --no-restore
 if ($LASTEXITCODE -ne 0) {
     Write-Host "ERROR: dotnet build failed!" -ForegroundColor Red
     exit 1
 }
-Write-Host "   -> Dotnet build succeeded (0 Errors)." -ForegroundColor Green
+Write-Host "   -> Tests & dotnet build succeeded (0 Errors)." -ForegroundColor Green
 
-# 3. Synchronize input files for Obfuscar
-Write-Host "`n[3/5] Preparing files for Obfuscar protection..." -ForegroundColor Yellow
-if (-not (Test-Path $ObfuscarIn)) {
-    New-Item -ItemType Directory -Path $ObfuscarIn -Force | Out-Null
+# 3. Synchronize only managed assemblies needed by Obfuscar (skip Prerequisites/FBirdDB/runtimes bloat)
+Write-Host "`n[3/5] Preparing managed assemblies for Obfuscar protection..." -ForegroundColor Yellow
+if (Test-Path $ObfuscarIn) {
+    Remove-Item "$ObfuscarIn\*" -Recurse -Force -ErrorAction SilentlyContinue
 }
-Copy-Item "$BinRelease\Nexus.dll" "$ObfuscarIn\Nexus.dll" -Force
-if (Test-Path "$BinRelease\Nexus.deps.json") {
-    Copy-Item "$BinRelease\Nexus.deps.json" "$ObfuscarIn\Nexus.deps.json" -Force
-}
+New-Item -ItemType Directory -Path $ObfuscarIn -Force | Out-Null
+Get-ChildItem -Path "$BinRelease\*" -File -Include *.dll,*.deps.json,*.runtimeconfig.json | Copy-Item -Destination $ObfuscarIn -Force
 
 # 4. Run Obfuscar
 Write-Host "`n[4/5] Obfuscating backend services, hiding strings & renaming symbols..." -ForegroundColor Yellow
 if (-not (Test-Path $ObfuscarExe)) {
-    Write-Host "ERROR: Obfuscar.Console.exe not found at $ObfuscarExe!" -ForegroundColor Red
+    Write-Host "ERROR: Obfuscar.Console.exe not found! Looked under $nugetRoot\obfuscar" -ForegroundColor Red
     exit 1
 }
 
-& "$ObfuscarExe" "$ObfuscarXml"
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "ERROR: Obfuscar obfuscation failed!" -ForegroundColor Red
-    exit 1
+Push-Location $ObfuscarDir
+try {
+    & "$ObfuscarExe" ".\obfuscar.xml"
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "ERROR: Obfuscar obfuscation failed!" -ForegroundColor Red
+        exit 1
+    }
+}
+finally {
+    Pop-Location
 }
 Write-Host "   -> Obfuscation completed successfully." -ForegroundColor Green
 

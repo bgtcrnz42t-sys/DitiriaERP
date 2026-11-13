@@ -1009,7 +1009,7 @@ namespace Nexus.Views
                 while (pos < line.Length)
                 {
                     int bestIdx = -1;
-                    (string token, SolidColorBrush brush, bool bold) bestTarget = default;
+                    var bestTarget = (token: "", brush: BrushDebtDefault, bold: false);
 
                     foreach (var target in distinctTargets)
                     {
@@ -1131,16 +1131,15 @@ namespace Nexus.Views
 
             try
             {
-                var cs = DatabaseService.ConnStr;
-                var b = new FbConnectionStringBuilder(cs);
-                string dbPath = b.Database;
-                if (string.IsNullOrEmpty(dbPath)) throw new Exception("Database path not found");
-
-                File.Copy(dbPath, dialog.FileName, overwrite: true);
+                await BackupService.CreateBackupAsync(dialog.FileName);
                 MessageBox.Show(Strings.settings_backup_success, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
                 LogAction("Maintenance", Strings.settings_log_backup);
             }
-            catch (Exception ex) { MessageBox.Show($"{Strings.error_generic}: {ex.Message}", Strings.error_generic); }
+            catch (Exception ex)
+            {
+                AppLogger.Error("Backup", "Manual backup failed.", ex);
+                MessageBox.Show($"{Strings.error_generic}: {ex.Message}", Strings.error_generic);
+            }
         }
 
         private async void BtnRestore_Click(object sender, RoutedEventArgs e)
@@ -1155,24 +1154,12 @@ namespace Nexus.Views
 
             if (!await VerifyAdminPasswordAsync()) return;
 
-            var dialog = new OpenFileDialog { Filter = "Firebird Backup (*.fbk)|*.fbk|All Files (*.*)|*.*" };
+            var dialog = new OpenFileDialog { Filter = "Firebird Backup (*.fbk;*.bak)|*.fbk;*.bak|All Files (*.*)|*.*" };
             if (dialog.ShowDialog() != true) return;
 
             try
             {
-                var cs = DatabaseService.ConnStr;
-                var b = new FbConnectionStringBuilder(cs);
-                string dbPath = b.Database;
-                if (string.IsNullOrEmpty(dbPath))
-                {
-                    MessageBox.Show(Strings.settings_restore_warning, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-
-                FbConnection.ClearAllPools();
-                await Task.Delay(1500);
-
-                File.Copy(dialog.FileName, dbPath, overwrite: true);
+                await BackupService.RestoreBackupAsync(dialog.FileName);
 
                 MessageBox.Show(Strings.settings_restore_success, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
                 System.Windows.Forms.Application.Restart();
@@ -1180,6 +1167,7 @@ namespace Nexus.Views
             }
             catch (Exception ex)
             {
+                AppLogger.Error("Backup", "Manual restore failed.", ex);
                 MessageBox.Show($"{Strings.error_generic}: {ex.Message}\n{Strings.settings_contact_support}", Strings.error_generic);
             }
         }

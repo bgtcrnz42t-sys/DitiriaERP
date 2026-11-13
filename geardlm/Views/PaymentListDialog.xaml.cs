@@ -128,7 +128,7 @@ public partial class PaymentListDialog : Window
     {
         if (v is null || v == DBNull.Value) return DateTime.Now;
         if (v is DateTime dt) return dt;
-        string s = v.ToString().Trim();
+        string s = v.ToString()?.Trim() ?? "";
         int si = s.LastIndexOf(' ');
         if (si > 19 && s.IndexOf(':') > 0) s = s.Substring(0, si);
         return DateTime.TryParse(s, out DateTime d) ? d : DateTime.Now;
