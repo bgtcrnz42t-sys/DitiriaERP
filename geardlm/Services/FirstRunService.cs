@@ -100,16 +100,28 @@ namespace Nexus.Services
             }
         }
 
-        /// <summary>Runs the bundled Firebird silent installer (elevated). Returns null on success.</summary>
-        public static string? InstallFirebird(IProgress<string> progress)
+        /// <summary>Runs the Firebird silent installer (elevated), downloading it on-demand if not found locally. Returns null on success.</summary>
+        public static async System.Threading.Tasks.Task<string?> InstallFirebirdAsync(IProgress<string> progress, System.Threading.CancellationToken cancellationToken = default)
         {
-            string installer = Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory, "Prerequisites", FirebirdInstallerFileName);
+            string installer = DependencyDownloadService.GetFirebirdInstallerPath();
 
             progress?.Report(S("wizard_sv_locating"));
 
-            if (!File.Exists(installer))
-                return S("wizard_sv_install_missing");
+            if (!File.Exists(installer) || new FileInfo(installer).Length < 1024 * 1024)
+            {
+                progress?.Report(S("wizard_install_preparing"));
+                var downloadProgress = new Progress<DownloadProgressReport>(report =>
+                {
+                    progress?.Report($"Firebird 5: {report.FormattedProgress}");
+                });
+
+                var (success, downloadedPath, error) = await DependencyDownloadService.DownloadFirebirdAsync(downloadProgress, cancellationToken);
+                if (!success || !File.Exists(downloadedPath))
+                {
+                    return error ?? S("wizard_sv_install_missing");
+                }
+                installer = downloadedPath;
+            }
 
             progress?.Report(S("wizard_sv_install_start"));
 
@@ -127,7 +139,7 @@ namespace Nexus.Services
                 using var process = Process.Start(psi);
                 if (process == null)
                     return S("wizard_sv_install_cant_start");
-                if (!process.WaitForExit(5 * 60 * 1000))
+                if (!await System.Threading.Tasks.Task.Run(() => process.WaitForExit(5 * 60 * 1000), cancellationToken))
                 {
                     try { process.Kill(); } catch { }
                     return S("wizard_sv_install_timeout");
@@ -142,10 +154,16 @@ namespace Nexus.Services
             for (int i = 0; i < 60; i++)
             {
                 if (IsFirebirdInstalled()) return null;
-                System.Threading.Thread.Sleep(1000);
+                await System.Threading.Tasks.Task.Delay(1000, cancellationToken);
             }
 
             return S("wizard_sv_no_service");
+        }
+
+        /// <summary>Runs the bundled Firebird silent installer (elevated). Returns null on success.</summary>
+        public static string? InstallFirebird(IProgress<string> progress)
+        {
+            return InstallFirebirdAsync(progress).GetAwaiter().GetResult();
         }
 
         /// <summary>Ensures the Firebird service is running (starts it if stopped). Returns null on success.</summary>

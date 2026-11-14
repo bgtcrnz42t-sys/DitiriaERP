@@ -243,4 +243,32 @@ public class DomainServicesTests
         Assert.Equal("REF-B", diff.Changed[0].Reference);
         Assert.Equal(25m, diff.Changed[0].Qty);
     }
+
+    [Fact]
+    public void DependencyDownloadService_UrlsAndFileNames_AreValid()
+    {
+        Assert.StartsWith("https://", DependencyDownloadService.FirebirdDownloadUrl);
+        Assert.StartsWith("https://", DependencyDownloadService.RustDeskDownloadUrl);
+
+        Assert.EndsWith(DependencyDownloadService.FirebirdFileName, DependencyDownloadService.FirebirdDownloadUrl);
+        Assert.EndsWith(DependencyDownloadService.RustDeskFileName, DependencyDownloadService.RustDeskDownloadUrl);
+
+        Assert.False(string.IsNullOrWhiteSpace(DependencyDownloadService.GetPrerequisitesDirectory()));
+        Assert.EndsWith("Firebird-5.0.4.1812-0-windows-x64.exe", DependencyDownloadService.GetFirebirdInstallerPath());
+        Assert.EndsWith(".exe", DependencyDownloadService.GetRustDeskPath());
+    }
+
+    [Fact]
+    public void DownloadProgressReport_FormattedProgress_FormatsAccurately()
+    {
+        var report = new DownloadProgressReport(
+            BytesReceived: 10485760, // 10 MB
+            TotalBytesToReceive: 20971520, // 20 MB
+            ProgressPercentage: 50.0,
+            FormattedStatus: "Testing",
+            SpeedBytesPerSec: 1048576 // 1 MB/s
+        );
+
+        Assert.Equal("50% (10.0 MB / 20.0 MB)", report.FormattedProgress);
+    }
 }

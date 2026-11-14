@@ -83,6 +83,23 @@
                     <TextBlock Text="{x:Static res:Strings.login_loading}" FontSize="12.5" Foreground="#64748B" HorizontalAlignment="Center"/>
                 </StackPanel>
 
+                <!-- Download State -->
+                <StackPanel x:Name="pnlDownload" Visibility="Collapsed" Margin="0,10,0,10">
+                    <Border Background="#EFF6FF" CornerRadius="12" Padding="14" BorderBrush="#DBEAFE" BorderThickness="1" Margin="0,0,0,12">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <fa:PackIconFontAwesome Kind="CloudArrowDownSolid" Width="15" Height="15" Foreground="#2563EB" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="txtDownloadTitle" Text="RustDesk Remote Support" FontSize="12" FontWeight="Bold" Foreground="#1E3A8A" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <ProgressBar x:Name="prgDownload" Height="8" Minimum="0" Maximum="100" Value="0" Foreground="#2563EB" Background="#E2E8F0" BorderThickness="0" Margin="0,0,0,8"/>
+                            <Grid>
+                                <TextBlock x:Name="txtDownloadStatus" Text="0%" FontSize="10.5" Foreground="#64748B"/>
+                                <TextBlock x:Name="txtDownloadSpeed" Text="" FontSize="10.5" Foreground="#64748B" HorizontalAlignment="Right"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
                 <!-- Loaded Content -->
                 <StackPanel x:Name="pnlContent" Visibility="Collapsed">
                     <!-- Status Badge -->

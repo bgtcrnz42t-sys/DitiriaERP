@@ -154,7 +154,7 @@ namespace Nexus.Views
             prgActivity.IsIndeterminate = true;
 
             var progress = new Progress<string>(t => lblStatus.Text = t);
-            string? installError = await Task.Run(() => FirstRunService.InstallFirebird(progress));
+            string? installError = await FirstRunService.InstallFirebirdAsync(progress);
             if (installError != null)
                 return FailStep(1, installError);
             Step(1, SetupStepStatus.Done, Res("wizard_install_done"));

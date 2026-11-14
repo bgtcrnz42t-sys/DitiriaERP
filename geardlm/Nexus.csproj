@@ -28,11 +28,18 @@
     <None Remove="Prerequisites\**" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <BundlePrerequisites Condition="'$(BundlePrerequisites)' == ''">false</BundlePrerequisites>
+  </PropertyGroup>
+
   <ItemGroup>
     <Content Include="FBirdDB\**">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="Prerequisites\**">
+    <Content Include="Prerequisites\**" Exclude="Prerequisites\*.exe" Condition="'$(BundlePrerequisites)' != 'true'">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Prerequisites\**" Condition="'$(BundlePrerequisites)' == 'true'">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="pdfium.dll">

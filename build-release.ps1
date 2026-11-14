@@ -13,7 +13,8 @@
 
 param(
     [switch]$PackVelopack,
-    [switch]$SkipTest
+    [switch]$SkipTest,
+    [switch]$BundlePrerequisites
 )
 
 $ErrorActionPreference = "Stop"
@@ -54,7 +55,8 @@ if (Test-Path $TestCsproj) {
         exit 1
     }
 }
-dotnet build "$Csproj" -c Release --no-restore
+$bundleArg = if ($BundlePrerequisites) { "-p:BundlePrerequisites=true" } else { "-p:BundlePrerequisites=false" }
+dotnet build "$Csproj" -c Release --no-restore $bundleArg
 if ($LASTEXITCODE -ne 0) {
     Write-Host "ERROR: dotnet build failed!" -ForegroundColor Red
     exit 1

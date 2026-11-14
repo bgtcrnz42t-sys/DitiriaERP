@@ -12,6 +12,7 @@ using System.Windows.Threading;
 using MahApps.Metro.IconPacks;
 using Nexus.Models;
 using Nexus.Resources;
+using Nexus.Services;
 
 namespace Nexus.Views
 {
@@ -34,6 +35,7 @@ namespace Nexus.Views
         private string _rawId = "";
         private string? _rustExe;
         private CancellationTokenSource? _suppressCts;
+        private CancellationTokenSource? _downloadCts;
 
         public RemoteSupportDialog()
         {
@@ -128,9 +130,31 @@ namespace Nexus.Views
 
                 if (exe == null && sfxExe == null)
                 {
-                    MessageBox.Show(Strings.contact_rustdesk_missing, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
-                    Close();
-                    return;
+                    pnlLoading.Visibility = Visibility.Collapsed;
+                    pnlDownload.Visibility = Visibility.Visible;
+                    txtDownloadTitle.Text = Strings.contact_rustdesk;
+
+                    _downloadCts = new CancellationTokenSource();
+                    var downloadProgress = new Progress<DownloadProgressReport>(report =>
+                    {
+                        prgDownload.Value = report.ProgressPercentage;
+                        txtDownloadStatus.Text = report.FormattedProgress;
+                        txtDownloadSpeed.Text = report.SpeedBytesPerSec > 0 ? $"{report.SpeedBytesPerSec / 1048576.0:F1} MB/s" : "";
+                    });
+
+                    var (success, downloadedPath, error) = await DependencyDownloadService.DownloadRustDeskAsync(downloadProgress, _downloadCts.Token);
+                    pnlDownload.Visibility = Visibility.Collapsed;
+
+                    if (!success || !File.Exists(downloadedPath))
+                    {
+                        MessageBox.Show(error ?? Strings.contact_rustdesk_missing, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+                        Close();
+                        return;
+                    }
+
+                    sfxExe = FindPrerequisiteSfxExe();
+                    exe = FindRustDeskExe();
+                    pnlLoading.Visibility = Visibility.Visible;
                 }
 
                 // 1. Ensure RustDesk is running in the background (hidden)
@@ -264,6 +288,8 @@ namespace Nexus.Views
         protected override void OnClosed(EventArgs e)
         {
             base.OnClosed(e);
+            _downloadCts?.Cancel();
+            _downloadCts?.Dispose();
             _suppressCts?.Cancel();
             _suppressCts?.Dispose();
         }
