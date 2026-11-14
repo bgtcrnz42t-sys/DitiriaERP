@@ -96,12 +96,12 @@ Write-Host "`n[5/5] Deploying protected binary & Native AOT Core to output..." -
 Copy-Item "$ObfuscarOut\Nexus.dll" "$BinRelease\Nexus.dll" -Force
 
 # Deploy Native Core
-if (Test-Path $NativeDllSource) {
-    Copy-Item $NativeDllSource "$BinRelease\NexusCoreNative.dll" -Force
-    Copy-Item $NativeDllSource "$ProjectDir\NexusCoreNative.dll" -Force
+$nativeSource = if (Test-Path $NativeDllSource) { $NativeDllSource } elseif (Test-Path "$ProjectDir\NexusCoreNative.dll") { "$ProjectDir\NexusCoreNative.dll" } else { $null }
+if ($nativeSource) {
+    Copy-Item $nativeSource "$BinRelease\NexusCoreNative.dll" -Force
     Write-Host "   -> Bound uncrackable x64 Native AOT Core (NexusCoreNative.dll)." -ForegroundColor Green
 } else {
-    Write-Host "WARNING: NexusCoreNative.dll not found at $NativeDllSource!" -ForegroundColor Magenta
+    Write-Host "WARNING: NexusCoreNative.dll not found!" -ForegroundColor Magenta
 }
 
 # Delete any PDB debug files from release folder

@@ -641,10 +641,12 @@ namespace Nexus
             foreach (var p in parameters)
             {
                 if (p == null) continue;
-                if (p is ICloneable cloneable)
-                    cmd.Parameters.Add(cloneable.Clone());
-                else
-                    cmd.Parameters.Add(p);
+                DbParameter target = p is ICloneable cloneable ? (DbParameter)cloneable.Clone() : p;
+                if (target.Value == null)
+                {
+                    target.Value = DBNull.Value;
+                }
+                cmd.Parameters.Add(target);
             }
         }
 

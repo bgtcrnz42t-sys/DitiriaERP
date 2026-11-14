@@ -251,7 +251,7 @@ UPDATE Achats SET
             commands.Add(
                 $"INSERT INTO SystemLogs (TableName, OperationType, AffectedID, AffectedColumn, UserID, NewValue, IsRead) " +
                 $"SELECT 'AchatDetails', '{operationType}', COALESCE((SELECT FIRST 1 IDDetail FROM AchatDetails WHERE N_Facture = @lf ORDER BY IDDetail DESC), 0), " +
-                $"'Montant', @lu, CAST(COALESCE((SELECT SUM(COALESCE(a.Montant,0)) FROM Achats a WHERE a.N_Facture = @lf), 0) AS VARCHAR(50)), 0 FROM RDB$DATABASE");
+                $"'Montant', CAST(@lu AS INTEGER), CAST(COALESCE((SELECT SUM(COALESCE(a.Montant,0)) FROM Achats a WHERE a.N_Facture = @lf), 0) AS VARCHAR(50)), 0 FROM RDB$DATABASE");
             paramsList.Add(new FbParameter[] { new("@lf", invoiceNo), new("@lu", userId) });
         }
     }

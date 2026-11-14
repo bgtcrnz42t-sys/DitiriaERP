@@ -64,29 +64,29 @@ namespace Nexus.Services
             var commands = new List<string>();
             var paramsList = new List<FbParameter[]>();
 
-            var sel = lines.Select((_, i) =>
-                $"SELECT @userId{i}, @nFacture{i}, @idClient{i}, @artic{i}, @quant{i}, @unit{i}, @prix{i} FROM RDB$DATABASE");
-            commands.Add("INSERT INTO VentesG (UserID, N_Facture, ID_Client, ID_Article, Quant, Unit, Prix_Gros) " +
-                         string.Join(" UNION ALL ", sel));
+            const string insertSql =
+                "INSERT INTO VentesG (UserID, N_Facture, ID_Client, ID_Article, Quant, Unit, Prix_Gros) " +
+                "VALUES (@userId, @nFacture, @idClient, @artic, @quant, @unit, @prix)";
 
-            var ap = new List<FbParameter>();
-            for (int i = 0; i < lines.Count; i++)
+            foreach (var line in lines)
             {
-                var line = lines[i];
-                ap.Add(new FbParameter($"@userId{i}", FbDbType.Integer) { Value = userId });
-                ap.Add(new FbParameter($"@nFacture{i}", FbDbType.VarChar, 50) { Value = invoiceNumber });
-                ap.Add(new FbParameter($"@idClient{i}", FbDbType.Integer) { Value = clientId > 0 ? (object)clientId : DBNull.Value });
-                ap.Add(new FbParameter($"@artic{i}", FbDbType.Integer) { Value = line.ArticleId });
-                ap.Add(new FbParameter($"@quant{i}", FbDbType.Decimal) { Value = line.Quant });
-                ap.Add(new FbParameter($"@unit{i}", FbDbType.VarChar, 20) { Value = (object?)line.Unit ?? DBNull.Value });
-                ap.Add(new FbParameter($"@prix{i}", FbDbType.Decimal) { Value = line.UnitPrice });
+                commands.Add(insertSql);
+                paramsList.Add(new FbParameter[]
+                {
+                    new("@userId", FbDbType.Integer) { Value = userId },
+                    new("@nFacture", FbDbType.VarChar, 50) { Value = invoiceNumber },
+                    new("@idClient", FbDbType.Integer) { Value = clientId > 0 ? (object)clientId : DBNull.Value },
+                    new("@artic", FbDbType.Integer) { Value = line.ArticleId },
+                    new("@quant", FbDbType.Decimal) { Value = line.Quant },
+                    new("@unit", FbDbType.VarChar, 20) { Value = (object?)line.Unit ?? DBNull.Value },
+                    new("@prix", FbDbType.Decimal) { Value = line.UnitPrice }
+                });
             }
-            paramsList.Add(ap.ToArray());
 
             commands.Add(
                 "INSERT INTO SystemLogs (TableName, OperationType, AffectedID, AffectedColumn, UserID, NewValue, IsRead) " +
                 "SELECT 'VenteDetails', 'INSERT', COALESCE((SELECT FIRST 1 ID_Detail FROM VenteDetails WHERE N_Facture = @lf ORDER BY ID_Detail DESC), 0), " +
-                "'Montant', @lu, CAST(COALESCE((SELECT SUM(COALESCE(vg.Montant,0)) FROM VentesG vg WHERE vg.N_Facture = @lf), 0) AS VARCHAR(50)), 0 FROM RDB$DATABASE");
+                "'Montant', CAST(@lu AS INTEGER), CAST(COALESCE((SELECT SUM(COALESCE(vg.Montant,0)) FROM VentesG vg WHERE vg.N_Facture = @lf), 0) AS VARCHAR(50)), 0 FROM RDB$DATABASE");
             paramsList.Add(new FbParameter[]
             {
                 new("@lf", FbDbType.VarChar, 50) { Value = invoiceNumber },

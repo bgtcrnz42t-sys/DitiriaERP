@@ -10,7 +10,7 @@
     <AssemblyName>Nexus</AssemblyName>
     
     <RootNamespace>Nexus</RootNamespace>
-    <Version>26.11.11</Version>
+    <Version>26.11.19</Version>
     <StartupObject>Nexus.Program</StartupObject>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
     <ApplicationIcon>Resources\Nexus26.ico</ApplicationIcon>
@@ -154,7 +154,11 @@
       <PdbFilesToDelete Include="$(PublishDir)**\*.pdb" />
     </ItemGroup>
     <Delete Files="@(PdbFilesToDelete)" ContinueOnError="true" />
-    <Exec Command="vpk pack --packId Nexus --packVersion $(Version) --packDir $(PublishDir) --mainExe Nexus.exe" ContinueOnError="true" />
+    <PropertyGroup>
+      <CleanPackDir>$([System.IO.Path]::GetDirectoryName('$(PublishDir)x'))</CleanPackDir>
+      <CleanReleaseDir>$([System.IO.Path]::GetDirectoryName('$(ProjectDir)Releases\x'))</CleanReleaseDir>
+    </PropertyGroup>
+    <Exec Command="vpk pack --packId Nexus --packVersion $(Version) --packDir &quot;$(CleanPackDir)&quot; --mainExe Nexus.exe --outputDir &quot;$(CleanReleaseDir)&quot;" />
   </Target>
 
 </Project>
