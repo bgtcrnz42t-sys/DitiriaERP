@@ -148,7 +148,30 @@
     <RemoveDir Directories="@(_UnusedRuntimeDirs)" />
   </Target>
 
-  <Target Name="VelopackPack" AfterTargets="Publish" Condition="'$(PublishReadyToRun)'=='true'">
+  <Target Name="ObfuscateBeforePublish" AfterTargets="Publish" BeforeTargets="VelopackPack" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <NugetPackagesDir Condition="'$(NuGetPackageRoot)' != ''">$(NuGetPackageRoot)</NugetPackagesDir>
+      <NugetPackagesDir Condition="'$(NugetPackagesDir)' == ''">$(USERPROFILE)\.nuget\packages\</NugetPackagesDir>
+      <ObfuscarExe>$(NugetPackagesDir)obfuscar\2.2.50\tools\Obfuscar.Console.exe</ObfuscarExe>
+      <ObfuscarXml>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\obfuscar_test\obfuscar.xml'))</ObfuscarXml>
+      <ObfuscarDir>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\obfuscar_test'))</ObfuscarDir>
+      <ObfuscarIn>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\obfuscar_test\in\net10.0-windows'))</ObfuscarIn>
+      <ObfuscarOut>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\obfuscar_test\out'))</ObfuscarOut>
+      <CleanPublishDir>$([System.IO.Path]::GetDirectoryName('$(PublishDir)x'))</CleanPublishDir>
+    </PropertyGroup>
+    <Message Importance="high" Text="[Obfuscar] Obfuscating published release assemblies before packaging..." />
+    <MakeDir Directories="$(ObfuscarIn)" />
+    <ItemGroup>
+      <_AssembliesToObfuscate Include="$(CleanPublishDir)\*.dll;$(CleanPublishDir)\*.deps.json;$(CleanPublishDir)\*.runtimeconfig.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_AssembliesToObfuscate)" DestinationFolder="$(ObfuscarIn)" SkipUnchangedFiles="false" />
+    <Exec Command="&quot;$(ObfuscarExe)&quot; &quot;$(ObfuscarXml)&quot;" WorkingDirectory="$(ObfuscarDir)" />
+    <Copy SourceFiles="$(ObfuscarOut)\Nexus.dll" DestinationFolder="$(CleanPublishDir)" />
+    <Copy SourceFiles="$(ObfuscarOut)\Nexus.dll" DestinationFolder="$(TargetDir)" />
+    <Message Importance="high" Text="[Obfuscar] Successfully obfuscated $(CleanPublishDir)\Nexus.dll and $(TargetDir)\Nexus.dll!" />
+  </Target>
+
+  <Target Name="VelopackPack" AfterTargets="Publish" Condition="'$(Configuration)' == 'Release'">
     <!-- Remove all PDB debug symbols before packaging with Velopack -->
     <ItemGroup>
       <PdbFilesToDelete Include="$(PublishDir)**\*.pdb" />
