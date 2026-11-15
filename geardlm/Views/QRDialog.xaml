@@ -117,31 +117,53 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock x:Name="lblFooterDesc" Grid.Column="0" Text="{x:Static res:Strings.qr_scan_contact_desc}" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center" Visibility="Collapsed"/>
-                        <Button x:Name="btnRefresh" Grid.Column="0" Click="BtnRefresh_Click" Height="34" Padding="14,0" HorizontalAlignment="Left" Cursor="Hand"
-                                Background="White" Foreground="#475569" BorderBrush="#CBD5E1" BorderThickness="1" FontSize="11" FontWeight="SemiBold">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="bd" Property="Background" Value="#F8FAFC"/>
-                                            <Setter TargetName="bd" Property="BorderBrush" Value="#94A3B8"/>
-                                            <Setter TargetName="bd" Property="Effect">
-                                                <Setter.Value>
-                                                    <DropShadowEffect Color="#1E293B" Direction="270" ShadowDepth="1" BlurRadius="6" Opacity="0.04"/>
-                                                </Setter.Value>
-                                            </Setter>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
-                            <StackPanel Orientation="Horizontal">
-                                <fa:PackIconFontAwesome Kind="RotateSolid" Foreground="#475569" Width="10" Height="10" Margin="0,0,6,0"/>
-                                <TextBlock Text="{x:Static res:Strings.qr_new_qr}" FontWeight="SemiBold" FontSize="11"/>
-                            </StackPanel>
-                        </Button>
+                        <StackPanel Orientation="Horizontal" Grid.Column="0">
+                            <Button x:Name="btnRefresh" Click="BtnRefresh_Click" Height="34" Padding="14,0" Cursor="Hand"
+                                    Background="White" Foreground="#475569" BorderBrush="#CBD5E1" BorderThickness="1" FontSize="11" FontWeight="SemiBold">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="bd" Property="Background" Value="#F8FAFC"/>
+                                                <Setter TargetName="bd" Property="BorderBrush" Value="#94A3B8"/>
+                                                <Setter TargetName="bd" Property="Effect">
+                                                    <Setter.Value>
+                                                        <DropShadowEffect Color="#1E293B" Direction="270" ShadowDepth="1" BlurRadius="6" Opacity="0.04"/>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <StackPanel Orientation="Horizontal">
+                                    <fa:PackIconFontAwesome Kind="RotateSolid" Foreground="#475569" Width="10" Height="10" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{x:Static res:Strings.qr_new_qr}" FontWeight="SemiBold" FontSize="11"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="btnCopyUrl" Click="BtnCopyUrl_Click" Height="34" Padding="14,0" Margin="8,0,0,0" Cursor="Hand"
+                                    Background="White" Foreground="#2563EB" BorderBrush="#93C5FD" BorderThickness="1" FontSize="11" FontWeight="SemiBold">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="bd" Property="Background" Value="#EFF6FF"/>
+                                                <Setter TargetName="bd" Property="BorderBrush" Value="#2563EB"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <StackPanel Orientation="Horizontal">
+                                    <fa:PackIconFontAwesome Kind="CopyRegular" Foreground="#2563EB" Width="10" Height="10" Margin="0,0,6,0"/>
+                                    <TextBlock Text="نسخ الرابط" FontWeight="SemiBold" FontSize="11"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
                         <Button Grid.Column="1" x:Name="btnClose" Click="BtnClose_Click" Height="34" Padding="18,0" Cursor="Hand" Margin="12,0,0,0"
                                 Background="#2563EB" Foreground="White" BorderThickness="0" FontSize="11" FontWeight="SemiBold">
                             <Button.Template>

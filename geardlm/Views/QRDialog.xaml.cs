@@ -13,6 +13,7 @@ namespace Nexus.Views
     {
         private bool _isContactMode;
         private bool _isCloudMode;
+        private string _currentQrUrl = "";
 
         public QRDialog()
         {
@@ -158,8 +159,8 @@ namespace Nexus.Views
 
                 var pngBytes = await Task.Run(() =>
                 {
-                    var qrUrl = QrCodeService.GenerateSecureQrUrl(cloudMode: _isCloudMode);
-                    return QrCodeService.GenerateQrCodePng(qrUrl, 20);
+                    _currentQrUrl = QrCodeService.GenerateSecureQrUrl(cloudMode: _isCloudMode);
+                    return QrCodeService.GenerateQrCodePng(_currentQrUrl, 20);
                 });
 
                 if (pngBytes == null) return;
@@ -248,6 +249,20 @@ namespace Nexus.Views
         private async void BtnRefresh_Click(object sender, RoutedEventArgs e)
         {
             await GenerateNewQRCodeAsync();
+        }
+
+        private void BtnCopyUrl_Click(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(_currentQrUrl)) return;
+            try
+            {
+                Clipboard.SetText(_currentQrUrl);
+                MessageBox.Show("تم نسخ الرابط إلى الحافظة بنجاح!\n\n" + _currentQrUrl, "نسخ الرابط", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
 
         private void BtnClose_Click(object sender, RoutedEventArgs e)
