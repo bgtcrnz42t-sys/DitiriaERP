@@ -374,8 +374,172 @@ namespace Nexus.Services
         }
 
         // ─────────────────────────────────────────────
-        // Helpers
+        // Helpers & Cloud Dispatcher
         // ─────────────────────────────────────────────
+
+        public static async Task<(int statusCode, string responseBody)> ProcessCloudRequestAsync(string path, string method, string body, string query)
+        {
+            var mobileSecret = DatabaseService.GetMobileSecret();
+
+            // 1. Health check
+            if (path.Equals("/api/health", StringComparison.OrdinalIgnoreCase))
+            {
+                return (200, JsonSerializer.Serialize(new
+                {
+                    status = "OK",
+                    time = DateTime.Now,
+                    server = "Nexus Cloud Gateway"
+                }));
+            }
+
+            // 2. Mobile Connect Handshake
+            if (path.Equals("/api/mobile/connect", StringComparison.OrdinalIgnoreCase))
+            {
+                var queryParams = ParseQueryString(query);
+                string key = queryParams.GetValueOrDefault("key", "");
+                string deviceId = queryParams.GetValueOrDefault("deviceId", "");
+                string deviceName = queryParams.GetValueOrDefault("deviceName", "");
+
+                if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(mobileSecret) ||
+                    !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(mobileSecret)))
+                {
+                    return (401, JsonSerializer.Serialize(new { success = false, error = "Invalid key" }));
+                }
+
+                if (!string.IsNullOrEmpty(deviceId))
+                {
+                    try
+                    {
+                        var now = DateTime.Now;
+                        DatabaseService.Execute(
+                            "UPDATE OR INSERT INTO MobileDevices (DeviceID, DeviceName, IpAddress, ConnectedAt, LastActivity, IsAuthorized) " +
+                            "VALUES (@id, @name, @ip, @now, @now, 1) MATCHING (DeviceID)",
+                            new FbParameter[] {
+                                new FbParameter("@id", deviceId),
+                                new FbParameter("@name", deviceName),
+                                new FbParameter("@ip", "Cloud-WAN"),
+                                new FbParameter("@now", now)
+                            });
+                    }
+                    catch { }
+                }
+
+                return (200, JsonSerializer.Serialize(new
+                {
+                    success = true,
+                    message = "Connected successfully via Cloud",
+                    server = "Nexus Cloud"
+                }));
+            }
+
+            // 3. Scanner barcode scan
+            if (path.Equals("/api/scanner/scan", StringComparison.OrdinalIgnoreCase))
+            {
+                var scanReq = TryDeserialize<ScannerScanRequest>(body);
+                if (scanReq == null || string.IsNullOrWhiteSpace(scanReq.Barcode))
+                {
+                    return (400, JsonSerializer.Serialize(new { success = false, error = "Missing barcode" }));
+                }
+
+                ScannerReceiver.FireBarcodeScanned(scanReq.Barcode);
+                return (200, JsonSerializer.Serialize(new { success = true, received = scanReq.Barcode }));
+            }
+
+            // 4. Remote Procedure Call (RPC)
+            if (path.Equals("/api/rpc", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrEmpty(mobileSecret))
+                {
+                    return (200, EncryptResponseString(new { success = false, error = "MobileSecret not configured" }, mobileSecret));
+                }
+
+                RpcRequest? rpcRequest;
+                var encryptedObj = TryDeserialize<EncryptedWrapper>(body);
+                if (encryptedObj != null && !string.IsNullOrEmpty(encryptedObj.data))
+                {
+                    var decryptedJson = EncryptionService.Decrypt(encryptedObj.data, mobileSecret);
+                    if (decryptedJson == null)
+                    {
+                        return (200, EncryptResponseString(new { success = false, error = "Decryption failed" }, mobileSecret));
+                    }
+                    rpcRequest = DeserializeOrNull<RpcRequest>(decryptedJson);
+                }
+                else
+                {
+                    rpcRequest = TryDeserialize<RpcRequest>(body);
+                }
+
+                if (rpcRequest == null || string.IsNullOrWhiteSpace(rpcRequest.Sql))
+                {
+                    return (200, EncryptResponseString(new { success = false, error = "Invalid request: SQL required" }, mobileSecret));
+                }
+
+                var validation = RpcSqlGuard.Validate(rpcRequest.Sql);
+                if (!validation.IsAllowed)
+                {
+                    AppLogger.Warn("ApiRpc", $"Blocked SQL RPC: {validation.Reason}");
+                    return (200, EncryptResponseString(new { success = false, error = validation.Reason }, mobileSecret));
+                }
+
+                var sqlParams = BuildSqlParams(rpcRequest.Params);
+
+                try
+                {
+                    if (validation.Kind == RpcOperationKind.Query)
+                    {
+                        var dt = DatabaseService.Query(validation.NormalizedSql, sqlParams);
+                        var rows = new List<Dictionary<string, object?>>();
+                        foreach (DataRow row in dt.Rows)
+                        {
+                            var dict = new Dictionary<string, object?>(dt.Columns.Count);
+                            for (int i = 0; i < dt.Columns.Count; i++)
+                                dict[dt.Columns[i].ColumnName] = row[i] == DBNull.Value ? null : row[i];
+                            rows.Add(dict);
+                        }
+                        return (200, EncryptResponseString(new { success = true, type = "query", rows, count = rows.Count }, mobileSecret));
+                    }
+                    else
+                    {
+                        int rowsAffected = DatabaseService.Execute(validation.NormalizedSql, sqlParams);
+                        return (200, EncryptResponseString(new { success = true, type = "execute", rowsAffected }, mobileSecret));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error("ApiRpc", "Cloud RPC execution failed.", ex);
+                    return (200, EncryptResponseString(new { success = false, error = "Query execution failed" }, mobileSecret));
+                }
+            }
+
+            return (404, JsonSerializer.Serialize(new { success = false, error = "Endpoint not found" }));
+        }
+
+        public static string EncryptResponseString(object responseObj, string secret)
+        {
+            var json = JsonSerializer.Serialize(responseObj);
+            if (!string.IsNullOrEmpty(secret))
+            {
+                var encrypted = EncryptionService.Encrypt(json, secret);
+                return JsonSerializer.Serialize(new EncryptedWrapper { data = encrypted });
+            }
+            return json;
+        }
+
+        private static Dictionary<string, string> ParseQueryString(string query)
+        {
+            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrWhiteSpace(query)) return result;
+
+            string clean = query.TrimStart('?');
+            foreach (var part in clean.Split('&', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var kv = part.Split('=', 2);
+                string key = Uri.UnescapeDataString(kv[0]);
+                string val = kv.Length > 1 ? Uri.UnescapeDataString(kv[1]) : "";
+                result[key] = val;
+            }
+            return result;
+        }
 
         private static async Task WriteEncryptedResponse(HttpContext context, object responseObj, string secret)
         {

@@ -283,4 +283,37 @@ public class DomainServicesTests
     {
         Assert.True(IntegrityGuard.VerifyNativeCrypto());
     }
+
+    [Fact]
+    public async Task ProcessCloudRequestAsync_HealthCheck_ReturnsOk()
+    {
+        var (status, json) = await ApiHostService.ProcessCloudRequestAsync("/api/health", "GET", "", "");
+        Assert.Equal(200, status);
+        Assert.Contains("OK", json);
+    }
+
+    [Fact]
+    public async Task ProcessCloudRequestAsync_InvalidKey_Returns401()
+    {
+        var (status, json) = await ApiHostService.ProcessCloudRequestAsync("/api/mobile/connect", "GET", "", "?key=WRONG_KEY");
+        Assert.Equal(401, status);
+        Assert.Contains("Invalid key", json);
+    }
+
+    [Fact]
+    public async Task ProcessCloudRequestAsync_MissingBarcode_Returns400()
+    {
+        var (status, json) = await ApiHostService.ProcessCloudRequestAsync("/api/scanner/scan", "POST", "{}", "");
+        Assert.Equal(400, status);
+        Assert.Contains("Missing barcode", json);
+    }
+
+    [Fact]
+    public void QrCodeService_GenerateSecureQrUrl_CloudMode_ContainsShopIdAndGateway()
+    {
+        var url = QrCodeService.GenerateSecureQrUrl(cloudMode: true, customGateway: "https://test.workers.dev");
+        Assert.StartsWith("https://test.workers.dev/api/mobile/connect", url);
+        Assert.Contains("shop=", url);
+        Assert.Contains("key=", url);
+    }
 }

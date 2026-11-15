@@ -12,12 +12,19 @@ namespace Nexus.Views
     public partial class QRDialog : Window
     {
         private bool _isContactMode;
+        private bool _isCloudMode;
 
         public QRDialog()
         {
             InitializeComponent();
             Loaded += QRDialog_Loaded;
+            Closed += QRDialog_Closed;
             ShowMobileUI();
+        }
+
+        private void QRDialog_Closed(object? sender, EventArgs e)
+        {
+            CloudTunnelService.StateChanged -= OnCloudStateChanged;
         }
 
         public void LoadContact(string title, string accountName, string url)
@@ -32,15 +39,20 @@ namespace Nexus.Views
 
         private void ShowMobileUI()
         {
+            pnlModeSelector.Visibility = Visibility.Visible;
             pnlStatus.Visibility = Visibility.Visible;
             pnlContactInfo.Visibility = Visibility.Collapsed;
             lblFooterDesc.Visibility = Visibility.Collapsed;
             btnRefresh.Visibility = Visibility.Visible;
             iconHeader.Kind = MahApps.Metro.IconPacks.PackIconFontAwesomeKind.QrcodeSolid;
+
+            _isCloudMode = CloudTunnelService.IsEnabled;
+            UpdateModeButtonsUI();
         }
 
         private void ShowContactUI()
         {
+            pnlModeSelector.Visibility = Visibility.Collapsed;
             pnlStatus.Visibility = Visibility.Collapsed;
             pnlContactInfo.Visibility = Visibility.Visible;
             lblFooterDesc.Visibility = Visibility.Visible;
@@ -50,10 +62,92 @@ namespace Nexus.Views
         private async void QRDialog_Loaded(object sender, RoutedEventArgs e)
         {
             if (_isContactMode) return;
+            CloudTunnelService.StateChanged += OnCloudStateChanged;
             _ = Dispatcher.BeginInvoke(new Action(async () =>
             {
                 await GenerateNewQRCodeAsync();
             }), DispatcherPriority.Background);
+        }
+
+        private void OnCloudStateChanged(bool isConnected)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                if (_isCloudMode)
+                {
+                    UpdateStatusBadge();
+                }
+            });
+        }
+
+        private async void BtnModeLocal_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_isCloudMode) return;
+            _isCloudMode = false;
+            UpdateModeButtonsUI();
+            await GenerateNewQRCodeAsync();
+        }
+
+        private async void BtnModeCloud_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isCloudMode) return;
+            _isCloudMode = true;
+            if (!CloudTunnelService.IsEnabled)
+            {
+                CloudTunnelService.SetEnabled(true);
+            }
+            UpdateModeButtonsUI();
+            await GenerateNewQRCodeAsync();
+        }
+
+        private void UpdateModeButtonsUI()
+        {
+            if (_isCloudMode)
+            {
+                btnModeCloud.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235));
+                btnModeCloud.Foreground = System.Windows.Media.Brushes.White;
+                btnModeLocal.Background = System.Windows.Media.Brushes.Transparent;
+                btnModeLocal.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(100, 116, 139));
+            }
+            else
+            {
+                btnModeLocal.Background = System.Windows.Media.Brushes.White;
+                btnModeLocal.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(30, 41, 59));
+                btnModeCloud.Background = System.Windows.Media.Brushes.Transparent;
+                btnModeCloud.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(100, 116, 139));
+            }
+            UpdateStatusBadge();
+        }
+
+        private void UpdateStatusBadge()
+        {
+            if (!_isCloudMode)
+            {
+                pnlStatus.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(240, 253, 244));
+                pnlStatus.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(187, 247, 208));
+                txtStatus.Text = Strings.qrcode_ready;
+                txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74));
+                txtStatusIcon.Text = "\u2713";
+            }
+            else
+            {
+                if (CloudTunnelService.IsConnected)
+                {
+                    pnlStatus.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(239, 246, 255));
+                    pnlStatus.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(191, 219, 254));
+                    txtStatus.Text = "السحابة متصلة (4G جاهز من أي مكان)";
+                    txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235));
+                    txtStatusIcon.Text = "\u2713";
+                }
+                else
+                {
+                    pnlStatus.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 247, 237));
+                    pnlStatus.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 215, 170));
+                    txtStatus.Text = "جاري الاتصال بالسحابة...";
+                    txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(234, 88, 12));
+                    txtStatusIcon.Text = "\u23F3";
+                }
+            }
         }
 
         private async Task GenerateNewQRCodeAsync()
@@ -64,7 +158,7 @@ namespace Nexus.Views
 
                 var pngBytes = await Task.Run(() =>
                 {
-                    var qrUrl = QrCodeService.GenerateSecureQrUrl();
+                    var qrUrl = QrCodeService.GenerateSecureQrUrl(cloudMode: _isCloudMode);
                     return QrCodeService.GenerateQrCodePng(qrUrl, 20);
                 });
 

@@ -39,10 +39,20 @@ namespace Nexus.Services
             return "127.0.0.1";
         }
 
-        public static string GenerateSecureQrUrl()
+        public static string GenerateSecureQrUrl(bool cloudMode = false, string? customGateway = null)
         {
-            var ip = GetLocalIpAddress();
             var apiKey = Uri.EscapeDataString(DatabaseService.GetMobileSecret());
+            if (cloudMode)
+            {
+                var hwid = Uri.EscapeDataString(LicenseService.HWID);
+                var gateway = customGateway ?? CloudTunnelService.GatewayUrl;
+                if (string.IsNullOrWhiteSpace(gateway))
+                    gateway = "https://gateway.imadslm7.workers.dev";
+                if (!gateway.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                    gateway = "https://" + gateway;
+                return $"{gateway.TrimEnd('/')}/api/mobile/connect?shop={hwid}&key={apiKey}";
+            }
+            var ip = GetLocalIpAddress();
             var port = ApiHostService.ActivePort;
             return $"https://{ip}:{port}/api/mobile/connect?key={apiKey}";
         }

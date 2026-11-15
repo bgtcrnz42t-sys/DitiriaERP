@@ -4,7 +4,7 @@
         xmlns:fa="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.FontAwesome"
         xmlns:res="clr-namespace:Nexus.Resources"
         Title="{x:Static res:Strings.qr_mobile_connection}"
-        Width="460" Height="500"
+        Width="460" Height="550"
         WindowStartupLocation="CenterOwner"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize">
@@ -49,15 +49,30 @@
                 </Border>
 
                 <!-- Content -->
-                <Grid Grid.Row="1" Margin="24,16,24,10">
+                <Grid Grid.Row="1" Margin="24,14,24,10">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
+                    <!-- Mode Selector (Local WiFi vs Cloud 4G) -->
+                    <Border x:Name="pnlModeSelector" Grid.Row="0" Margin="0,0,0,10" Background="#F1F5F9" CornerRadius="10" Padding="3">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="btnModeLocal" Grid.Column="0" Content="WiFi المحلي (Local)" Click="BtnModeLocal_Click"
+                                    Height="32" FontSize="11" FontWeight="SemiBold" Cursor="Hand" BorderThickness="0" Background="White" Foreground="#1E293B"/>
+                            <Button x:Name="btnModeCloud" Grid.Column="1" Content="السحابة (4G / WAN)" Click="BtnModeCloud_Click"
+                                    Height="32" FontSize="11" FontWeight="SemiBold" Cursor="Hand" BorderThickness="0" Background="Transparent" Foreground="#64748B"/>
+                        </Grid>
+                    </Border>
+
                     <!-- Status Badge -->
-                    <Border x:Name="pnlStatus" Grid.Row="0" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="8" Padding="8,6" Margin="0,0,0,12">
+                    <Border x:Name="pnlStatus" Grid.Row="1" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="8" Padding="8,6" Margin="0,0,0,10">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                             <TextBlock x:Name="txtStatusIcon" Text="✓" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="#16A34A" FontWeight="Bold"/>
                             <TextBlock x:Name="txtStatus" Text="{x:Static res:Strings.qrcode_ready}" Foreground="#16A34A" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -65,7 +80,7 @@
                     </Border>
 
                     <!-- Loading Overlay -->
-                    <Border x:Name="pnlLoading" Grid.Row="1" Background="#F1F5F9" CornerRadius="12" Visibility="Visible">
+                    <Border x:Name="pnlLoading" Grid.Row="2" Background="#F1F5F9" CornerRadius="12" Visibility="Visible">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                             <ContentControl Style="{StaticResource RingSpinner}" Width="32" Height="32" HorizontalAlignment="Center"/>
                             <TextBlock Text="{x:Static res:Strings.qrcode_generating}" FontSize="12" Foreground="#64748B" Margin="0,12,0,0"/>
@@ -73,7 +88,7 @@
                     </Border>
 
                     <!-- QR Code Card -->
-                    <Border x:Name="borderQR" Grid.Row="1" CornerRadius="12" Padding="16" Background="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                    <Border x:Name="borderQR" Grid.Row="2" CornerRadius="12" Padding="16" Background="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
                         <Border.Effect>
                             <DropShadowEffect Color="#1E293B" Direction="270" ShadowDepth="2" BlurRadius="16" Opacity="0.06"/>
                         </Border.Effect>
@@ -81,7 +96,7 @@
                     </Border>
 
                     <!-- Contact Info -->
-                    <Border x:Name="pnlContactInfo" Grid.Row="2" Background="#F8FAFC" CornerRadius="8" Padding="10,8" Margin="0,12,0,0" BorderBrush="#E2E8F0" BorderThickness="1" HorizontalAlignment="Center" Visibility="Collapsed">
+                    <Border x:Name="pnlContactInfo" Grid.Row="3" Background="#F8FAFC" CornerRadius="8" Padding="10,8" Margin="0,12,0,0" BorderBrush="#E2E8F0" BorderThickness="1" HorizontalAlignment="Center" Visibility="Collapsed">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,3">
                                 <Border Background="#EFF6FF" CornerRadius="5" Width="18" Height="18" Margin="0,0,8,0">

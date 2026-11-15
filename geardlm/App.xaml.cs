@@ -87,6 +87,9 @@ namespace Nexus
                 System.Diagnostics.Debug.WriteLine($"Mobile API started on:");
                 System.Diagnostics.Debug.WriteLine($"  - Hostname: http://{hostname}:5000");
                 System.Diagnostics.Debug.WriteLine($"  - IP: http://{ip}:5000");
+
+                // Initialize Cloud Relay Tunnel for Remote 4G Mobile Connectivity
+                CloudTunnelService.Init();
             }
             catch (Exception ex)
             {
