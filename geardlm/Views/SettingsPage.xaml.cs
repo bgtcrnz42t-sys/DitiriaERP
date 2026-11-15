@@ -1809,6 +1809,13 @@ namespace Nexus.Views
         {
             if (txtMobileApiUrl == null) return;
 
+            if (rdbUseCloud?.IsChecked == true)
+            {
+                txtMobileApiUrl.Text = CloudTunnelService.GatewayUrl;
+                _ = LoadMobileSecretAsync();
+                return;
+            }
+
             string host = rdbUseHostname?.IsChecked == true
                 ? System.Net.Dns.GetHostName()
                 : GetLocalIPAddress();

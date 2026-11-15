@@ -1446,6 +1446,9 @@
                                                         <RadioButton x:Name="rdbUseHostname" Content="{x:Static res:Strings.settings_pc_name}" GroupName="ConnType" Margin="16,0,0,0"
                                                                      FontSize="10.5" FontWeight="SemiBold" Foreground="#475569"
                                                                      Checked="ConnectionType_Changed"/>
+                                                        <RadioButton x:Name="rdbUseCloud" Content="السحابة (4G / WAN)" GroupName="ConnType" Margin="16,0,0,0"
+                                                                     FontSize="10.5" FontWeight="SemiBold" Foreground="#0284C7"
+                                                                     Checked="ConnectionType_Changed"/>
                                                     </StackPanel>
                                                     <Grid>
                                                         <TextBox x:Name="txtMobileApiUrl" IsReadOnly="True" Style="{StaticResource FieldTextBox}" Padding="12,0,32,0" FontWeight="Bold" Foreground="#2563EB" Text="https://172.20.10.3:5001" FontSize="11.5"/>
