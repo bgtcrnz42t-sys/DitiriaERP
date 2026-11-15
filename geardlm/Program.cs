@@ -8,6 +8,8 @@ namespace Nexus
         [STAThread]
         public static void Main()
         {
+            Nexus.Services.IntegrityGuard.Enforce();
+
             Velopack.VelopackApp.Build().Run();
 
             App app = new App();

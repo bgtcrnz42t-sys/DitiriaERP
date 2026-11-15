@@ -21,6 +21,7 @@
   <Var name="RenameFields"        value="true"  />
   <Var name="RollMethods"         value="false" />
   <Var name="RegenerateDebugInfo" value="false" />
+  <Var name="KeyFile"             value="..\geardlm\NexusKey.snk" />
 
   <Module file="$(InPath)\Nexus.dll">
 

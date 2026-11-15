@@ -271,4 +271,16 @@ public class DomainServicesTests
 
         Assert.Equal("50% (10.0 MB / 20.0 MB)", report.FormattedProgress);
     }
+
+    [Fact]
+    public void IntegrityGuard_VerifyStrongName_MatchesExpectedToken()
+    {
+        Assert.True(IntegrityGuard.VerifyStrongName());
+    }
+
+    [Fact]
+    public void IntegrityGuard_VerifyNativeCrypto_Succeeds()
+    {
+        Assert.True(IntegrityGuard.VerifyNativeCrypto());
+    }
 }

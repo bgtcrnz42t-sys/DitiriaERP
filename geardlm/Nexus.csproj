@@ -10,13 +10,15 @@
     <AssemblyName>Nexus</AssemblyName>
     
     <RootNamespace>Nexus</RootNamespace>
-    <Version>26.11.19</Version>
+    <Version>26.11.20</Version>
     <StartupObject>Nexus.Program</StartupObject>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
     <ApplicationIcon>Resources\Nexus26.ico</ApplicationIcon>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <DisableImplicitWorkloadImport>true</DisableImplicitWorkloadImport>
     <DisableTempProjectCache>true</DisableTempProjectCache>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>NexusKey.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
   <ItemGroup>
