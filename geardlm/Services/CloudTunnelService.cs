@@ -21,7 +21,7 @@ namespace Nexus.Services
         private static Task? _workerTask;
         private static readonly SemaphoreSlim _sendLock = new(1, 1);
 
-        public static bool IsEnabled { get; private set; }
+        public static bool IsEnabled { get; private set; } = true;
         public static bool IsConnected => _webSocket != null && _webSocket.State == WebSocketState.Open;
         public static string GatewayUrl { get; set; } = "https://gateway.imadslm7.workers.dev";
         public static string? LastError { get; private set; }
