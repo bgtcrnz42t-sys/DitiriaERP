@@ -17386,6 +17386,7 @@ public static string report_purchase {
         public static string whats_new_btn_next => ResourceManager.GetString("whats_new_btn_next", resourceCulture) ?? "Next";
         public static string whats_new_btn_finish => ResourceManager.GetString("whats_new_btn_finish", resourceCulture) ?? "Get Started 🚀";
         public static string whats_new_btn_close => ResourceManager.GetString("whats_new_btn_close", resourceCulture) ?? "Close";
+        public static string whats_new_btn_skip => ResourceManager.GetString("whats_new_btn_skip", resourceCulture) ?? "Skip";
         public static string whats_new_card1_tag => ResourceManager.GetString("whats_new_card1_tag", resourceCulture) ?? "Cloud • Remote Access";
         public static string whats_new_card1_title => ResourceManager.GetString("whats_new_card1_title", resourceCulture) ?? "Connect Phone from Anywhere (4G / 5G)";
         public static string whats_new_card1_desc => ResourceManager.GetString("whats_new_card1_desc", resourceCulture) ?? "Track your sales, cash drawer, and inventory live on your phone over 4G/5G from outside your store, without opening any router ports.";

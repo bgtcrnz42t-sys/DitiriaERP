@@ -120,12 +120,6 @@ namespace Nexus
 
             // Trigger first notification immediately on start
             AthkarTimer_Tick(null, EventArgs.Empty);
-
-            // Show What's New dialog if this is a newly upgraded version
-            _ = Dispatcher.BeginInvoke(new Action(() =>
-            {
-                WhatsNewDialog.ShowIfNewVersion(this);
-            }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
         private async void StockBadgeTimer_Tick(object? sender, EventArgs e)

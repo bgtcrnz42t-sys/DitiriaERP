@@ -6352,6 +6352,9 @@
   <data name="whats_new_btn_close" xml:space="preserve">
     <value>إغلاق</value>
   </data>
+  <data name="whats_new_btn_skip" xml:space="preserve">
+    <value>تخطي</value>
+  </data>
   <data name="whats_new_card1_tag" xml:space="preserve">
     <value>سحابي • عن بُعد</value>
   </data>

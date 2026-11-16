@@ -1,5 +1,7 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using FirebirdSql.Data.FirebirdClient;
+using MahApps.Metro.IconPacks;
+using System.Windows.Controls;
 using Nexus.Resources;
 using Nexus.Services;
 using System.Data;
@@ -18,6 +20,22 @@ namespace Nexus.Views
     {
         public bool IsUpdateMode { get; set; }
         private int _currentStep;
+        private static readonly string WhatsNewMarkerPath = System.IO.Path.Combine(DatabaseService.DataDir, "whats_new_seen.txt");
+        private class WhatsNewCardData
+        {
+            public PackIconFontAwesomeKind Icon { get; set; }
+            public string IconColor { get; set; } = "#2563EB";
+            public string IconBg { get; set; } = "#EFF6FF";
+            public string TagText { get; set; } = "";
+            public string TagColor { get; set; } = "#2563EB";
+            public string TagBg { get; set; } = "#EFF6FF";
+            public string Title { get; set; } = "";
+            public string Description { get; set; } = "";
+            public string Highlight { get; set; } = "";
+        }
+        private WhatsNewCardData[] _wnCards = System.Array.Empty<WhatsNewCardData>();
+        private int _wnCurrentIndex = 0;
+        private Border[] _wnDots = System.Array.Empty<Border>();
         private static readonly string ServerPrefsFile = System.IO.Path.Combine(
             DatabaseService.DataDir,
             "server_prefs.json");
@@ -138,9 +156,29 @@ namespace Nexus.Views
             bool updating = step == -1;
             pnlStepDb.Visibility = step == 0 ? Visibility.Visible : Visibility.Collapsed;
             pnlStepLicense.Visibility = step == 1 ? Visibility.Visible : Visibility.Collapsed;
-            pnlStepLogin.Visibility = step == 2 ? Visibility.Visible : Visibility.Collapsed;
             pnlStepRegister.Visibility = step == 3 ? Visibility.Visible : Visibility.Collapsed;
             pnlStepUpdate.Visibility = updating ? Visibility.Visible : Visibility.Collapsed;
+
+            if (step == 2)
+            {
+                if (ShouldShowWhatsNew())
+                {
+                    pnlStepWhatsNew.Visibility = Visibility.Visible;
+                    pnlStepLogin.Visibility = Visibility.Collapsed;
+                    InitWhatsNewCarousel();
+                }
+                else
+                {
+                    pnlStepWhatsNew.Visibility = Visibility.Collapsed;
+                    pnlStepLogin.Visibility = Visibility.Visible;
+                    LoadRememberedUser();
+                }
+            }
+            else
+            {
+                pnlStepWhatsNew.Visibility = Visibility.Collapsed;
+                pnlStepLogin.Visibility = Visibility.Collapsed;
+            }
 
             string[] titles = { Strings.login_step_db, Strings.login_step_license, Strings.login_step_login, Strings.register_window_title };
             lblStepTitle.Text = updating ? Strings.login_step_update : titles[Math.Max(0, step)];
@@ -153,7 +191,6 @@ namespace Nexus.Views
                 txtActivationKey.Text = "";
                 lblLicenseStatus.Visibility = Visibility.Collapsed;
             }
-            if (step == 2) LoadRememberedUser();
             if (step == 3)
             {
                 accountSetup.ShowRegister();
@@ -392,7 +429,16 @@ namespace Nexus.Views
                             BtnActivateWizard_Click(sender, e);
                         }
                         break;
-                    case 2: BtnLogin_Click(sender, e); break;
+                    case 2:
+                        if (pnlStepWhatsNew.Visibility == Visibility.Visible)
+                        {
+                            BtnWhatsNewNext_Click(sender, e);
+                        }
+                        else
+                        {
+                            BtnLogin_Click(sender, e);
+                        }
+                        break;
                 }
             }
         }
@@ -956,6 +1002,204 @@ namespace Nexus.Views
             public string? User { get; set; }
             public string? Password { get; set; }
             public string? RememberedUser { get; set; }
+        }
+        private bool ShouldShowWhatsNew()
+        {
+            try
+            {
+                string currentVer = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "26.11.24";
+                if (File.Exists(WhatsNewMarkerPath))
+                {
+                    string seen = File.ReadAllText(WhatsNewMarkerPath).Trim();
+                    if (string.Equals(seen, currentVer, System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private void MarkWhatsNewAsSeen()
+        {
+            try
+            {
+                string currentVer = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "26.11.24";
+                Directory.CreateDirectory(DatabaseService.DataDir);
+                File.WriteAllText(WhatsNewMarkerPath, currentVer);
+            }
+            catch { }
+        }
+
+        private void InitWhatsNewCarousel()
+        {
+            string currentVer = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "26.11.24";
+            txtWhatsNewVersionBadge.Text = string.Format(Strings.whats_new_badge, currentVer);
+            btnWhatsNewPrev.Content = Strings.whats_new_btn_prev;
+
+            _wnCards = new[]
+            {
+                new WhatsNewCardData
+                {
+                    Icon = PackIconFontAwesomeKind.MobileScreenButtonSolid,
+                    IconColor = "#2563EB",
+                    IconBg = "#EFF6FF",
+                    TagText = Strings.whats_new_card1_tag,
+                    TagColor = "#2563EB",
+                    TagBg = "#EFF6FF",
+                    Title = Strings.whats_new_card1_title,
+                    Description = Strings.whats_new_card1_desc,
+                    Highlight = Strings.whats_new_card1_highlight
+                },
+                new WhatsNewCardData
+                {
+                    Icon = PackIconFontAwesomeKind.QrcodeSolid,
+                    IconColor = "#16A34A",
+                    IconBg = "#F0FDF4",
+                    TagText = Strings.whats_new_card2_tag,
+                    TagColor = "#16A34A",
+                    TagBg = "#F0FDF4",
+                    Title = Strings.whats_new_card2_title,
+                    Description = Strings.whats_new_card2_desc,
+                    Highlight = Strings.whats_new_card2_highlight
+                },
+                new WhatsNewCardData
+                {
+                    Icon = PackIconFontAwesomeKind.BoltSolid,
+                    IconColor = "#D97706",
+                    IconBg = "#FEF3C7",
+                    TagText = Strings.whats_new_card3_tag,
+                    TagColor = "#D97706",
+                    TagBg = "#FEF3C7",
+                    Title = Strings.whats_new_card3_title,
+                    Description = Strings.whats_new_card3_desc,
+                    Highlight = Strings.whats_new_card3_highlight
+                },
+                new WhatsNewCardData
+                {
+                    Icon = PackIconFontAwesomeKind.ShieldHalvedSolid,
+                    IconColor = "#4F46E5",
+                    IconBg = "#EEF2FF",
+                    TagText = Strings.whats_new_card4_tag,
+                    TagColor = "#4F46E5",
+                    TagBg = "#EEF2FF",
+                    Title = Strings.whats_new_card4_title,
+                    Description = Strings.whats_new_card4_desc,
+                    Highlight = Strings.whats_new_card4_highlight
+                }
+            };
+
+            _wnDots = new[] { wnDot0, wnDot1, wnDot2, wnDot3 };
+            _wnCurrentIndex = 0;
+            UpdateWhatsNewCardUI();
+        }
+
+        private void UpdateWhatsNewCardUI()
+        {
+            if (_wnCards == null || _wnCards.Length == 0) return;
+            var card = _wnCards[_wnCurrentIndex];
+
+            txtWhatsNewStepCounter.Text = string.Format(Strings.whats_new_step_counter, _wnCurrentIndex + 1, _wnCards.Length);
+
+            iconWhatsNewCard.Kind = card.Icon;
+            iconWhatsNewCard.Foreground = (Brush)new BrushConverter().ConvertFromString(card.IconColor)!;
+            borderWhatsNewIconCircle.Background = (Brush)new BrushConverter().ConvertFromString(card.IconBg)!;
+
+            txtWhatsNewTag.Text = card.TagText;
+            txtWhatsNewTag.Foreground = (Brush)new BrushConverter().ConvertFromString(card.TagColor)!;
+            borderWhatsNewTag.Background = (Brush)new BrushConverter().ConvertFromString(card.TagBg)!;
+
+            txtWhatsNewTitle.Text = card.Title;
+            txtWhatsNewDesc.Text = card.Description;
+            txtWhatsNewHighlight.Text = card.Highlight;
+
+            if (_wnDots != null)
+            {
+                for (int i = 0; i < _wnDots.Length; i++)
+                {
+                    if (i == _wnCurrentIndex)
+                    {
+                        _wnDots[i].Width = 20;
+                        _wnDots[i].Background = (Brush)new BrushConverter().ConvertFromString("#2563EB")!;
+                    }
+                    else
+                    {
+                        _wnDots[i].Width = 7;
+                        _wnDots[i].Background = (Brush)new BrushConverter().ConvertFromString("#CBD5E1")!;
+                    }
+                }
+            }
+
+            btnWhatsNewPrev.IsEnabled = _wnCurrentIndex > 0;
+            if (_wnCurrentIndex == _wnCards.Length - 1)
+            {
+                btnWhatsNewNext.Content = Strings.whats_new_btn_finish;
+                btnWhatsNewNext.Background = (Brush)new BrushConverter().ConvertFromString("#16A34A")!;
+            }
+            else
+            {
+                btnWhatsNewNext.Content = Strings.whats_new_btn_next;
+                btnWhatsNewNext.Background = (Brush)new BrushConverter().ConvertFromString("#2563EB")!;
+            }
+        }
+
+        private void BtnWhatsNewPrev_Click(object sender, RoutedEventArgs e)
+        {
+            if (_wnCurrentIndex > 0)
+            {
+                _wnCurrentIndex--;
+                UpdateWhatsNewCardUI();
+            }
+        }
+
+        private void BtnWhatsNewNext_Click(object sender, RoutedEventArgs e)
+        {
+            if (_wnCards != null && _wnCurrentIndex < _wnCards.Length - 1)
+            {
+                _wnCurrentIndex++;
+                UpdateWhatsNewCardUI();
+            }
+            else
+            {
+                DismissWhatsNewAndShowLogin();
+            }
+        }
+
+        private void BtnWhatsNewSkip_Click(object sender, RoutedEventArgs e)
+        {
+            DismissWhatsNewAndShowLogin();
+        }
+
+        private void WnDot_Click(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is Border b && b.Tag != null && int.TryParse(b.Tag.ToString(), out int target))
+            {
+                if (_wnCards != null && target >= 0 && target < _wnCards.Length)
+                {
+                    _wnCurrentIndex = target;
+                    UpdateWhatsNewCardUI();
+                }
+            }
+        }
+
+        private void DismissWhatsNewAndShowLogin()
+        {
+            MarkWhatsNewAsSeen();
+            pnlStepWhatsNew.Visibility = Visibility.Collapsed;
+            pnlStepLogin.Visibility = Visibility.Visible;
+            LoadRememberedUser();
+            if (string.IsNullOrWhiteSpace(txtLoginUser.Text))
+            {
+                txtLoginUser.Focus();
+            }
+            else
+            {
+                txtLoginPassword.Focus();
+            }
         }
     }
 }

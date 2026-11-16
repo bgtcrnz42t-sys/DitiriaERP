@@ -6314,6 +6314,9 @@ Message : {0}</value>
   <data name="whats_new_btn_close" xml:space="preserve">
     <value>Fermer</value>
   </data>
+  <data name="whats_new_btn_skip" xml:space="preserve">
+    <value>Passer</value>
+  </data>
   <data name="whats_new_card1_tag" xml:space="preserve">
     <value>Cloud • Accès à distance</value>
   </data>
