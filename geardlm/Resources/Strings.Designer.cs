@@ -17371,5 +17371,36 @@ public static string report_purchase {
         public static string supplier_order_double_click_hint => ResourceManager.GetString("supplier_order_double_click_hint", resourceCulture) ?? "Double-click or Enter to add";
         public static string supplier_order_switch_table => ResourceManager.GetString("supplier_order_switch_table", resourceCulture) ?? "Switch Table";
         public static string supplier_order_send_btn => ResourceManager.GetString("supplier_order_send_btn", resourceCulture) ?? "Send Order";
+        public static string settings_connection_cloud => ResourceManager.GetString("settings_connection_cloud", resourceCulture) ?? "Cloud Mesh (4G / WAN)";
+        public static string settings_whats_new => ResourceManager.GetString("settings_whats_new", resourceCulture) ?? "What's New?";
+        public static string qr_mode_local => ResourceManager.GetString("qr_mode_local", resourceCulture) ?? "Local WiFi";
+        public static string qr_mode_cloud => ResourceManager.GetString("qr_mode_cloud", resourceCulture) ?? "Cloud Mesh (4G / WAN)";
+        public static string qr_cloud_connected => ResourceManager.GetString("qr_cloud_connected", resourceCulture) ?? "Cloud Connected (4G ready from anywhere)";
+        public static string qr_cloud_connecting => ResourceManager.GetString("qr_cloud_connecting", resourceCulture) ?? "Connecting to Cloud...";
+        public static string qr_copy_url => ResourceManager.GetString("qr_copy_url", resourceCulture) ?? "Copy Link";
+        public static string qr_copy_url_success => ResourceManager.GetString("qr_copy_url_success", resourceCulture) ?? "Link copied to clipboard successfully!\n\n{0}";
+        public static string whats_new_title => ResourceManager.GetString("whats_new_title", resourceCulture) ?? "What's New in Version {0}";
+        public static string whats_new_badge => ResourceManager.GetString("whats_new_badge", resourceCulture) ?? "New in Version {0}";
+        public static string whats_new_step_counter => ResourceManager.GetString("whats_new_step_counter", resourceCulture) ?? "{0} of {1}";
+        public static string whats_new_btn_prev => ResourceManager.GetString("whats_new_btn_prev", resourceCulture) ?? "Previous";
+        public static string whats_new_btn_next => ResourceManager.GetString("whats_new_btn_next", resourceCulture) ?? "Next";
+        public static string whats_new_btn_finish => ResourceManager.GetString("whats_new_btn_finish", resourceCulture) ?? "Get Started 🚀";
+        public static string whats_new_btn_close => ResourceManager.GetString("whats_new_btn_close", resourceCulture) ?? "Close";
+        public static string whats_new_card1_tag => ResourceManager.GetString("whats_new_card1_tag", resourceCulture) ?? "Cloud • Remote Access";
+        public static string whats_new_card1_title => ResourceManager.GetString("whats_new_card1_title", resourceCulture) ?? "Connect Phone from Anywhere (4G / 5G)";
+        public static string whats_new_card1_desc => ResourceManager.GetString("whats_new_card1_desc", resourceCulture) ?? "Track your sales, cash drawer, and inventory live on your phone over 4G/5G from outside your store, without opening any router ports.";
+        public static string whats_new_card1_highlight => ResourceManager.GetString("whats_new_card1_highlight", resourceCulture) ?? "Works automatically with zero extra cost ($0.00)";
+        public static string whats_new_card2_tag => ResourceManager.GetString("whats_new_card2_tag", resourceCulture) ?? "Permanent Lifetime";
+        public static string whats_new_card2_title => ResourceManager.GetString("whats_new_card2_title", resourceCulture) ?? "Scan QR Code Only Once";
+        public static string whats_new_card2_desc => ResourceManager.GetString("whats_new_card2_desc", resourceCulture) ?? "No daily rescanning required! Permanent cloud mesh connects your phone to the store computer automatically even after reboots or connection losses.";
+        public static string whats_new_card2_highlight => ResourceManager.GetString("whats_new_card2_highlight", resourceCulture) ?? "A unified permanent link for your store that never changes";
+        public static string whats_new_card3_tag => ResourceManager.GetString("whats_new_card3_tag", resourceCulture) ?? "Ultra Fast • Cloud";
+        public static string whats_new_card3_title => ResourceManager.GetString("whats_new_card3_title", resourceCulture) ?? "High-Speed Tunnel & Lightweight App";
+        public static string whats_new_card3_desc => ResourceManager.GetString("whats_new_card3_desc", resourceCulture) ?? "Advanced cloud architecture delivers sub-30ms latency with reduced installer package size, downloading helper tools silently on-demand.";
+        public static string whats_new_card3_highlight => ResourceManager.GetString("whats_new_card3_highlight", resourceCulture) ?? "Lightweight installation and lightning-fast responsiveness";
+        public static string whats_new_card4_tag => ResourceManager.GetString("whats_new_card4_tag", resourceCulture) ?? "Military Grade";
+        public static string whats_new_card4_title => ResourceManager.GetString("whats_new_card4_title", resourceCulture) ?? "Military AES-256 Security & Encryption";
+        public static string whats_new_card4_desc => ResourceManager.GetString("whats_new_card4_desc", resourceCulture) ?? "Your invoices, pricing, and client records are encrypted end-to-end (Zero-Knowledge). No intermediary or cloud server can ever inspect your data.";
+        public static string whats_new_card4_highlight => ResourceManager.GetString("whats_new_card4_highlight", resourceCulture) ?? "Absolute privacy and airtight protection for your store";
     }
 }

@@ -6307,4 +6307,97 @@
   <data name="supplier_order_send_btn" xml:space="preserve">
     <value>إرسال الطلبية</value>
   </data>
+  <data name="settings_connection_cloud" xml:space="preserve">
+    <value>السحابة (4G / WAN)</value>
+  </data>
+  <data name="settings_whats_new" xml:space="preserve">
+    <value>ما الجديد؟</value>
+  </data>
+  <data name="qr_mode_local" xml:space="preserve">
+    <value>WiFi المحلي (Local)</value>
+  </data>
+  <data name="qr_mode_cloud" xml:space="preserve">
+    <value>السحابة (4G / WAN)</value>
+  </data>
+  <data name="qr_cloud_connected" xml:space="preserve">
+    <value>السحابة متصلة (4G جاهز من أي مكان)</value>
+  </data>
+  <data name="qr_cloud_connecting" xml:space="preserve">
+    <value>جاري الاتصال بالسحابة...</value>
+  </data>
+  <data name="qr_copy_url" xml:space="preserve">
+    <value>نسخ الرابط</value>
+  </data>
+  <data name="qr_copy_url_success" xml:space="preserve">
+    <value>تم نسخ الرابط إلى الحافظة بنجاح!&#x0a;&#x0a;{0}</value>
+  </data>
+  <data name="whats_new_title" xml:space="preserve">
+    <value>ما الجديد في الإصدار {0}</value>
+  </data>
+  <data name="whats_new_badge" xml:space="preserve">
+    <value>الجديد في الإصدار {0}</value>
+  </data>
+  <data name="whats_new_step_counter" xml:space="preserve">
+    <value>{0} من {1}</value>
+  </data>
+  <data name="whats_new_btn_prev" xml:space="preserve">
+    <value>السابق</value>
+  </data>
+  <data name="whats_new_btn_next" xml:space="preserve">
+    <value>التالي</value>
+  </data>
+  <data name="whats_new_btn_finish" xml:space="preserve">
+    <value>ابدأ الآن 🚀</value>
+  </data>
+  <data name="whats_new_btn_close" xml:space="preserve">
+    <value>إغلاق</value>
+  </data>
+  <data name="whats_new_card1_tag" xml:space="preserve">
+    <value>سحابي • عن بُعد</value>
+  </data>
+  <data name="whats_new_card1_title" xml:space="preserve">
+    <value>ربط الهاتف من أي مكان (4G / 5G)</value>
+  </data>
+  <data name="whats_new_card1_desc" xml:space="preserve">
+    <value>يمكنك الآن متابعة مبيعاتك وحركات الصندوق والمنتجات مباشرة من هاتفك عبر شبكة 4G أو 5G من خارج المحل، دون الحاجة لفتح منافذ في الروتر.</value>
+  </data>
+  <data name="whats_new_card1_highlight" xml:space="preserve">
+    <value>يعمل تلقائياً بدون أي تكلفة إضافية ($0.00)</value>
+  </data>
+  <data name="whats_new_card2_tag" xml:space="preserve">
+    <value>ثابت مدى الحياة</value>
+  </data>
+  <data name="whats_new_card2_title" xml:space="preserve">
+    <value>مسح الـ QR لمرة واحدة فقط</value>
+  </data>
+  <data name="whats_new_card2_desc" xml:space="preserve">
+    <value>لا حاجة لإعادة مسح الرمز يومياً! تم تفعيل الرابط السحابي الدائم، حيث يتعرف الهاتف على حاسوب المحل تلقائياً حتى بعد إعادة تشغيل الجهاز أو انقطاع الإنترنت.</value>
+  </data>
+  <data name="whats_new_card2_highlight" xml:space="preserve">
+    <value>رابط موحد ودائم لجهازك ولن يتغير أبداً</value>
+  </data>
+  <data name="whats_new_card3_tag" xml:space="preserve">
+    <value>سرعة فائقة • سحابي</value>
+  </data>
+  <data name="whats_new_card3_title" xml:space="preserve">
+    <value>نفق سحابي فائق السرعة وخفيف الوزن</value>
+  </data>
+  <data name="whats_new_card3_desc" xml:space="preserve">
+    <value>بنية تحتية سحابية متطورة توفر زمناً استجابياً أقل من 30ms مع تخفيف حجم ملف تثبيت البرنامج وتحميل الأدوات تلقائياً في الخلفية عند الحاجة.</value>
+  </data>
+  <data name="whats_new_card3_highlight" xml:space="preserve">
+    <value>حجم تثبيت خفيف وأداء سريع جداً</value>
+  </data>
+  <data name="whats_new_card4_tag" xml:space="preserve">
+    <value>حماية عسكرية</value>
+  </data>
+  <data name="whats_new_card4_title" xml:space="preserve">
+    <value>أمان وتشفير عسكري AES-256</value>
+  </data>
+  <data name="whats_new_card4_desc" xml:space="preserve">
+    <value>بيانات فواتيرك، أسعارك، وعملائك مشفرة تشفيراً كاملاً من طرف لطرف (Zero-Knowledge). لا يمكن لأي طرف وسيط أو حتى خوادم السحاب قراءتها.</value>
+  </data>
+  <data name="whats_new_card4_highlight" xml:space="preserve">
+    <value>خصوصية مطلقة وأمان مشدد لحساباتك</value>
+  </data>
 </root>

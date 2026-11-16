@@ -136,7 +136,7 @@ namespace Nexus.Views
                 {
                     pnlStatus.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(239, 246, 255));
                     pnlStatus.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(191, 219, 254));
-                    txtStatus.Text = "السحابة متصلة (4G جاهز من أي مكان)";
+                    txtStatus.Text = Strings.qr_cloud_connected;
                     txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235));
                     txtStatusIcon.Text = "\u2713";
                 }
@@ -144,7 +144,7 @@ namespace Nexus.Views
                 {
                     pnlStatus.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 247, 237));
                     pnlStatus.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 215, 170));
-                    txtStatus.Text = "جاري الاتصال بالسحابة...";
+                    txtStatus.Text = Strings.qr_cloud_connecting;
                     txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(234, 88, 12));
                     txtStatusIcon.Text = "\u23F3";
                 }
@@ -257,7 +257,7 @@ namespace Nexus.Views
             try
             {
                 Clipboard.SetText(_currentQrUrl);
-                MessageBox.Show("تم نسخ الرابط إلى الحافظة بنجاح!\n\n" + _currentQrUrl, "نسخ الرابط", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(string.Format(Strings.qr_copy_url_success, _currentQrUrl), Strings.qr_copy_url, MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {

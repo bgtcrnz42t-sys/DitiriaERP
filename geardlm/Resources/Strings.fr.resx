@@ -6269,4 +6269,97 @@ Message : {0}</value>
   <data name="supplier_order_send_btn" xml:space="preserve">
     <value>Envoyer la commande</value>
   </data>
+  <data name="settings_connection_cloud" xml:space="preserve">
+    <value>Cloud Mesh (4G / WAN)</value>
+  </data>
+  <data name="settings_whats_new" xml:space="preserve">
+    <value>Quoi de neuf ?</value>
+  </data>
+  <data name="qr_mode_local" xml:space="preserve">
+    <value>WiFi Local</value>
+  </data>
+  <data name="qr_mode_cloud" xml:space="preserve">
+    <value>Cloud Mesh (4G / WAN)</value>
+  </data>
+  <data name="qr_cloud_connected" xml:space="preserve">
+    <value>Cloud connecté (4G prêt de partout)</value>
+  </data>
+  <data name="qr_cloud_connecting" xml:space="preserve">
+    <value>Connexion au Cloud...</value>
+  </data>
+  <data name="qr_copy_url" xml:space="preserve">
+    <value>Copier le lien</value>
+  </data>
+  <data name="qr_copy_url_success" xml:space="preserve">
+    <value>Lien copié dans le presse-papiers avec succès !&#x0a;&#x0a;{0}</value>
+  </data>
+  <data name="whats_new_title" xml:space="preserve">
+    <value>Nouveautés de la version {0}</value>
+  </data>
+  <data name="whats_new_badge" xml:space="preserve">
+    <value>Nouveau dans la version {0}</value>
+  </data>
+  <data name="whats_new_step_counter" xml:space="preserve">
+    <value>{0} sur {1}</value>
+  </data>
+  <data name="whats_new_btn_prev" xml:space="preserve">
+    <value>Précédent</value>
+  </data>
+  <data name="whats_new_btn_next" xml:space="preserve">
+    <value>Suivant</value>
+  </data>
+  <data name="whats_new_btn_finish" xml:space="preserve">
+    <value>Commencer 🚀</value>
+  </data>
+  <data name="whats_new_btn_close" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="whats_new_card1_tag" xml:space="preserve">
+    <value>Cloud • Accès à distance</value>
+  </data>
+  <data name="whats_new_card1_title" xml:space="preserve">
+    <value>Connecter le mobile de partout (4G / 5G)</value>
+  </data>
+  <data name="whats_new_card1_desc" xml:space="preserve">
+    <value>Suivez vos ventes, votre caisse et vos stocks en direct sur mobile via 4G/5G en dehors du magasin, sans ouverture de ports sur le routeur.</value>
+  </data>
+  <data name="whats_new_card1_highlight" xml:space="preserve">
+    <value>Fonctionne automatiquement sans frais supplémentaires (0.00 $)</value>
+  </data>
+  <data name="whats_new_card2_tag" xml:space="preserve">
+    <value>Permanent à vie</value>
+  </data>
+  <data name="whats_new_card2_title" xml:space="preserve">
+    <value>Scanner le QR Code une seule fois</value>
+  </data>
+  <data name="whats_new_card2_desc" xml:space="preserve">
+    <value>Plus besoin de scanner chaque jour ! Le lien cloud permanent reconnecte automatiquement votre mobile même après redémarrage ou coupure internet.</value>
+  </data>
+  <data name="whats_new_card2_highlight" xml:space="preserve">
+    <value>Lien unique et permanent pour votre magasin</value>
+  </data>
+  <data name="whats_new_card3_tag" xml:space="preserve">
+    <value>Ultra Rapide • Cloud</value>
+  </data>
+  <data name="whats_new_card3_title" xml:space="preserve">
+    <value>Tunnel Cloud rapide et application légère</value>
+  </data>
+  <data name="whats_new_card3_desc" xml:space="preserve">
+    <value>Infrastructure cloud moderne à très faible latence avec un installateur allégé, téléchargeant les outils d'assistance silencieusement à la demande.</value>
+  </data>
+  <data name="whats_new_card3_highlight" xml:space="preserve">
+    <value>Installation légère et réactivité ultra-rapide</value>
+  </data>
+  <data name="whats_new_card4_tag" xml:space="preserve">
+    <value>Qualité militaire</value>
+  </data>
+  <data name="whats_new_card4_title" xml:space="preserve">
+    <value>Sécurité et chiffrement militaire AES-256</value>
+  </data>
+  <data name="whats_new_card4_desc" xml:space="preserve">
+    <value>Vos factures, tarifs et clients sont chiffrés de bout en bout (Zero-Knowledge). Aucun intermédiaire ou serveur cloud ne peut lire vos données.</value>
+  </data>
+  <data name="whats_new_card4_highlight" xml:space="preserve">
+    <value>Confidentialité absolue et sécurité renforcée</value>
+  </data>
 </root>

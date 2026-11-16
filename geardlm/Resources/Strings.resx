@@ -6297,4 +6297,97 @@ Message: {0}</value>
   <data name="supplier_order_send_btn" xml:space="preserve">
     <value>Send Order</value>
   </data>
+  <data name="settings_connection_cloud" xml:space="preserve">
+    <value>Cloud Mesh (4G / WAN)</value>
+  </data>
+  <data name="settings_whats_new" xml:space="preserve">
+    <value>What's New?</value>
+  </data>
+  <data name="qr_mode_local" xml:space="preserve">
+    <value>Local WiFi</value>
+  </data>
+  <data name="qr_mode_cloud" xml:space="preserve">
+    <value>Cloud Mesh (4G / WAN)</value>
+  </data>
+  <data name="qr_cloud_connected" xml:space="preserve">
+    <value>Cloud Connected (4G ready from anywhere)</value>
+  </data>
+  <data name="qr_cloud_connecting" xml:space="preserve">
+    <value>Connecting to Cloud...</value>
+  </data>
+  <data name="qr_copy_url" xml:space="preserve">
+    <value>Copy Link</value>
+  </data>
+  <data name="qr_copy_url_success" xml:space="preserve">
+    <value>Link copied to clipboard successfully!&#x0a;&#x0a;{0}</value>
+  </data>
+  <data name="whats_new_title" xml:space="preserve">
+    <value>What's New in Version {0}</value>
+  </data>
+  <data name="whats_new_badge" xml:space="preserve">
+    <value>New in Version {0}</value>
+  </data>
+  <data name="whats_new_step_counter" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="whats_new_btn_prev" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="whats_new_btn_next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="whats_new_btn_finish" xml:space="preserve">
+    <value>Get Started 🚀</value>
+  </data>
+  <data name="whats_new_btn_close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="whats_new_card1_tag" xml:space="preserve">
+    <value>Cloud • Remote Access</value>
+  </data>
+  <data name="whats_new_card1_title" xml:space="preserve">
+    <value>Connect Phone from Anywhere (4G / 5G)</value>
+  </data>
+  <data name="whats_new_card1_desc" xml:space="preserve">
+    <value>Track your sales, cash drawer, and inventory live on your phone over 4G/5G from outside your store, without opening any router ports.</value>
+  </data>
+  <data name="whats_new_card1_highlight" xml:space="preserve">
+    <value>Works automatically with zero extra cost ($0.00)</value>
+  </data>
+  <data name="whats_new_card2_tag" xml:space="preserve">
+    <value>Permanent Lifetime</value>
+  </data>
+  <data name="whats_new_card2_title" xml:space="preserve">
+    <value>Scan QR Code Only Once</value>
+  </data>
+  <data name="whats_new_card2_desc" xml:space="preserve">
+    <value>No daily rescanning required! Permanent cloud mesh connects your phone to the store computer automatically even after reboots or connection losses.</value>
+  </data>
+  <data name="whats_new_card2_highlight" xml:space="preserve">
+    <value>A unified permanent link for your store that never changes</value>
+  </data>
+  <data name="whats_new_card3_tag" xml:space="preserve">
+    <value>Ultra Fast • Cloud</value>
+  </data>
+  <data name="whats_new_card3_title" xml:space="preserve">
+    <value>High-Speed Tunnel &amp; Lightweight App</value>
+  </data>
+  <data name="whats_new_card3_desc" xml:space="preserve">
+    <value>Advanced cloud architecture delivers sub-30ms latency with reduced installer package size, downloading helper tools silently on-demand.</value>
+  </data>
+  <data name="whats_new_card3_highlight" xml:space="preserve">
+    <value>Lightweight installation and lightning-fast responsiveness</value>
+  </data>
+  <data name="whats_new_card4_tag" xml:space="preserve">
+    <value>Military Grade</value>
+  </data>
+  <data name="whats_new_card4_title" xml:space="preserve">
+    <value>Military AES-256 Security &amp; Encryption</value>
+  </data>
+  <data name="whats_new_card4_desc" xml:space="preserve">
+    <value>Your invoices, pricing, and client records are encrypted end-to-end (Zero-Knowledge). No intermediary or cloud server can ever inspect your data.</value>
+  </data>
+  <data name="whats_new_card4_highlight" xml:space="preserve">
+    <value>Absolute privacy and airtight protection for your store</value>
+  </data>
 </root>

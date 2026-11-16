@@ -1446,7 +1446,7 @@
                                                         <RadioButton x:Name="rdbUseHostname" Content="{x:Static res:Strings.settings_pc_name}" GroupName="ConnType" Margin="16,0,0,0"
                                                                      FontSize="10.5" FontWeight="SemiBold" Foreground="#475569"
                                                                      Checked="ConnectionType_Changed"/>
-                                                        <RadioButton x:Name="rdbUseCloud" Content="السحابة (4G / WAN)" GroupName="ConnType" Margin="16,0,0,0"
+                                                        <RadioButton x:Name="rdbUseCloud" Content="{x:Static res:Strings.settings_connection_cloud}" GroupName="ConnType" Margin="16,0,0,0"
                                                                      FontSize="10.5" FontWeight="SemiBold" Foreground="#0284C7"
                                                                      Checked="ConnectionType_Changed"/>
                                                     </StackPanel>
@@ -1604,7 +1604,7 @@
                                                     <TextBlock Text="NEW" Foreground="White" FontSize="9" FontWeight="Bold"/>
                                                 </Border>
                                                 <Button x:Name="btnCheckUpdates" Content="{x:Static res:Strings.settings_check_updates_btn}" Style="{StaticResource CompactOutlineButton}" Click="BtnCheckUpdates_Click"/>
-                                                <Button x:Name="btnWhatsNew" Content="ما الجديد؟" Style="{StaticResource CompactOutlineButton}" Margin="8,0,0,0" Click="BtnWhatsNew_Click"/>
+                                                <Button x:Name="btnWhatsNew" Content="{x:Static res:Strings.settings_whats_new}" Style="{StaticResource CompactOutlineButton}" Margin="8,0,0,0" Click="BtnWhatsNew_Click"/>
                                                 <Button x:Name="btnInstallUpdate" Content="{x:Static res:Strings.settings_install_btn}" Style="{StaticResource CompactSuccessButton}" Margin="8,0,0,0" Visibility="Collapsed" Click="BtnInstallUpdate_Click"/>
                                             </StackPanel>
                                         </Grid>

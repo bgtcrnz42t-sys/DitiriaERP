@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using MahApps.Metro.IconPacks;
+using Nexus.Resources;
 using Nexus.Services;
 
 namespace Nexus.Views
@@ -28,66 +29,75 @@ namespace Nexus.Views
             public string Highlight { get; set; } = "";
         }
 
-        private readonly WhatsNewCard[] _cards = new[]
-        {
-            new WhatsNewCard
-            {
-                Icon = PackIconFontAwesomeKind.MobileScreenButtonSolid,
-                IconColor = "#2563EB",
-                IconBg = "#EFF6FF",
-                TagText = "سحابي • عن بُعد",
-                TagColor = "#2563EB",
-                TagBg = "#EFF6FF",
-                Title = "ربط الهاتف من أي مكان (4G / 5G)",
-                Description = "يمكنك الآن متابعة مبيعاتك وحركات الصندوق والمنتجات مباشرة من هاتفك عبر شبكة 4G أو 5G من خارج المحل، دون الحاجة لفتح منافذ في الروتر.",
-                Highlight = "يعمل تلقائياً بدون أي تكلفة إضافية ($0.00)"
-            },
-            new WhatsNewCard
-            {
-                Icon = PackIconFontAwesomeKind.QrcodeSolid,
-                IconColor = "#16A34A",
-                IconBg = "#F0FDF4",
-                TagText = "ثابت مدى الحياة",
-                TagColor = "#16A34A",
-                TagBg = "#F0FDF4",
-                Title = "مسح الـ QR لمرة واحدة فقط",
-                Description = "لا حاجة لإعادة مسح الرمز يومياً! تم تفعيل الرابط السحابي الدائم، حيث يتعرف الهاتف على حاسوب المحل تلقائياً حتى بعد إعادة تشغيل الجهاز أو انقطاع الإنترنت.",
-                Highlight = "رابط موحد ودائم لجهازك ولن يتغير أبداً"
-            },
-            new WhatsNewCard
-            {
-                Icon = PackIconFontAwesomeKind.BoltSolid,
-                IconColor = "#D97706",
-                IconBg = "#FEF3C7",
-                TagText = "سرعة فائقة • سحابي",
-                TagColor = "#D97706",
-                TagBg = "#FEF3C7",
-                Title = "نفق سحابي فائق السرعة وخفيف الوزن",
-                Description = "بنية تحتية سحابية متطورة توفر زمناً استجابياً أقل من 30ms مع تخفيف حجم ملف تثبيت البرنامج وتحميل الأدوات تلقائياً في الخلفية عند الحاجة.",
-                Highlight = "حجم تثبيت خفيف وأداء سريع جداً"
-            },
-            new WhatsNewCard
-            {
-                Icon = PackIconFontAwesomeKind.ShieldHalvedSolid,
-                IconColor = "#4F46E5",
-                IconBg = "#EEF2FF",
-                TagText = "حماية عسكرية",
-                TagColor = "#4F46E5",
-                TagBg = "#EEF2FF",
-                Title = "أمان وتشفير عسكري AES-256",
-                Description = "بيانات فواتيرك، أسعارك، وعملائك مشفرة تشفيراً كاملاً من طرف لطرف (Zero-Knowledge). لا يمكن لأي طرف وسيط أو حتى خوادم السحاب قراءتها.",
-                Highlight = "خصوصية مطلقة وأمان مشدد لحساباتك"
-            }
-        };
-
+        private readonly WhatsNewCard[] _cards;
         private int _currentIndex = 0;
         private readonly Border[] _dots;
 
         public WhatsNewDialog()
         {
             InitializeComponent();
-            txtVersionBadge.Text = $"الجديد في الإصدار {CurrentWhatsNewVersion}";
-            Title = $"ما الجديد في الإصدار {CurrentWhatsNewVersion}";
+
+            if (Enum.TryParse<FlowDirection>(Strings.app_flow_direction, out var dir))
+            {
+                FlowDirection = dir;
+            }
+
+            Title = string.Format(Strings.whats_new_title, CurrentWhatsNewVersion);
+            txtVersionBadge.Text = string.Format(Strings.whats_new_badge, CurrentWhatsNewVersion);
+            btnPrev.Content = Strings.whats_new_btn_prev;
+
+            _cards = new[]
+            {
+                new WhatsNewCard
+                {
+                    Icon = PackIconFontAwesomeKind.MobileScreenButtonSolid,
+                    IconColor = "#2563EB",
+                    IconBg = "#EFF6FF",
+                    TagText = Strings.whats_new_card1_tag,
+                    TagColor = "#2563EB",
+                    TagBg = "#EFF6FF",
+                    Title = Strings.whats_new_card1_title,
+                    Description = Strings.whats_new_card1_desc,
+                    Highlight = Strings.whats_new_card1_highlight
+                },
+                new WhatsNewCard
+                {
+                    Icon = PackIconFontAwesomeKind.QrcodeSolid,
+                    IconColor = "#16A34A",
+                    IconBg = "#F0FDF4",
+                    TagText = Strings.whats_new_card2_tag,
+                    TagColor = "#16A34A",
+                    TagBg = "#F0FDF4",
+                    Title = Strings.whats_new_card2_title,
+                    Description = Strings.whats_new_card2_desc,
+                    Highlight = Strings.whats_new_card2_highlight
+                },
+                new WhatsNewCard
+                {
+                    Icon = PackIconFontAwesomeKind.BoltSolid,
+                    IconColor = "#D97706",
+                    IconBg = "#FEF3C7",
+                    TagText = Strings.whats_new_card3_tag,
+                    TagColor = "#D97706",
+                    TagBg = "#FEF3C7",
+                    Title = Strings.whats_new_card3_title,
+                    Description = Strings.whats_new_card3_desc,
+                    Highlight = Strings.whats_new_card3_highlight
+                },
+                new WhatsNewCard
+                {
+                    Icon = PackIconFontAwesomeKind.ShieldHalvedSolid,
+                    IconColor = "#4F46E5",
+                    IconBg = "#EEF2FF",
+                    TagText = Strings.whats_new_card4_tag,
+                    TagColor = "#4F46E5",
+                    TagBg = "#EEF2FF",
+                    Title = Strings.whats_new_card4_title,
+                    Description = Strings.whats_new_card4_desc,
+                    Highlight = Strings.whats_new_card4_highlight
+                }
+            };
+
             _dots = new[] { dot0, dot1, dot2, dot3 };
             UpdateCardUI();
         }
@@ -137,7 +147,7 @@ namespace Nexus.Views
             var card = _cards[_currentIndex];
 
             // Counter
-            txtCardCounter.Text = $"{_currentIndex + 1} من {_cards.Length}";
+            txtCardCounter.Text = string.Format(Strings.whats_new_step_counter, _currentIndex + 1, _cards.Length);
 
             // Icon
             iconCard.Kind = card.Icon;
@@ -174,12 +184,12 @@ namespace Nexus.Views
 
             if (_currentIndex == _cards.Length - 1)
             {
-                btnNext.Content = "ابدأ الآن 🚀";
+                btnNext.Content = Strings.whats_new_btn_finish;
                 btnNext.Background = (Brush)new BrushConverter().ConvertFromString("#16A34A")!;
             }
             else
             {
-                btnNext.Content = "التالي";
+                btnNext.Content = Strings.whats_new_btn_next;
                 btnNext.Background = (Brush)new BrushConverter().ConvertFromString("#2563EB")!;
             }
         }
