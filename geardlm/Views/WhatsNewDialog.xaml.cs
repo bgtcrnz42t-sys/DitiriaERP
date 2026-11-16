@@ -11,7 +11,8 @@ namespace Nexus.Views
 {
     public partial class WhatsNewDialog : Window
     {
-        public const string CurrentWhatsNewVersion = "26.11.21";
+        public static readonly string CurrentWhatsNewVersion =
+            typeof(WhatsNewDialog).Assembly.GetName().Version?.ToString(3) ?? "26.11.22";
         private static readonly string MarkerFilePath = Path.Combine(DatabaseService.DataDir, "whats_new_seen.txt");
 
         private class WhatsNewCard
@@ -85,6 +86,8 @@ namespace Nexus.Views
         public WhatsNewDialog()
         {
             InitializeComponent();
+            txtVersionBadge.Text = $"الجديد في الإصدار {CurrentWhatsNewVersion}";
+            Title = $"ما الجديد في الإصدار {CurrentWhatsNewVersion}";
             _dots = new[] { dot0, dot1, dot2, dot3 };
             UpdateCardUI();
         }
