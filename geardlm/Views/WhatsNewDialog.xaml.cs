@@ -1,0 +1,233 @@
+using System;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using MahApps.Metro.IconPacks;
+using Nexus.Services;
+
+namespace Nexus.Views
+{
+    public partial class WhatsNewDialog : Window
+    {
+        public const string CurrentWhatsNewVersion = "26.11.21";
+        private static readonly string MarkerFilePath = Path.Combine(DatabaseService.DataDir, "whats_new_seen.txt");
+
+        private class WhatsNewCard
+        {
+            public PackIconFontAwesomeKind Icon { get; set; }
+            public string IconColor { get; set; } = "#2563EB";
+            public string IconBg { get; set; } = "#EFF6FF";
+            public string TagText { get; set; } = "";
+            public string TagColor { get; set; } = "#2563EB";
+            public string TagBg { get; set; } = "#EFF6FF";
+            public string Title { get; set; } = "";
+            public string Description { get; set; } = "";
+            public string Highlight { get; set; } = "";
+        }
+
+        private readonly WhatsNewCard[] _cards = new[]
+        {
+            new WhatsNewCard
+            {
+                Icon = PackIconFontAwesomeKind.MobileScreenButtonSolid,
+                IconColor = "#2563EB",
+                IconBg = "#EFF6FF",
+                TagText = "سحابي • عن بُعد",
+                TagColor = "#2563EB",
+                TagBg = "#EFF6FF",
+                Title = "ربط الهاتف من أي مكان (4G / 5G)",
+                Description = "يمكنك الآن متابعة مبيعاتك وحركات الصندوق والمنتجات مباشرة من هاتفك عبر شبكة 4G أو 5G من خارج المحل، دون الحاجة لفتح منافذ في الروتر.",
+                Highlight = "يعمل تلقائياً بدون أي تكلفة إضافية ($0.00)"
+            },
+            new WhatsNewCard
+            {
+                Icon = PackIconFontAwesomeKind.QrcodeSolid,
+                IconColor = "#16A34A",
+                IconBg = "#F0FDF4",
+                TagText = "ثابت مدى الحياة",
+                TagColor = "#16A34A",
+                TagBg = "#F0FDF4",
+                Title = "مسح الـ QR لمرة واحدة فقط",
+                Description = "لا حاجة لإعادة مسح الرمز يومياً! تم تفعيل الرابط السحابي الدائم، حيث يتعرف الهاتف على حاسوب المحل تلقائياً حتى بعد إعادة تشغيل الجهاز أو انقطاع الإنترنت.",
+                Highlight = "رابط موحد ودائم لجهازك ولن يتغير أبداً"
+            },
+            new WhatsNewCard
+            {
+                Icon = PackIconFontAwesomeKind.BoltSolid,
+                IconColor = "#D97706",
+                IconBg = "#FEF3C7",
+                TagText = "سرعة فائقة • سحابي",
+                TagColor = "#D97706",
+                TagBg = "#FEF3C7",
+                Title = "نفق سحابي فائق السرعة وخفيف الوزن",
+                Description = "بنية تحتية سحابية متطورة توفر زمناً استجابياً أقل من 30ms مع تخفيف حجم ملف تثبيت البرنامج وتحميل الأدوات تلقائياً في الخلفية عند الحاجة.",
+                Highlight = "حجم تثبيت خفيف وأداء سريع جداً"
+            },
+            new WhatsNewCard
+            {
+                Icon = PackIconFontAwesomeKind.ShieldHalvedSolid,
+                IconColor = "#4F46E5",
+                IconBg = "#EEF2FF",
+                TagText = "حماية عسكرية",
+                TagColor = "#4F46E5",
+                TagBg = "#EEF2FF",
+                Title = "أمان وتشفير عسكري AES-256",
+                Description = "بيانات فواتيرك، أسعارك، وعملائك مشفرة تشفيراً كاملاً من طرف لطرف (Zero-Knowledge). لا يمكن لأي طرف وسيط أو حتى خوادم السحاب قراءتها.",
+                Highlight = "خصوصية مطلقة وأمان مشدد لحساباتك"
+            }
+        };
+
+        private int _currentIndex = 0;
+        private readonly Border[] _dots;
+
+        public WhatsNewDialog()
+        {
+            InitializeComponent();
+            _dots = new[] { dot0, dot1, dot2, dot3 };
+            UpdateCardUI();
+        }
+
+        public static void ShowIfNewVersion(Window? owner = null)
+        {
+            try
+            {
+                Directory.CreateDirectory(DatabaseService.DataDir);
+                if (File.Exists(MarkerFilePath))
+                {
+                    string seenVersion = File.ReadAllText(MarkerFilePath).Trim();
+                    if (string.Equals(seenVersion, CurrentWhatsNewVersion, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return; // Already seen for this version
+                    }
+                }
+
+                var dlg = new WhatsNewDialog();
+                if (owner != null && owner.IsVisible)
+                {
+                    dlg.Owner = owner;
+                }
+                dlg.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("WhatsNew", $"Could not check/show What's New dialog: {ex.Message}");
+            }
+        }
+
+        public static void MarkAsSeen()
+        {
+            try
+            {
+                Directory.CreateDirectory(DatabaseService.DataDir);
+                File.WriteAllText(MarkerFilePath, CurrentWhatsNewVersion);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("WhatsNew", $"Could not write marker file: {ex.Message}");
+            }
+        }
+
+        private void UpdateCardUI()
+        {
+            var card = _cards[_currentIndex];
+
+            // Counter
+            txtCardCounter.Text = $"{_currentIndex + 1} من {_cards.Length}";
+
+            // Icon
+            iconCard.Kind = card.Icon;
+            iconCard.Foreground = (Brush)new BrushConverter().ConvertFromString(card.IconColor)!;
+            borderIconCircle.Background = (Brush)new BrushConverter().ConvertFromString(card.IconBg)!;
+
+            // Tag
+            txtTag.Text = card.TagText;
+            txtTag.Foreground = (Brush)new BrushConverter().ConvertFromString(card.TagColor)!;
+            borderTag.Background = (Brush)new BrushConverter().ConvertFromString(card.TagBg)!;
+
+            // Title & Description
+            txtTitle.Text = card.Title;
+            txtDescription.Text = card.Description;
+            txtHighlight.Text = card.Highlight;
+
+            // Update Dots
+            for (int i = 0; i < _dots.Length; i++)
+            {
+                if (i == _currentIndex)
+                {
+                    _dots[i].Width = 22;
+                    _dots[i].Background = (Brush)new BrushConverter().ConvertFromString("#2563EB")!;
+                }
+                else
+                {
+                    _dots[i].Width = 8;
+                    _dots[i].Background = (Brush)new BrushConverter().ConvertFromString("#CBD5E1")!;
+                }
+            }
+
+            // Buttons
+            btnPrev.IsEnabled = _currentIndex > 0;
+
+            if (_currentIndex == _cards.Length - 1)
+            {
+                btnNext.Content = "ابدأ الآن 🚀";
+                btnNext.Background = (Brush)new BrushConverter().ConvertFromString("#16A34A")!;
+            }
+            else
+            {
+                btnNext.Content = "التالي";
+                btnNext.Background = (Brush)new BrushConverter().ConvertFromString("#2563EB")!;
+            }
+        }
+
+        private void BtnPrev_Click(object sender, RoutedEventArgs e)
+        {
+            if (_currentIndex > 0)
+            {
+                _currentIndex--;
+                UpdateCardUI();
+            }
+        }
+
+        private void BtnNext_Click(object sender, RoutedEventArgs e)
+        {
+            if (_currentIndex < _cards.Length - 1)
+            {
+                _currentIndex++;
+                UpdateCardUI();
+            }
+            else
+            {
+                MarkAsSeen();
+                Close();
+            }
+        }
+
+        private void Dot_Click(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is Border b && b.Tag != null && int.TryParse(b.Tag.ToString(), out int targetIndex))
+            {
+                if (targetIndex >= 0 && targetIndex < _cards.Length)
+                {
+                    _currentIndex = targetIndex;
+                    UpdateCardUI();
+                }
+            }
+        }
+
+        private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ButtonState == MouseButtonState.Pressed)
+            {
+                DragMove();
+            }
+        }
+
+        private void BtnClose_Click(object sender, RoutedEventArgs e)
+        {
+            MarkAsSeen();
+            Close();
+        }
+    }
+}

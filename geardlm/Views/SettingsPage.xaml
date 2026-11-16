@@ -1604,6 +1604,7 @@
                                                     <TextBlock Text="NEW" Foreground="White" FontSize="9" FontWeight="Bold"/>
                                                 </Border>
                                                 <Button x:Name="btnCheckUpdates" Content="{x:Static res:Strings.settings_check_updates_btn}" Style="{StaticResource CompactOutlineButton}" Click="BtnCheckUpdates_Click"/>
+                                                <Button x:Name="btnWhatsNew" Content="ما الجديد؟" Style="{StaticResource CompactOutlineButton}" Margin="8,0,0,0" Click="BtnWhatsNew_Click"/>
                                                 <Button x:Name="btnInstallUpdate" Content="{x:Static res:Strings.settings_install_btn}" Style="{StaticResource CompactSuccessButton}" Margin="8,0,0,0" Visibility="Collapsed" Click="BtnInstallUpdate_Click"/>
                                             </StackPanel>
                                         </Grid>

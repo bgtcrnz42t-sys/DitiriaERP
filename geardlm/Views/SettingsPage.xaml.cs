@@ -2038,6 +2038,17 @@ namespace Nexus.Views
             }
         }
 
+        private void BtnWhatsNew_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new WhatsNewDialog();
+            var win = Window.GetWindow(this);
+            if (win != null && win.IsVisible)
+            {
+                dlg.Owner = win;
+            }
+            dlg.ShowDialog();
+        }
+
         private async Task DownloadAndPrepareUpdate()
         {
             if (_updateInfo == null) return;
