@@ -10,7 +10,7 @@
     <AssemblyName>Nexus</AssemblyName>
     
     <RootNamespace>Nexus</RootNamespace>
-    <Version>26.11.20</Version>
+    <Version>26.11.21</Version>
     <StartupObject>Nexus.Program</StartupObject>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
     <ApplicationIcon>Resources\Nexus26.ico</ApplicationIcon>
@@ -28,6 +28,7 @@
     <None Remove="Resources\no_image.png" />
     <None Remove="FBirdDB\**" />
     <None Remove="Prerequisites\**" />
+    <None Remove="tools\**" />
   </ItemGroup>
 
   <PropertyGroup>

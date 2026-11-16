@@ -22,15 +22,17 @@ namespace Nexus.Services
 
     /// <summary>
     /// Thread-safe service for checking and on-demand downloading of external dependencies
-    /// (Firebird 5 Database Engine and RustDesk Remote Support) with progress reporting.
+    /// (Firebird 5 Database Engine, RustDesk Remote Support, and Cloudflare Tunnel) with progress reporting.
     /// </summary>
     public static class DependencyDownloadService
     {
         public const string FirebirdDownloadUrl = "https://github.com/bgtcrnz42t-sys/Requairment/releases/download/v5.0.4/Firebird-5.0.4.1812-0-windows-x64.exe";
         public const string RustDeskDownloadUrl = "https://github.com/bgtcrnz42t-sys/Requairment/releases/download/v5.0.4/rustdesk-1.4.9-x86_64.exe";
+        public const string CloudflaredDownloadUrl = "https://github.com/bgtcrnz42t-sys/Requairment/releases/download/v5.0.4/cloudflared.exe";
 
         public const string FirebirdFileName = "Firebird-5.0.4.1812-0-windows-x64.exe";
         public const string RustDeskFileName = "rustdesk-1.4.9-x86_64.exe";
+        public const string CloudflaredFileName = "cloudflared.exe";
 
         private static readonly HttpClient HttpClient = new(new SocketsHttpHandler
         {
@@ -40,6 +42,16 @@ namespace Nexus.Services
         {
             Timeout = TimeSpan.FromMinutes(10)
         };
+
+        public static string GetToolsDirectory()
+        {
+            string dir = Path.Combine(AppContext.BaseDirectory, "tools");
+            if (!Directory.Exists(dir))
+            {
+                try { Directory.CreateDirectory(dir); } catch { }
+            }
+            return dir;
+        }
 
         public static string GetPrerequisitesDirectory()
         {
@@ -53,15 +65,22 @@ namespace Nexus.Services
 
         public static string GetFirebirdInstallerPath()
         {
-            // 1. Direct Prerequisites path
+            // 1. Direct tools path
+            string toolsPath = Path.Combine(GetToolsDirectory(), FirebirdFileName);
+            if (File.Exists(toolsPath)) return toolsPath;
+
+            // 2. Direct Prerequisites path
             string path = Path.Combine(GetPrerequisitesDirectory(), FirebirdFileName);
             if (File.Exists(path)) return path;
 
-            // 2. Dev environment fallback
+            // 3. Dev environment fallback
+            string devTools = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\tools", FirebirdFileName);
+            if (File.Exists(devTools)) return Path.GetFullPath(devTools);
+
             string devAlt = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\Prerequisites", FirebirdFileName);
             if (File.Exists(devAlt)) return Path.GetFullPath(devAlt);
 
-            return path;
+            return toolsPath;
         }
 
         public static string GetRustDeskPath()
@@ -70,15 +89,49 @@ namespace Nexus.Services
             string localAppData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "rustdesk", "rustdesk.exe");
             if (File.Exists(localAppData)) return localAppData;
 
-            // 2. Direct Prerequisites path
+            // 2. Direct tools path
+            string toolsPath = Path.Combine(GetToolsDirectory(), RustDeskFileName);
+            if (File.Exists(toolsPath)) return toolsPath;
+
+            string toolsExe = Path.Combine(GetToolsDirectory(), "rustdesk.exe");
+            if (File.Exists(toolsExe)) return toolsExe;
+
+            // 3. Direct Prerequisites path
             string path = Path.Combine(GetPrerequisitesDirectory(), RustDeskFileName);
             if (File.Exists(path)) return path;
 
-            // 3. Dev environment fallback
+            // 4. Dev environment fallback
+            string devTools = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\tools", RustDeskFileName);
+            if (File.Exists(devTools)) return Path.GetFullPath(devTools);
+
             string devAlt = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\Prerequisites", RustDeskFileName);
             if (File.Exists(devAlt)) return Path.GetFullPath(devAlt);
 
-            return path;
+            return toolsPath;
+        }
+
+        public static string GetCloudflaredPath()
+        {
+            // 1. Direct tools path
+            string toolsPath = Path.Combine(GetToolsDirectory(), CloudflaredFileName);
+            if (File.Exists(toolsPath)) return toolsPath;
+
+            // 2. Direct Prerequisites path
+            string path = Path.Combine(GetPrerequisitesDirectory(), CloudflaredFileName);
+            if (File.Exists(path)) return path;
+
+            // 3. LocalApplicationData fallback
+            string appDataTools = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Nexus", "tools", CloudflaredFileName);
+            if (File.Exists(appDataTools)) return appDataTools;
+
+            string dbDataTools = Path.Combine(DatabaseService.DataDir, "tools", CloudflaredFileName);
+            if (File.Exists(dbDataTools)) return dbDataTools;
+
+            // 4. Dev environment fallback
+            string devTools = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\tools", CloudflaredFileName);
+            if (File.Exists(devTools)) return Path.GetFullPath(devTools);
+
+            return toolsPath;
         }
 
         public static bool IsFirebirdInstallerAvailable()
@@ -93,11 +146,17 @@ namespace Nexus.Services
             return File.Exists(path) && new FileInfo(path).Length > 1024 * 1024; // > 1MB
         }
 
+        public static bool IsCloudflaredAvailable()
+        {
+            string path = GetCloudflaredPath();
+            return File.Exists(path) && new FileInfo(path).Length > 10 * 1024 * 1024; // > 10MB
+        }
+
         public static async Task<(bool success, string filePath, string? errorMessage)> DownloadFirebirdAsync(
             IProgress<DownloadProgressReport>? progress = null,
             CancellationToken cancellationToken = default)
         {
-            string destination = Path.Combine(GetPrerequisitesDirectory(), FirebirdFileName);
+            string destination = Path.Combine(GetToolsDirectory(), FirebirdFileName);
             if (IsFirebirdInstallerAvailable())
             {
                 return (true, destination, null);
@@ -115,7 +174,7 @@ namespace Nexus.Services
             IProgress<DownloadProgressReport>? progress = null,
             CancellationToken cancellationToken = default)
         {
-            string destination = Path.Combine(GetPrerequisitesDirectory(), RustDeskFileName);
+            string destination = Path.Combine(GetToolsDirectory(), RustDeskFileName);
             if (IsRustDeskAvailable())
             {
                 return (true, destination, null);
@@ -125,6 +184,24 @@ namespace Nexus.Services
                 RustDeskDownloadUrl,
                 destination,
                 "RustDesk",
+                progress,
+                cancellationToken);
+        }
+
+        public static async Task<(bool success, string filePath, string? errorMessage)> DownloadCloudflaredAsync(
+            IProgress<DownloadProgressReport>? progress = null,
+            CancellationToken cancellationToken = default)
+        {
+            string destination = Path.Combine(GetToolsDirectory(), CloudflaredFileName);
+            if (IsCloudflaredAvailable())
+            {
+                return (true, destination, null);
+            }
+
+            return await DownloadFileWithProgressAsync(
+                CloudflaredDownloadUrl,
+                destination,
+                "Cloudflare Tunnel",
                 progress,
                 cancellationToken);
         }

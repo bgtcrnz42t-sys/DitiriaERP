@@ -270,11 +270,21 @@ namespace Nexus.Services
                                     catch { }
                                 }
 
+                                string effectiveServer = baseUrl;
+                                if (CloudTunnelService.IsEnabled && !string.IsNullOrEmpty(CloudTunnelService.GatewayUrl) &&
+                                    (context.Request.Headers.ContainsKey("CF-Connecting-IP") ||
+                                     context.Request.Headers.ContainsKey("cf-connecting-ip") ||
+                                     context.Request.Headers.ContainsKey("X-Forwarded-Proto") ||
+                                     context.Request.Query.ContainsKey("shop")))
+                                {
+                                    effectiveServer = CloudTunnelService.GatewayUrl.TrimEnd('/');
+                                }
+
                                 await context.Response.WriteAsJsonAsync(new
                                 {
                                     success = true,
                                     message = "Connected successfully",
-                                    server = baseUrl
+                                    server = effectiveServer
                                 });
                             });
 

@@ -1,29 +1,33 @@
 using System;
+using System.Diagnostics;
 using System.IO;
-using System.Net.WebSockets;
+using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace Nexus.Services
 {
     /// <summary>
-    /// High-performance zero-knowledge Cloud Relay client.
-    /// Bridges remote mobile companion requests from anywhere over 4G/WAN
-    /// to the local Firebird database without opening router ports.
+    /// High-performance zero-knowledge Cloud Mesh Tunnel Service.
+    /// Manages local high-speed Cloudflare Tunnel and registers dynamic session
+    /// with the central gateway so mobile devices have a fixed, permanent URL.
     /// </summary>
     public static class CloudTunnelService
     {
         private static readonly string ConfigPath = Path.Combine(DatabaseService.DataDir, "api_cloud.json");
-        private static ClientWebSocket? _webSocket;
+        private static Process? _tunnelProcess;
         private static CancellationTokenSource? _cts;
-        private static Task? _workerTask;
-        private static readonly SemaphoreSlim _sendLock = new(1, 1);
+        private static Task? _heartbeatTask;
+        private static readonly HttpClient _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        private static readonly Regex _urlRegex = new Regex(@"https://[a-zA-Z0-9-]+\.trycloudflare\.com", RegexOptions.Compiled);
 
         public static bool IsEnabled { get; private set; } = true;
-        public static bool IsConnected => _webSocket != null && _webSocket.State == WebSocketState.Open;
+        public static bool IsConnected { get; private set; }
         public static string GatewayUrl { get; set; } = "https://gateway.imadslm7.workers.dev";
+        public static string? ActiveTunnelUrl { get; private set; }
         public static string? LastError { get; private set; }
 
         public static event Action<bool>? StateChanged;
@@ -113,8 +117,67 @@ namespace Nexus.Services
             Stop();
 
             _cts = new CancellationTokenSource();
-            var token = _cts.Token;
-            _workerTask = Task.Run(() => ConnectionLoopAsync(token), token);
+            var ct = _cts.Token;
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    string? binPath = ResolveBinaryPath();
+                    if (string.IsNullOrEmpty(binPath) || !File.Exists(binPath))
+                    {
+                        AppLogger.Warn("CloudTunnel", "cloudflared binary not found; downloading in background...");
+                        binPath = await EnsureBinaryDownloadedAsync(ct);
+                        if (string.IsNullOrEmpty(binPath))
+                        {
+                            LastError = "Failed to download tunnel binary.";
+                            AppLogger.Error("CloudTunnel", LastError);
+                            return;
+                        }
+                    }
+
+                    int port = ApiHostService.ActivePort;
+                    var psi = new ProcessStartInfo
+                    {
+                        FileName = binPath,
+                        Arguments = $"tunnel --url https://127.0.0.1:{port} --no-tls-verify",
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        WindowStyle = ProcessWindowStyle.Hidden,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    };
+
+                    AppLogger.Info("CloudTunnel", $"Starting tunnel on port {port}...");
+                    var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
+
+                    proc.OutputDataReceived += (_, e) => OnProcessOutput(e.Data, ct);
+                    proc.ErrorDataReceived += (_, e) => OnProcessOutput(e.Data, ct);
+                    proc.Exited += (_, _) =>
+                    {
+                        IsConnected = false;
+                        ActiveTunnelUrl = null;
+                        StateChanged?.Invoke(false);
+                        AppLogger.Info("CloudTunnel", "Tunnel process exited.");
+                    };
+
+                    if (!proc.Start())
+                    {
+                        LastError = "Failed to start tunnel process.";
+                        AppLogger.Error("CloudTunnel", LastError);
+                        return;
+                    }
+
+                    _tunnelProcess = proc;
+                    proc.BeginOutputReadLine();
+                    proc.BeginErrorReadLine();
+                }
+                catch (Exception ex)
+                {
+                    LastError = ex.Message;
+                    AppLogger.Error("CloudTunnel", "Error starting tunnel process.", ex);
+                }
+            }, ct);
         }
 
         public static void Stop()
@@ -122,185 +185,147 @@ namespace Nexus.Services
             try
             {
                 _cts?.Cancel();
-                if (_webSocket != null)
+                _cts?.Dispose();
+                _cts = null;
+
+                if (_tunnelProcess != null && !_tunnelProcess.HasExited)
                 {
-                    if (_webSocket.State == WebSocketState.Open)
-                    {
-                        try { _webSocket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Client closing", CancellationToken.None).Wait(1000); }
-                        catch { }
-                    }
-                    _webSocket.Dispose();
-                    _webSocket = null;
+                    _tunnelProcess.Kill(true);
+                    _tunnelProcess.Dispose();
                 }
+                _tunnelProcess = null;
             }
-            catch { }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("CloudTunnel", $"Error stopping tunnel: {ex.Message}");
+            }
             finally
             {
+                IsConnected = false;
+                ActiveTunnelUrl = null;
                 StateChanged?.Invoke(false);
             }
         }
 
-        private static async Task ConnectionLoopAsync(CancellationToken ct)
+        private static void OnProcessOutput(string? data, CancellationToken ct)
         {
-            int backoffSec = 2;
-            while (!ct.IsCancellationRequested && IsEnabled)
+            if (string.IsNullOrWhiteSpace(data)) return;
+
+            var match = _urlRegex.Match(data);
+            if (match.Success && string.IsNullOrEmpty(ActiveTunnelUrl))
             {
-                try
-                {
-                    string hwid = LicenseService.HWID;
-                    if (string.IsNullOrWhiteSpace(hwid))
-                        hwid = NativeBridge.GetHWID() ?? Environment.MachineName;
+                ActiveTunnelUrl = match.Value;
+                AppLogger.Info("CloudTunnel", $"Discovered tunnel URL: {ActiveTunnelUrl}");
 
-                    string wsBase = GatewayUrl.TrimEnd('/')
-                        .Replace("https://", "wss://", StringComparison.OrdinalIgnoreCase)
-                        .Replace("http://", "ws://", StringComparison.OrdinalIgnoreCase);
-
-                    var tunnelUri = new Uri($"{wsBase}/tunnel?shop={Uri.EscapeDataString(hwid)}");
-
-                    _webSocket = new ClientWebSocket();
-                    _webSocket.Options.KeepAliveInterval = TimeSpan.FromSeconds(20);
-
-                    AppLogger.Info("CloudTunnel", $"Connecting to Cloud Relay: {tunnelUri}...");
-                    await _webSocket.ConnectAsync(tunnelUri, ct);
-
-                    AppLogger.Info("CloudTunnel", "Cloud Relay tunnel established successfully.");
-                    backoffSec = 2;
-                    LastError = null;
-                    StateChanged?.Invoke(true);
-
-                    // Start background ping keep-alive
-                    using var pingCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    _ = Task.Run(() => HeartbeatLoopAsync(_webSocket, pingCts.Token), pingCts.Token);
-
-                    // Receive loop
-                    await ReceiveLoopAsync(_webSocket, ct);
-                    pingCts.Cancel();
-                }
-                catch (OperationCanceledException)
-                {
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    LastError = ex.Message;
-                    AppLogger.Warn("CloudTunnel", $"Cloud Relay connection error: {ex.Message}. Retrying in {backoffSec}s...");
-                }
-                finally
-                {
-                    StateChanged?.Invoke(false);
-                }
-
-                if (!ct.IsCancellationRequested && IsEnabled)
-                {
-                    await Task.Delay(TimeSpan.FromSeconds(backoffSec), ct).ConfigureAwait(false);
-                    backoffSec = Math.Min(backoffSec * 2, 30);
-                }
+                _ = RegisterAndStartHeartbeatAsync(ActiveTunnelUrl, ct);
             }
         }
 
-        private static async Task HeartbeatLoopAsync(ClientWebSocket ws, CancellationToken ct)
+        private static async Task RegisterAndStartHeartbeatAsync(string tunnelUrl, CancellationToken ct)
         {
-            var pingBytes = Encoding.UTF8.GetBytes("{\"type\":\"ping\"}");
-            while (!ct.IsCancellationRequested && ws.State == WebSocketState.Open)
+            bool ok = await RegisterWithGatewayAsync(tunnelUrl, ct);
+            if (ok)
             {
-                try
+                IsConnected = true;
+                StateChanged?.Invoke(true);
+
+                _heartbeatTask = Task.Run(async () =>
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(25), ct);
-                    await _sendLock.WaitAsync(ct);
-                    try
+                    while (!ct.IsCancellationRequested && IsConnected)
                     {
-                        if (ws.State == WebSocketState.Open)
-                            await ws.SendAsync(new ArraySegment<byte>(pingBytes), WebSocketMessageType.Text, true, ct);
+                        try
+                        {
+                            await Task.Delay(TimeSpan.FromHours(2), ct);
+                            if (ct.IsCancellationRequested) break;
+                            await RegisterWithGatewayAsync(tunnelUrl, ct);
+                        }
+                        catch { break; }
                     }
-                    finally
-                    {
-                        _sendLock.Release();
-                    }
-                }
-                catch { break; }
+                }, ct);
             }
         }
 
-        private static async Task ReceiveLoopAsync(ClientWebSocket ws, CancellationToken ct)
-        {
-            var buffer = new byte[16 * 1024];
-            using var ms = new MemoryStream();
-
-            while (!ct.IsCancellationRequested && ws.State == WebSocketState.Open)
-            {
-                ms.SetLength(0);
-                WebSocketReceiveResult result;
-                do
-                {
-                    result = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
-                    if (result.MessageType == WebSocketMessageType.Close)
-                    {
-                        await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "Server closed", ct);
-                        return;
-                    }
-                    ms.Write(buffer, 0, result.Count);
-                } while (!result.EndOfMessage);
-
-                if (result.MessageType == WebSocketMessageType.Text && ms.Length > 0)
-                {
-                    string message = Encoding.UTF8.GetString(ms.ToArray());
-                    _ = Task.Run(() => ProcessMessageAsync(ws, message, ct), ct);
-                }
-            }
-        }
-
-        private static async Task ProcessMessageAsync(ClientWebSocket ws, string message, CancellationToken ct)
+        private static async Task<bool> RegisterWithGatewayAsync(string tunnelUrl, CancellationToken ct)
         {
             try
             {
-                using var doc = JsonDocument.Parse(message);
-                var root = doc.RootElement;
+                string hwid = LicenseService.HWID;
+                if (string.IsNullOrWhiteSpace(hwid))
+                    hwid = Environment.MachineName;
 
-                if (root.TryGetProperty("type", out var typeProp) && typeProp.GetString() == "ping")
+                var payload = new
                 {
-                    // Ignore ping or reply pong if needed
-                    return;
-                }
-
-                if (!root.TryGetProperty("reqId", out var reqIdProp))
-                    return;
-
-                string reqId = reqIdProp.GetString() ?? "";
-                string path = root.TryGetProperty("path", out var pathProp) ? pathProp.GetString() ?? "" : "";
-                string method = root.TryGetProperty("method", out var methProp) ? methProp.GetString() ?? "POST" : "POST";
-                string body = root.TryGetProperty("body", out var bodyProp) ? bodyProp.GetString() ?? "" : "";
-                string query = root.TryGetProperty("query", out var qProp) ? qProp.GetString() ?? "" : "";
-
-                // Dispatch to existing ApiHostService processor
-                var (statusCode, responseBody) = await ApiHostService.ProcessCloudRequestAsync(path, method, body, query);
-
-                // Send back response frame
-                var responseFrame = new
-                {
-                    reqId = reqId,
-                    status = statusCode,
-                    body = responseBody
+                    shop = hwid,
+                    key = DatabaseService.GetMobileSecret(),
+                    targetUrl = tunnelUrl
                 };
 
-                string responseJson = JsonSerializer.Serialize(responseFrame);
-                byte[] responseBytes = Encoding.UTF8.GetBytes(responseJson);
+                string json = JsonSerializer.Serialize(payload);
+                using var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-                await _sendLock.WaitAsync(ct);
-                try
+                string targetEndpoint = $"{GatewayUrl.TrimEnd('/')}/api/register";
+                var resp = await _httpClient.PostAsync(targetEndpoint, content, ct);
+
+                if (resp.IsSuccessStatusCode)
                 {
-                    if (ws.State == WebSocketState.Open)
-                    {
-                        await ws.SendAsync(new ArraySegment<byte>(responseBytes), WebSocketMessageType.Text, true, ct);
-                    }
+                    AppLogger.Info("CloudTunnel", $"Successfully registered with gateway: {targetEndpoint}");
+                    return true;
                 }
-                finally
+                else
                 {
-                    _sendLock.Release();
+                    AppLogger.Warn("CloudTunnel", $"Gateway registration failed with status {resp.StatusCode}");
                 }
             }
             catch (Exception ex)
             {
-                AppLogger.Error("CloudTunnel", "Error dispatching cloud tunnel message.", ex);
+                AppLogger.Warn("CloudTunnel", $"Gateway registration error: {ex.Message}");
+            }
+            return false;
+        }
+
+        private static string? ResolveBinaryPath()
+        {
+            if (DependencyDownloadService.IsCloudflaredAvailable())
+            {
+                return DependencyDownloadService.GetCloudflaredPath();
+            }
+
+            string[] searchPaths =
+            {
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tools", "cloudflared.exe"),
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Prerequisites", "cloudflared.exe"),
+                Path.Combine(DatabaseService.DataDir, "tools", "cloudflared.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Nexus", "tools", "cloudflared.exe")
+            };
+
+            foreach (var path in searchPaths)
+            {
+                if (File.Exists(path) && new FileInfo(path).Length > 10 * 1024 * 1024)
+                    return path;
+            }
+            return null;
+        }
+
+        private static async Task<string?> EnsureBinaryDownloadedAsync(CancellationToken ct)
+        {
+            try
+            {
+                var (success, filePath, error) = await DependencyDownloadService.DownloadCloudflaredAsync(null, ct);
+                if (success && File.Exists(filePath))
+                {
+                    return filePath;
+                }
+
+                if (!string.IsNullOrEmpty(error))
+                {
+                    AppLogger.Error("CloudTunnel", $"Failed to download cloudflared: {error}");
+                }
+                return null;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("CloudTunnel", "Failed to download cloudflared.", ex);
+                return null;
             }
         }
     }
