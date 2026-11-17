@@ -9,6 +9,7 @@ namespace Nexus.Reports
     {
         public string Name { get; set; } = "";
         public string ShopName => Name;
+        public string OwnerName { get; set; } = "";
         public string Address { get; set; } = "";
         public string Phone { get; set; } = "";
         public string Email { get; set; } = "";

@@ -6368,4 +6368,10 @@ Message : {0}</value>
   <data name="whats_new_card4_highlight" xml:space="preserve">
     <value>Confidentialité absolue et sécurité renforcée</value>
   </data>
+  <data name="rpt_owner" xml:space="preserve">
+    <value>Propriétaire :</value>
+  </data>
+  <data name="settings_owner_name" xml:space="preserve">
+    <value>Nom du propriétaire / Gérant</value>
+  </data>
 </root>

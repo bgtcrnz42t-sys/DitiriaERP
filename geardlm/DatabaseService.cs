@@ -477,6 +477,7 @@ namespace Nexus
                 ExecIgnore(conn, "ALTER TABLE AppSettings ADD CreditBlockPolicy SMALLINT DEFAULT 0");
                 ExecIgnore(conn, "ALTER TABLE AppSettings ADD ExpiryAlertDays INTEGER DEFAULT 7");
                 ExecIgnore(conn, "ALTER TABLE AppSettings ADD DebtReminderTemplate VARCHAR(1500)");
+                ExecIgnore(conn, "ALTER TABLE AppSettings ADD OwnerName VARCHAR(150)");
                 ExecIgnore(conn, "ALTER TABLE Stock ADD DATE_PEREMPTION DATE");
             }
             catch
@@ -1040,11 +1041,21 @@ namespace Nexus
             var shop = new Reports.ShopInfo();
             try
             {
-                var dt = await QueryAsync("SELECT FIRST 1 ShopName, ShopAddress, ShopPhone, ShopEmail, ShopWebsite, FooterText, LogoPath, LogoImage, ShopTaxId, ShopICE, ShopRC, ShopNIS FROM AppSettings");
+                DataTable dt;
+                try
+                {
+                    dt = await QueryAsync("SELECT FIRST 1 ShopName, OwnerName, ShopAddress, ShopPhone, ShopEmail, ShopWebsite, FooterText, LogoPath, LogoImage, ShopTaxId, ShopICE, ShopRC, ShopNIS FROM AppSettings");
+                }
+                catch
+                {
+                    dt = await QueryAsync("SELECT FIRST 1 ShopName, ShopAddress, ShopPhone, ShopEmail, ShopWebsite, FooterText, LogoPath, LogoImage, ShopTaxId, ShopICE, ShopRC, ShopNIS FROM AppSettings");
+                }
+
                 if (dt.Rows.Count > 0)
                 {
                     var r = dt.Rows[0];
                     shop.Name = r["ShopName"]?.ToString() ?? "Nexus Shop";
+                    shop.OwnerName = dt.Columns.Contains("OwnerName") ? (r["OwnerName"]?.ToString() ?? "") : "";
                     shop.Address = r["ShopAddress"]?.ToString() ?? "";
                     shop.Phone = r["ShopPhone"]?.ToString() ?? "";
                     shop.Email = r["ShopEmail"]?.ToString() ?? "";
@@ -1061,6 +1072,20 @@ namespace Nexus
                         var rawBytes = (byte[])r["LogoImage"];
                         shop.LogoBytes = ResizeImageForReport(rawBytes, 50);
                     }
+                }
+
+                // If OwnerName was not explicitly configured in AppSettings, fall back to main admin's FullName
+                if (string.IsNullOrWhiteSpace(shop.OwnerName))
+                {
+                    try
+                    {
+                        var dtAdmin = await QueryAsync("SELECT FIRST 1 FullName FROM Users WHERE IsMainAdmin = 1 OR UserRole = 'Admin' ORDER BY UserID ASC");
+                        if (dtAdmin.Rows.Count > 0)
+                        {
+                            shop.OwnerName = dtAdmin.Rows[0]["FullName"]?.ToString() ?? "";
+                        }
+                    }
+                    catch { }
                 }
             }
             catch { }

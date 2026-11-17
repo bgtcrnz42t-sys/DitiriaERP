@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using QuestPDF.Fluent;
@@ -73,6 +73,10 @@ namespace Nexus.Reports
                 {
                     row.RelativeItem().Column(c =>
                     {
+                        if (!string.IsNullOrEmpty(Shop.OwnerName))
+                        {
+                            c.Item().Row(r => { r.ConstantItem(55).Text(Strings.rpt_owner).Bold().FontSize(8); r.RelativeItem().Text(Shop.OwnerName).FontSize(8); });
+                        }
                         c.Item().Row(r => { r.ConstantItem(55).Text(Strings.rpt_summary_address).Bold().FontSize(8); r.RelativeItem().Text(Shop.Address).FontSize(8); });
                         c.Item().Row(r => { r.ConstantItem(55).Text(Strings.rpt_summary_phone).Bold().FontSize(8); r.RelativeItem().Text(Shop.Phone).FontSize(8); });
                         if (!string.IsNullOrEmpty(Shop.TaxId))

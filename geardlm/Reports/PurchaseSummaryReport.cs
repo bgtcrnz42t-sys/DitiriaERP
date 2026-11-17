@@ -1,4 +1,4 @@
-using Nexus.Helpers;
+﻿using Nexus.Helpers;
 using Nexus.Services;
 using Nexus.Resources;
 using System;
@@ -79,6 +79,13 @@ namespace Nexus.Reports
                 {
                     row.RelativeItem().Column(c =>
                     {
+                        if (!string.IsNullOrEmpty(Shop.OwnerName))
+                        {
+                            c.Item().Row(r => {
+                               r.ConstantItem(50).Text(Strings.rpt_owner).Bold().FontSize(8);
+                               r.RelativeItem().Text(Shop.OwnerName).FontSize(8);
+                            });
+                        }
                         c.Item().Row(r => {
                            r.ConstantItem(50).Text(Strings.rpt_summary_address).Bold().FontSize(8);
                            r.RelativeItem().Text(Shop.Address).FontSize(8);

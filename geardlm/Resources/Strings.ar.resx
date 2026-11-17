@@ -6406,4 +6406,10 @@
   <data name="whats_new_card4_highlight" xml:space="preserve">
     <value>خصوصية مطلقة وأمان مشدد لحساباتك</value>
   </data>
+  <data name="rpt_owner" xml:space="preserve">
+    <value>صاحب المحل:</value>
+  </data>
+  <data name="settings_owner_name" xml:space="preserve">
+    <value>اسم صاحب المحل / المالك</value>
+  </data>
 </root>

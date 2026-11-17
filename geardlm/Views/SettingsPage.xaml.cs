@@ -337,7 +337,20 @@ namespace Nexus.Views
             if (dt.Rows.Count > 0)
             {
                 var r = dt.Rows[0];
-                txtShopName.Text = ToStr(r["ShopName"]);
+                                txtShopName.Text = ToStr(r["ShopName"]);
+                txtShopOwner.Text = dt.Columns.Contains("OwnerName") ? ToStr(r["OwnerName"]) : "";
+                if (string.IsNullOrWhiteSpace(txtShopOwner.Text))
+                {
+                    try
+                    {
+                        var dtAdmin = DatabaseService.Query("SELECT FIRST 1 FullName FROM Users WHERE IsMainAdmin = 1 OR UserRole = 'Admin' ORDER BY UserID ASC");
+                        if (dtAdmin != null && dtAdmin.Rows.Count > 0)
+                        {
+                            txtShopOwner.Text = ToStr(dtAdmin.Rows[0]["FullName"]);
+                        }
+                    }
+                    catch { }
+                }
                 txtShopAddress.Text = ToStr(r["ShopAddress"]);
                 txtShopPhone.Text = ToStr(r["ShopPhone"]);
                 txtShopEmail.Text = ToStr(r["ShopEmail"]);

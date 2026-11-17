@@ -1,4 +1,4 @@
-using Nexus.Helpers;
+﻿using Nexus.Helpers;
 using Nexus.Services;
 using Nexus.Resources;
 using System;
@@ -104,6 +104,10 @@ namespace Nexus.Reports
                 if (!string.IsNullOrEmpty(Shop.Name))
                     header.Item().PaddingBottom(2).Text(Shop.Name.ToUpper())
                         .FontSize(_nameFont).ExtraBold();
+
+                if (!string.IsNullOrEmpty(Shop.OwnerName))
+                    header.Item().PaddingBottom(1).Text(Strings.rpt_owner + " " + Shop.OwnerName)
+                        .FontSize(_baseFont);
 
                 if (!string.IsNullOrEmpty(Shop.Address))
                     header.Item().PaddingBottom(1).Text(Shop.Address)

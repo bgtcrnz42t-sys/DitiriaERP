@@ -1,4 +1,4 @@
-<Page x:Class="Nexus.Views.SettingsPage"
+﻿<Page x:Class="Nexus.Views.SettingsPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:fa="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.FontAwesome"
@@ -481,7 +481,10 @@
                                 
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="{x:Static res:Strings.settings_store_name}" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="txtShopName" Style="{StaticResource FieldTextBox}" Margin="0,0,0,14"/>
+                                                                        <TextBox x:Name="txtShopName" Style="{StaticResource FieldTextBox}" Margin="0,0,0,14"/>
+                                    
+                                    <TextBlock Text="{x:Static res:Strings.settings_owner_name}" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="txtShopOwner" Style="{StaticResource FieldTextBox}" Margin="0,0,0,14"/>
                                     
                                     <TextBlock Text="{x:Static res:Strings.settings_full_address}" Style="{StaticResource FieldLabel}"/>
                                     <TextBox x:Name="txtShopAddress" Style="{StaticResource FieldTextBox}" Margin="0,0,0,14"/>

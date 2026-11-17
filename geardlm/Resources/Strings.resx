@@ -6396,4 +6396,10 @@ Message: {0}</value>
   <data name="whats_new_card4_highlight" xml:space="preserve">
     <value>Absolute privacy and airtight protection for your store</value>
   </data>
+  <data name="rpt_owner" xml:space="preserve">
+    <value>Proprietor:</value>
+  </data>
+  <data name="settings_owner_name" xml:space="preserve">
+    <value>Proprietor / Owner Name</value>
+  </data>
 </root>
