@@ -117,6 +117,13 @@ namespace Nexus.Views
             await LoadGridDataAsync();
         }
 
+        public void FocusDefaultElement()
+        {
+            this.Focusable = true;
+            this.Focus();
+            Keyboard.Focus(this);
+        }
+
         private Task ConfigureModeAsync()
         {
             colWholesalePrice.Visibility = Visibility.Visible;

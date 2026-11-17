@@ -110,6 +110,20 @@ namespace Nexus.Views
             catch { }
         }
 
+        public void FocusDefaultElement()
+        {
+            if (txtProductSearch != null)
+            {
+                txtProductSearch.Focus();
+                Keyboard.Focus(txtProductSearch);
+            }
+            else
+            {
+                this.Focusable = true;
+                this.Focus();
+            }
+        }
+
         #region Column Visibility
         private void ApplyColumnVisibility()
         {

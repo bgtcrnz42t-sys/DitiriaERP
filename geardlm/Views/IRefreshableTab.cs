@@ -9,5 +9,10 @@ namespace Nexus.Views
     public interface IRefreshableTab
     {
         Task RefreshDataAsync();
+
+        /// <summary>
+        /// Moves keyboard focus to the page's primary input or control upon tab activation.
+        /// </summary>
+        void FocusDefaultElement() { }
     }
 }

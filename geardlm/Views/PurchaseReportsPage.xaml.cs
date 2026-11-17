@@ -120,6 +120,13 @@ namespace Nexus.Views
             }
         }
 
+        public void FocusDefaultElement()
+        {
+            this.Focusable = true;
+            this.Focus();
+            Keyboard.Focus(this);
+        }
+
         private async Task LoadSuppliersAsync()
         {
             try

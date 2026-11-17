@@ -4,7 +4,7 @@
       xmlns:fa="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.FontAwesome"
       xmlns:converters="clr-namespace:Nexus.Views"
       xmlns:res="clr-namespace:Nexus.Resources"
-       Title="{x:Static res:Strings.pos_title}" Background="Transparent" x:Name="pageWholesale">
+       Title="{x:Static res:Strings.pos_title}" Background="Transparent" x:Name="pageWholesale" Focusable="True">
     <Page.Resources>
         <SolidColorBrush x:Key="InvBorder" Color="#DDE3EC"/>
         <SolidColorBrush x:Key="InvHeaderBg" Color="#F8FAFD"/>

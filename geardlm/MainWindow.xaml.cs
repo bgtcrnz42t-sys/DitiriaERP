@@ -438,6 +438,40 @@ namespace Nexus
 
             // Smart Tab Activation Sync: refresh data on demand when switching to this tab
             TriggerTabRefresh(tab);
+
+            // Restore keyboard focus into the newly activated page so shortcuts work immediately
+            FocusActiveTab(tab);
+        }
+
+        private void FocusActiveTab(AppTab tab)
+        {
+            if (tab.Page == null) return;
+
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    if (_activeTab != tab || tab.Page == null) return;
+
+                    // 1. Let the page focus its default control (e.g. search textbox)
+                    if (tab.Page is IRefreshableTab refreshable)
+                    {
+                        refreshable.FocusDefaultElement();
+                    }
+
+                    // 2. Fallback: if focus is still outside the page, ensure page itself has keyboard focus
+                    if (!tab.Page.IsKeyboardFocusWithin)
+                    {
+                        tab.Page.Focusable = true;
+                        tab.Page.Focus();
+                        Keyboard.Focus(tab.Page);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Warn("TabFocus", $"Failed to focus tab {tab.Key}: {ex.Message}");
+                }
+            }), DispatcherPriority.Input);
         }
 
         private void TriggerTabRefresh(AppTab tab)

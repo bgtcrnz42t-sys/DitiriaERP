@@ -87,6 +87,13 @@ namespace Nexus.Views
             }
         }
 
+        public void FocusDefaultElement()
+        {
+            this.Focusable = true;
+            this.Focus();
+            Keyboard.Focus(this);
+        }
+
         private void Page_KeyDown(object sender, KeyEventArgs e)
         {
             switch (e.Key)

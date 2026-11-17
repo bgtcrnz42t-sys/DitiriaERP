@@ -10,6 +10,7 @@ using System.Drawing.Printing;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace Nexus.Views
 {
@@ -75,6 +76,13 @@ namespace Nexus.Views
             if (!IsLoaded || _isUnloaded) return;
             await LoadGridDataAsync();
             await LoadOverallStatsAsync();
+        }
+
+        public void FocusDefaultElement()
+        {
+            this.Focusable = true;
+            this.Focus();
+            Keyboard.Focus(this);
         }
 
         private async Task LoadCustomersAsync()

@@ -129,6 +129,20 @@ namespace Nexus.Views
             catch { }
         }
 
+        public void FocusDefaultElement()
+        {
+            if (txtSearchProduct != null)
+            {
+                txtSearchProduct.Focus();
+                Keyboard.Focus(txtSearchProduct);
+            }
+            else
+            {
+                this.Focusable = true;
+                this.Focus();
+            }
+        }
+
         private async Task InitializeAsync()
         {
             SetNewInvoiceNumber();

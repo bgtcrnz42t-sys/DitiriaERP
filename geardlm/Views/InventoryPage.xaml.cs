@@ -166,6 +166,13 @@ namespace Nexus.Views
             await RefreshStockIfChangedAsync();
         }
 
+        public void FocusDefaultElement()
+        {
+            this.Focusable = true;
+            this.Focus();
+            Keyboard.Focus(this);
+        }
+
         private async Task LoadStockAsync(bool replace = false, bool refreshBrands = false)
         {
             if ((!_indexReady || _indexDirty) && !_indexBuilding)

@@ -75,6 +75,13 @@ namespace Nexus.Views
             }
         }
 
+        public void FocusDefaultElement()
+        {
+            this.Focusable = true;
+            this.Focus();
+            Keyboard.Focus(this);
+        }
+
         private void ApplyRtl()
         {
             Enum.TryParse<FlowDirection>(Strings.app_flow_direction, out var dir);

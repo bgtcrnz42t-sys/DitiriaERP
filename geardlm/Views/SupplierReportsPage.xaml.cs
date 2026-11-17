@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Nexus.Reports;
 using QuestPDF.Fluent;
 using PdfiumViewer;
@@ -82,6 +83,13 @@ namespace Nexus.Views
             if (!IsLoaded || _isUnloaded) return;
             await LoadGridDataAsync();
             await LoadOverallStatsAsync();
+        }
+
+        public void FocusDefaultElement()
+        {
+            this.Focusable = true;
+            this.Focus();
+            Keyboard.Focus(this);
         }
 
         private async Task LoadSuppliersAsync()
