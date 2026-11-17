@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -5671,6 +5671,9 @@ Message : {0}</value>
   </data>
   <data name="register_fullname" xml:space="preserve">
     <value>Nom complet</value>
+  </data>
+  <data name="register_shopname" xml:space="preserve">
+    <value>Nom du magasin / Boutique</value>
   </data>
   <data name="register_email" xml:space="preserve">
     <value>Email</value>

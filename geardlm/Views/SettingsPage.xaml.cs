@@ -498,6 +498,11 @@ namespace Nexus.Views
             });
 
             // Save SearchCategory to appsettings.json
+            if (Application.Current?.MainWindow is MainWindow mainWin)
+            {
+                string sName = txtShopName.Text?.Trim() ?? "";
+                mainWin.Title = !string.IsNullOrWhiteSpace(sName) ? $"Nexus - {sName}" : "Nexus";
+            }
             MessageBox.Show(Strings.settings_info_saved, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
             LogAction("Settings", Strings.settings_log_info);
         }
@@ -1245,16 +1250,20 @@ namespace Nexus.Views
                 // If it doesn't contain dots, the user has either unmasked it or typed a NEW key.
                 string finalKeyToSave = inputKey.Contains('•') ? _geminiApiKey : inputKey;
 
-                // 2. Guaranteed Save (Update or Insert)
-                string saveSql = @"
-                    UPDATE OR INSERT INTO AppSettings (ID, ShopName, GeminiApiKey, GeminiModelName)
-                    VALUES (1, 'Nexus', @key, @model)
-                    MATCHING (ID)";
-
-                await DatabaseService.ExecuteAsync(saveSql, new[] {
+                // 2. Guaranteed Save (Update Gemini settings without overwriting ShopName)
+                string updateSql = @"UPDATE AppSettings SET GeminiApiKey = @key, GeminiModelName = @model WHERE ID = 1";
+                int rowsUpdated = await DatabaseService.ExecuteAsync(updateSql, new[] {
                     new FbParameter("@key", finalKeyToSave),
                     new FbParameter("@model", inputModel)
                 });
+                if (rowsUpdated == 0)
+                {
+                    string insertSql = @"INSERT INTO AppSettings (ID, ShopName, GeminiApiKey, GeminiModelName) VALUES (1, 'Nexus Shop', @key, @model)";
+                    await DatabaseService.ExecuteAsync(insertSql, new[] {
+                        new FbParameter("@key", finalKeyToSave),
+                        new FbParameter("@model", inputModel)
+                    });
+                }
 
                 // 4. Verification & UI Sync
                 // Immediately read back from DB to confirm it was saved

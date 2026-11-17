@@ -38,6 +38,8 @@ namespace Nexus.Views
             set => btnCancel.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        public string ShopName => txtShopName?.Text?.Trim() ?? "";
+
         /// <summary>Reset the form and show the registration view.</summary>
         public void ShowRegister()
         {
@@ -102,6 +104,7 @@ namespace Nexus.Views
         {
             string username = txtUsername.Text.Trim();
             string fullName = txtFullName.Text.Trim();
+            string shopName = txtShopName.Text.Trim();
             string email = txtEmail.Text.Trim();
             string phone = txtPhone.Text.Trim();
             string city = txtCity.Text.Trim();
@@ -150,6 +153,7 @@ namespace Nexus.Views
                 return;
             }
 
+            result.ShopName = shopName;
             AccountResolved?.Invoke(this, result);
         }
 

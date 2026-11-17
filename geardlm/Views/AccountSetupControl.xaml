@@ -44,56 +44,64 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
-                            <!-- Row 0: username | full name -->
+                            <!-- Row 0: full name | shop name -->
                             <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,6">
-                                <TextBlock Text="{x:Static res:Strings.register_username}" FontSize="10" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="3">
-                                    <TextBox x:Name="txtUsername" FontSize="11" Padding="8,6" BorderThickness="0" Background="Transparent"/>
-                                </Border>
-                            </StackPanel>
-                            <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,6">
                                 <TextBlock Text="{x:Static res:Strings.register_fullname}" FontSize="10" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,4"/>
                                 <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="3">
                                     <TextBox x:Name="txtFullName" FontSize="11" Padding="8,6" BorderThickness="0" Background="Transparent"/>
                                 </Border>
                             </StackPanel>
+                            <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,6">
+                                <TextBlock Text="{x:Static res:Strings.register_shopname}" FontSize="10" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="3">
+                                    <TextBox x:Name="txtShopName" FontSize="11" Padding="8,6" BorderThickness="0" Background="Transparent"/>
+                                </Border>
+                            </StackPanel>
 
-                            <!-- Row 1: email | phone -->
+                            <!-- Row 1: username | email -->
                             <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,6">
+                                <TextBlock Text="{x:Static res:Strings.register_username}" FontSize="10" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="3">
+                                    <TextBox x:Name="txtUsername" FontSize="11" Padding="8,6" BorderThickness="0" Background="Transparent"/>
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,6">
                                 <TextBlock Text="{x:Static res:Strings.register_email}" FontSize="10" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,4"/>
                                 <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="3">
                                     <TextBox x:Name="txtEmail" FontSize="11" Padding="8,6" BorderThickness="0" Background="Transparent"/>
                                 </Border>
                             </StackPanel>
-                            <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,6">
+
+                            <!-- Row 2: phone | city -->
+                            <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,6">
                                 <TextBlock Text="{x:Static res:Strings.register_phone}" FontSize="10" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,4"/>
                                 <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="3">
                                     <TextBox x:Name="txtPhone" FontSize="11" Padding="8,6" BorderThickness="0" Background="Transparent"/>
                                 </Border>
                             </StackPanel>
-
-                            <!-- Row 2: city | address -->
-                            <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,6">
+                            <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,6">
                                 <TextBlock Text="{x:Static res:Strings.register_city}" FontSize="10" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,4"/>
                                 <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="3">
                                     <TextBox x:Name="txtCity" FontSize="11" Padding="8,6" BorderThickness="0" Background="Transparent"/>
                                 </Border>
                             </StackPanel>
-                            <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,6">
+
+                            <!-- Row 3: address -->
+                            <StackPanel Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,0,0,6">
                                 <TextBlock Text="{x:Static res:Strings.register_address}" FontSize="10" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,4"/>
                                 <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="3">
                                     <TextBox x:Name="txtAddress" FontSize="11" Padding="8,6" BorderThickness="0" Background="Transparent"/>
                                 </Border>
                             </StackPanel>
 
-                            <!-- Row 3: password | confirm -->
-                            <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,0,6">
+                            <!-- Row 4: password | confirm -->
+                            <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,0,6">
                                 <TextBlock Text="{x:Static res:Strings.register_password}" FontSize="10" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,4"/>
                                 <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="3">
                                     <PasswordBox x:Name="txtPassword" FontSize="11" Padding="8,6" BorderThickness="0" Background="Transparent"/>
                                 </Border>
                             </StackPanel>
-                            <StackPanel Grid.Row="3" Grid.Column="2" Margin="0,0,0,6">
+                            <StackPanel Grid.Row="4" Grid.Column="2" Margin="0,0,0,6">
                                 <TextBlock Text="{x:Static res:Strings.register_confirm}" FontSize="10" Foreground="#64748B" FontWeight="SemiBold" Margin="0,0,0,4"/>
                                 <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="3">
                                     <PasswordBox x:Name="txtConfirmPassword" FontSize="11" Padding="8,6" BorderThickness="0" Background="Transparent"/>

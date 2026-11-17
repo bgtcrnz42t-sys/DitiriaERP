@@ -17356,6 +17356,7 @@ public static string report_purchase {
         public static string rpt_notes => ResourceManager.GetString("supplier_dialog_notes_section", resourceCulture) ?? "Notes";
         public static string rpt_total_qty => ResourceManager.GetString("rpt_qty", resourceCulture) ?? "Total Qty";
         public static string settings_shop_info => ResourceManager.GetString("settings_store_name", resourceCulture) ?? "Shop";
+        public static string register_shopname => ResourceManager.GetString("register_shopname", resourceCulture) ?? "Shop / Store Name";
         public static string add => ResourceManager.GetString("purchase_dialog_add", resourceCulture) ?? "Add";
         public static string stock_reports_empty_title => ResourceManager.GetString("stock_empty_title", resourceCulture) ?? "No items found";
         public static string supplier_order_preview_product => ResourceManager.GetString("supplier_order_preview_product", resourceCulture) ?? "Product Preview";

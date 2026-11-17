@@ -105,6 +105,17 @@ namespace Nexus
             // Apply permissions based on current session
             ApplyPermissions();
 
+            // Update window title with shop name if available
+            try
+            {
+                var shop = await DatabaseService.GetShopInfoAsync();
+                if (shop != null && !string.IsNullOrWhiteSpace(shop.Name))
+                {
+                    Title = $"Nexus - {shop.Name}";
+                }
+            }
+            catch { }
+
             // Open the pinned Dashboard tab and make it active
             OpenTab("dashboard", Strings.nav_dashboard, () => new DashboardPage(), btnNavDashboard, pinned: true);
             SetActiveNavButton(btnNavDashboard);

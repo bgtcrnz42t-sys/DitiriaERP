@@ -1,4 +1,4 @@
-
+﻿
 <root xmlns:msprop="urn:schemas-microsoft-com:xml-msprop" xmlns:ns1="urn:schemas-microsoft-com:xml-msdata" xmlns:xs="http://www.w3.org/2001/XMLSchema">
   <xs:schema id="root">
     <xs:element name="root" ns1:IsDataSet="true">
@@ -5672,6 +5672,9 @@ Message: {0}</value>
   </data>
   <data name="register_fullname" xml:space="preserve">
     <value>Full Name</value>
+  </data>
+  <data name="register_shopname" xml:space="preserve">
+    <value>Shop / Store Name</value>
   </data>
   <data name="register_email" xml:space="preserve">
     <value>Email</value>

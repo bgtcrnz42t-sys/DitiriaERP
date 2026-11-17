@@ -713,7 +713,22 @@ namespace Nexus.Views
                 }
 
                 // Fill shop info from the account profile (only non-empty values).
-                string? shopName = string.IsNullOrWhiteSpace(fullName) ? null : fullName;
+                // Never overwrite ShopName with user's personal FullName.
+                string? shopName = null;
+                var dtShop = DatabaseService.Query("SELECT FIRST 1 ShopName FROM AppSettings WHERE ID = 1");
+                if (dtShop != null && dtShop.Rows.Count > 0)
+                {
+                    string existingShop = dtShop.Rows[0]["ShopName"]?.ToString() ?? "";
+                    if (!string.IsNullOrWhiteSpace(existingShop))
+                    {
+                        shopName = existingShop;
+                    }
+                }
+                if (string.IsNullOrWhiteSpace(shopName))
+                {
+                    shopName = "Nexus Shop";
+                }
+
                 string? shopAddress = string.IsNullOrWhiteSpace(account.Address) ? null : account.Address;
                 string? shopPhone = string.IsNullOrWhiteSpace(account.Phone) ? null : account.Phone;
                 string? shopEmail = string.IsNullOrWhiteSpace(account.Email) ? null : account.Email;
@@ -725,7 +740,7 @@ namespace Nexus.Views
                                       MATCHING (ID)";
                     DatabaseService.Execute(upsert, new[]
                     {
-                        new FbParameter("@name", shopName ?? ""),
+                        new FbParameter("@name", shopName ?? "Nexus Shop"),
                         new FbParameter("@addr", shopAddress ?? ""),
                         new FbParameter("@phone", shopPhone ?? ""),
                         new FbParameter("@email", shopEmail ?? "")
@@ -773,7 +788,29 @@ namespace Nexus.Views
                     });
                 }
 
-                string? shopName = string.IsNullOrWhiteSpace(fullName) ? null : fullName;
+                // Fill shop info: use account.ShopName if entered, otherwise preserve existing or default.
+                string? shopName = null;
+                if (!string.IsNullOrWhiteSpace(account.ShopName))
+                {
+                    shopName = account.ShopName.Trim();
+                }
+                else
+                {
+                    var dtShop = DatabaseService.Query("SELECT FIRST 1 ShopName FROM AppSettings WHERE ID = 1");
+                    if (dtShop != null && dtShop.Rows.Count > 0)
+                    {
+                        string existingShop = dtShop.Rows[0]["ShopName"]?.ToString() ?? "";
+                        if (!string.IsNullOrWhiteSpace(existingShop))
+                        {
+                            shopName = existingShop;
+                        }
+                    }
+                    if (string.IsNullOrWhiteSpace(shopName))
+                    {
+                        shopName = "Nexus Shop";
+                    }
+                }
+
                 string? shopAddress = string.IsNullOrWhiteSpace(account.Address) ? null : account.Address;
                 string? shopPhone = string.IsNullOrWhiteSpace(account.Phone) ? null : account.Phone;
                 string? shopEmail = string.IsNullOrWhiteSpace(account.Email) ? null : account.Email;
@@ -785,7 +822,7 @@ namespace Nexus.Views
                                       MATCHING (ID)";
                     DatabaseService.Execute(upsert, new[]
                     {
-                        new FbParameter("@name", shopName ?? ""),
+                        new FbParameter("@name", shopName ?? "Nexus Shop"),
                         new FbParameter("@addr", shopAddress ?? ""),
                         new FbParameter("@phone", shopPhone ?? ""),
                         new FbParameter("@email", shopEmail ?? "")

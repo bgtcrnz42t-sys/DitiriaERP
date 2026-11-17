@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -5682,6 +5682,9 @@
   </data>
   <data name="register_fullname" xml:space="preserve">
     <value>الاسم الكامل</value>
+  </data>
+  <data name="register_shopname" xml:space="preserve">
+    <value>اسم المتجر / المحل</value>
   </data>
   <data name="register_email" xml:space="preserve">
     <value>البريد الإلكتروني</value>
