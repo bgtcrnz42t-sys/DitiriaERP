@@ -10,7 +10,7 @@
     <AssemblyName>Nexus</AssemblyName>
     
     <RootNamespace>Nexus</RootNamespace>
-    <Version>26.11.24</Version>
+    <Version>26.11.25</Version>
     <StartupObject>Nexus.Program</StartupObject>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
     <ApplicationIcon>Resources\Nexus26.ico</ApplicationIcon>
@@ -184,7 +184,7 @@
       <CleanPackDir>$([System.IO.Path]::GetDirectoryName('$(PublishDir)x'))</CleanPackDir>
       <CleanReleaseDir>$([System.IO.Path]::GetDirectoryName('$(ProjectDir)Releases\x'))</CleanReleaseDir>
     </PropertyGroup>
-    <Exec Command="vpk pack --packId Nexus --packVersion $(Version) --packDir &quot;$(CleanPackDir)&quot; --mainExe Nexus.exe --outputDir &quot;$(CleanReleaseDir)&quot;" />
+    <Exec Command="vpk pack --packId Nexus --packVersion $(Version) --packDir &quot;$(CleanPackDir)&quot; --mainExe Nexus.exe --outputDir &quot;$(CleanReleaseDir)&quot; --releaseNotes &quot;$(ProjectDir)RELEASE_NOTES.md&quot;" />
   </Target>
 
 </Project>

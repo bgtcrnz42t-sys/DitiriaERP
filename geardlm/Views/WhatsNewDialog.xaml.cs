@@ -13,7 +13,7 @@ namespace Nexus.Views
     public partial class WhatsNewDialog : Window
     {
         public static readonly string CurrentWhatsNewVersion =
-            typeof(WhatsNewDialog).Assembly.GetName().Version?.ToString(3) ?? "26.11.22";
+            typeof(WhatsNewDialog).Assembly.GetName().Version?.ToString(3) ?? "26.11.25";
         private static readonly string MarkerFilePath = Path.Combine(DatabaseService.DataDir, "whats_new_seen.txt");
 
         private class WhatsNewCard
