@@ -16,7 +16,7 @@ using System.Windows.Media;
 
 namespace Nexus.Views
 {
-    public partial class PurchaseReportsPage : Page
+    public partial class PurchaseReportsPage : Page, IRefreshableTab
     {
         private const int PageSize = 200;
         private ObservableCollection<PurchaseSummaryRow> _reports = new();
@@ -103,6 +103,21 @@ namespace Nexus.Views
             _searchCts?.Cancel();
             _searchCts?.Dispose();
             _loadLock?.Dispose();
+        }
+
+        public async Task RefreshDataAsync()
+        {
+            if (!IsLoaded || _isUnloaded) return;
+            string? selId = (dgvPurchases.SelectedItem as PurchaseSummaryRow)?.ID;
+            await LoadReportDataAsync();
+            if (!string.IsNullOrEmpty(selId))
+            {
+                var match = _reports.FirstOrDefault(r => r.ID == selId);
+                if (match != null)
+                {
+                    dgvPurchases.SelectedItem = match;
+                }
+            }
         }
 
         private async Task LoadSuppliersAsync()

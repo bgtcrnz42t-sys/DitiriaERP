@@ -18,7 +18,7 @@ using FirebirdSql.Data.FirebirdClient;
 
 namespace Nexus.Views
 {
-    public partial class StockReportsPage : Page
+    public partial class StockReportsPage : Page, IRefreshableTab
     {
         private string? _currentPdfPath = null;
         private PdfDocument? _currentPdfDocument = null;
@@ -109,6 +109,12 @@ namespace Nexus.Views
                 _currentPdfPath = null;
             }
             _loadLock?.Dispose();
+        }
+
+        public async Task RefreshDataAsync()
+        {
+            if (!IsLoaded || _isUnloaded) return;
+            await LoadGridDataAsync();
         }
 
         private Task ConfigureModeAsync()

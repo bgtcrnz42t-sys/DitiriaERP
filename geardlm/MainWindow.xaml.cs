@@ -34,6 +34,7 @@ namespace Nexus
             public Border? CloseBorder;
             public PackIconFontAwesome? CloseIcon;
             public bool Pinned;
+            public DateTime LastRefreshTime = DateTime.MinValue;
         }
 
         private readonly List<AppTab> _tabs = new();
@@ -251,7 +252,7 @@ namespace Nexus
             }
 
             var page = factory();
-            var tab = new AppTab { Key = key, Title = title, Page = page, NavButton = navButton, Pinned = pinned };
+            var tab = new AppTab { Key = key, Title = title, Page = page, NavButton = navButton, Pinned = pinned, LastRefreshTime = DateTime.UtcNow };
 
             // A Page can only be hosted by a Frame or Window — wrap it in its own Frame
             var frameHost = new Frame
@@ -434,6 +435,34 @@ namespace Nexus
 
             // Ensure active tab is scrolled into view
             tab.Container?.BringIntoView();
+
+            // Smart Tab Activation Sync: refresh data on demand when switching to this tab
+            TriggerTabRefresh(tab);
+        }
+
+        private void TriggerTabRefresh(AppTab tab)
+        {
+            if (tab.Page is not IRefreshableTab refreshable) return;
+
+            // 1.5 seconds cooldown to prevent spamming database when rapidly switching tabs
+            var now = DateTime.UtcNow;
+            if ((now - tab.LastRefreshTime).TotalMilliseconds < 1500)
+            {
+                return;
+            }
+            tab.LastRefreshTime = now;
+
+            _ = Dispatcher.BeginInvoke(async () =>
+            {
+                try
+                {
+                    await refreshable.RefreshDataAsync();
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Warn("TabSync", $"Refresh failed on {tab.Key}: {ex.Message}");
+                }
+            }, DispatcherPriority.Background);
         }
 
         private void RefreshTabVisual(AppTab t)

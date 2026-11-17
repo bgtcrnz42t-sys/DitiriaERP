@@ -21,7 +21,7 @@ using PdfiumViewer;
 
 namespace Nexus.Views
 {
-    public partial class SalesReportsPage : Page
+    public partial class SalesReportsPage : Page, IRefreshableTab
     {
         private const int PageSize = 200;
         private ObservableCollection<SaleSummaryRowUI> _reports = new();
@@ -104,6 +104,21 @@ namespace Nexus.Views
             _searchCts?.Cancel();
             _searchCts?.Dispose();
             _loadLock?.Dispose();
+        }
+
+        public async Task RefreshDataAsync()
+        {
+            if (!IsLoaded || _isUnloaded) return;
+            string? selId = (dgvSales.SelectedItem as SaleSummaryRowUI)?.ID;
+            await LoadReportDataAsync();
+            if (!string.IsNullOrEmpty(selId))
+            {
+                var match = _reports.FirstOrDefault(r => r.ID == selId);
+                if (match != null)
+                {
+                    dgvSales.SelectedItem = match;
+                }
+            }
         }
 
 

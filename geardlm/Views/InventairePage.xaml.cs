@@ -12,7 +12,7 @@ using System.Windows.Media;
 
 namespace Nexus.Views
 {
-    public partial class InventairePage : Page
+    public partial class InventairePage : Page, IRefreshableTab
     {
         private List<InventaireItem> _items = new();
         private List<InventaireItem> _allItems = new();
@@ -77,6 +77,13 @@ namespace Nexus.Views
             {
                 pnlLoading.Visibility = Visibility.Collapsed;
             }
+        }
+
+        public async Task RefreshDataAsync()
+        {
+            if (!IsLoaded || SessionActive) return;
+            await LoadLastInventaireAsync();
+            LoadStatusFilter();
         }
 
         private async Task LoadLastInventaireAsync()

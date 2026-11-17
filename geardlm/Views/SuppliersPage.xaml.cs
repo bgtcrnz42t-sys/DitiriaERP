@@ -37,7 +37,7 @@ namespace Nexus.Views
         }
     }
 
-    public partial class SuppliersPage : Page
+    public partial class SuppliersPage : Page, IRefreshableTab
     {
         private readonly ObservableCollection<SupplierRow> _rows = new();
         private int? _selectedId;
@@ -70,6 +70,21 @@ namespace Nexus.Views
             _searchCts?.Cancel();
             _searchCts?.Dispose();
             _loadLock?.Dispose();
+        }
+
+        public async Task RefreshDataAsync()
+        {
+            if (!IsLoaded) return;
+            int? selId = _selectedId;
+            await LoadSuppliersAsync();
+            if (selId.HasValue && dgvSuppliers != null)
+            {
+                var row = _rows.FirstOrDefault(r => r.Id == selId.Value);
+                if (row != null)
+                {
+                    dgvSuppliers.SelectedItem = row;
+                }
+            }
         }
 
         private void Page_KeyDown(object sender, KeyEventArgs e)

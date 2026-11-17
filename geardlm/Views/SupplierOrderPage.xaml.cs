@@ -21,7 +21,7 @@ using Nexus.Services;
 
 namespace Nexus.Views
 {
-    public partial class SupplierOrderPage : Page
+    public partial class SupplierOrderPage : Page, IRefreshableTab
     {
         public ObservableCollection<SupplierOrderItem> Items { get; set; } = new();
 
@@ -96,6 +96,16 @@ namespace Nexus.Views
                 ApplyColumnVisibility();
                 UpdateTotals();
                 txtProductSearch.Focus();
+            }
+            catch { }
+        }
+
+        public async Task RefreshDataAsync()
+        {
+            if (!IsLoaded) return;
+            try
+            {
+                await LoadSuppliersAsync();
             }
             catch { }
         }

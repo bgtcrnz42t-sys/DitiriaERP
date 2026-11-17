@@ -16,7 +16,7 @@ using System.Windows.Media.Imaging;
 
 namespace Nexus.Views
 {
-    public partial class InventoryPage : Page
+    public partial class InventoryPage : Page, IRefreshableTab
     {
         private const int PageSize = 50;
         private ObservableCollection<StockRow> _rows = new();
@@ -158,6 +158,12 @@ namespace Nexus.Views
             _searchCts?.Cancel();
             _searchCts?.Dispose();
             _loadLock?.Dispose();
+        }
+
+        public async Task RefreshDataAsync()
+        {
+            if (!IsLoaded) return;
+            await RefreshStockIfChangedAsync();
         }
 
         private async Task LoadStockAsync(bool replace = false, bool refreshBrands = false)

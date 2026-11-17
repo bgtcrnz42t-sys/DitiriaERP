@@ -19,7 +19,7 @@ using System.Windows.Media.Animation;
 
 namespace Nexus.Views
 {
-    public partial class WholesalePage : Page
+    public partial class WholesalePage : Page, IRefreshableTab
     {
         private ObservableCollection<ProductItem> _allProducts = new();
         private List<SelectedProductItem> _selectedProducts = new();
@@ -116,6 +116,17 @@ namespace Nexus.Views
             _stockRefreshTimer.Stop();
             this.Loaded -= WholesalePage_Loaded;
             _loadLock?.Dispose();
+        }
+
+        public async Task RefreshDataAsync()
+        {
+            if (!IsLoaded) return;
+            try
+            {
+                await LoadCustomersAsync();
+                await RefreshStockIfChangedAsync();
+            }
+            catch { }
         }
 
         private async Task InitializeAsync()

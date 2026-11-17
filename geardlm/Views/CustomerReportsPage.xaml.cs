@@ -13,7 +13,7 @@ using System.Windows.Controls;
 
 namespace Nexus.Views
 {
-    public partial class CustomerReportsPage : Page
+    public partial class CustomerReportsPage : Page, IRefreshableTab
     {
         private string? _currentPdfPath = null;
         private PdfDocument? _currentPdfDocument = null;
@@ -68,6 +68,13 @@ namespace Nexus.Views
             _searchCts?.Cancel();
             _searchCts?.Dispose();
             _loadLock?.Dispose();
+        }
+
+        public async Task RefreshDataAsync()
+        {
+            if (!IsLoaded || _isUnloaded) return;
+            await LoadGridDataAsync();
+            await LoadOverallStatsAsync();
         }
 
         private async Task LoadCustomersAsync()

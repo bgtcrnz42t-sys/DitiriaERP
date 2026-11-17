@@ -12,7 +12,7 @@ using System.Windows.Threading;
 
 namespace Nexus.Views
 {
-    public partial class DashboardPage : Page
+    public partial class DashboardPage : Page, IRefreshableTab
     {
         private bool _isLoading;
         private bool _isRefreshing;
@@ -64,6 +64,15 @@ namespace Nexus.Views
             {
                 _autoRefreshTimer.Stop();
             };
+        }
+
+        public async Task RefreshDataAsync()
+        {
+            if (!IsLoaded || _isLoading || _isRefreshing) return;
+            if (DataContext is DashboardVm vm)
+            {
+                await vm.RefreshIfChangedAsync(false);
+            }
         }
 
         private void ApplyRtl()

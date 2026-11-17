@@ -11,7 +11,7 @@ using System.Windows.Input;
 
 namespace Nexus.Views
 {
-    public partial class CustomersPage : Page
+    public partial class CustomersPage : Page, IRefreshableTab
     {
         private readonly ObservableCollection<CustomerRow> _rows = new();
         private int? _selectedId;
@@ -44,6 +44,21 @@ namespace Nexus.Views
             _searchCts?.Cancel();
             _searchCts?.Dispose();
             _loadLock?.Dispose();
+        }
+
+        public async Task RefreshDataAsync()
+        {
+            if (!IsLoaded) return;
+            int? selId = _selectedId;
+            await LoadCustomersAsync();
+            if (selId.HasValue && dgvCustomers != null)
+            {
+                var row = _rows.FirstOrDefault(r => r.Id == selId.Value);
+                if (row != null)
+                {
+                    dgvCustomers.SelectedItem = row;
+                }
+            }
         }
 
         private void Page_KeyDown(object sender, KeyEventArgs e)

@@ -19,7 +19,7 @@ using QuestPDF.Fluent;
 
 namespace Nexus.Views
 {
-    public partial class PurchaseDetailsPage : Page
+    public partial class PurchaseDetailsPage : Page, IRefreshableTab
     {
         private readonly ObservableCollection<PurchaseSummaryRow> _rows = new();
         private string? _selectedInvoiceNo;
@@ -52,6 +52,26 @@ namespace Nexus.Views
         {
             Loaded -= PurchaseDetailsPage_Loaded;
             _loadLock?.Dispose();
+        }
+
+        public async Task RefreshDataAsync()
+        {
+            if (!IsLoaded) return;
+
+            string? selInvoice = _selectedInvoiceNo;
+
+            await LoadPurchasesAsync();
+            ApplyFilter();
+
+            if (!string.IsNullOrEmpty(selInvoice) && dgvPurchases.ItemsSource is IEnumerable<PurchaseSummaryRow> items)
+            {
+                var match = items.FirstOrDefault(r => r.ID == selInvoice);
+                if (match != null)
+                {
+                    dgvPurchases.SelectedItem = match;
+                    _selectedInvoiceNo = selInvoice;
+                }
+            }
         }
 
         private async Task LoadFournisseursAsync()

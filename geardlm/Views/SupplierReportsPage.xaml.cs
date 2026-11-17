@@ -19,7 +19,7 @@ using FirebirdSql.Data.FirebirdClient;
 
 namespace Nexus.Views
 {
-    public partial class SupplierReportsPage : Page
+    public partial class SupplierReportsPage : Page, IRefreshableTab
     {
         private ObservableCollection<SupplierSummaryItemUI> _suppliers = new();
         private List<EntityPickerDialog.EntityItem> _supplierItems = new();
@@ -75,6 +75,13 @@ namespace Nexus.Views
             _searchCts?.Cancel();
             _searchCts?.Dispose();
             _loadLock?.Dispose();
+        }
+
+        public async Task RefreshDataAsync()
+        {
+            if (!IsLoaded || _isUnloaded) return;
+            await LoadGridDataAsync();
+            await LoadOverallStatsAsync();
         }
 
         private async Task LoadSuppliersAsync()
