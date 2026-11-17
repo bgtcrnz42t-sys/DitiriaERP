@@ -57,6 +57,9 @@
     <SkipType name="Nexus.Models.*"
               skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
 
+    <SkipType name="Nexus.Reports.*"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+
     <SkipType name="Nexus.Views.DashboardVm"
               skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
 
