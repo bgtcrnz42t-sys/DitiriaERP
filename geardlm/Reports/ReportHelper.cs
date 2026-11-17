@@ -19,17 +19,21 @@ namespace Nexus.Reports
                 "ar" => new CultureInfo("ar-DZ"),
                 "fr" => new CultureInfo("fr-FR"),
                 "en" => new CultureInfo("en-US"),
-                _ => new CultureInfo("en-US")
+                _ => Strings.Culture ?? Thread.CurrentThread.CurrentUICulture ?? new CultureInfo("ar-DZ")
             };
         }
 
         internal static IDisposable PushInvoiceCulture()
         {
-            var savedCulture = Strings.Culture;
+            var savedStringsCulture = Strings.Culture;
+            var savedThreadCulture = Thread.CurrentThread.CurrentUICulture;
             var invCulture = GetInvoiceCulture();
             if (invCulture != null)
+            {
                 Strings.Culture = invCulture;
-            return new CultureScope(savedCulture);
+                Thread.CurrentThread.CurrentUICulture = invCulture;
+            }
+            return new CultureScope(savedStringsCulture, savedThreadCulture);
         }
 
         internal static bool IsRtl
@@ -72,9 +76,20 @@ namespace Nexus.Reports
 
         private sealed class CultureScope : IDisposable
         {
-            private readonly CultureInfo _saved;
-            public CultureScope(CultureInfo saved) { _saved = saved; }
-            public void Dispose() { Strings.Culture = _saved; }
+            private readonly CultureInfo _savedStrings;
+            private readonly CultureInfo _savedThread;
+
+            public CultureScope(CultureInfo savedStrings, CultureInfo savedThread)
+            {
+                _savedStrings = savedStrings;
+                _savedThread = savedThread;
+            }
+
+            public void Dispose()
+            {
+                Strings.Culture = _savedStrings;
+                Thread.CurrentThread.CurrentUICulture = _savedThread;
+            }
         }
     }
 }
