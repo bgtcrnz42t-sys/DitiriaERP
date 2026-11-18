@@ -209,7 +209,8 @@ namespace Nexus.Services
                                 {
                                     var devDt = DatabaseService.Query(
                                         "SELECT FIRST 1 IsAuthorized FROM MobileDevices WHERE DeviceID = @id",
-                                        new[] { new FbParameter("@id", devId) });
+                                        new[] { new FbParameter("@id", devId) },
+                                        suppressErrorDialog: true);
                                     if (devDt.Rows.Count == 0 ||
                                         devDt.Rows[0]["IsAuthorized"] == DBNull.Value ||
                                         Convert.ToInt32(devDt.Rows[0]["IsAuthorized"]) != 1)
@@ -263,7 +264,8 @@ namespace Nexus.Services
                                                 new FbParameter("@name", deviceName),
                                                 new FbParameter("@ip", ip),
                                                 new FbParameter("@now", now)
-                                            });
+                                            },
+                                            suppressErrorDialog: true);
                                     }
                                     catch { }
                                 }
@@ -332,7 +334,7 @@ namespace Nexus.Services
 
                                     if (validation.Kind == RpcOperationKind.Query)
                                     {
-                                        var dt = DatabaseService.Query(validation.NormalizedSql, sqlParams);
+                                        var dt = DatabaseService.Query(validation.NormalizedSql, sqlParams, suppressErrorDialog: true);
                                         var rows = new List<Dictionary<string, object?>>();
                                         foreach (DataRow row in dt.Rows)
                                         {
@@ -345,7 +347,7 @@ namespace Nexus.Services
                                     }
                                     else
                                     {
-                                        int rowsAffected = DatabaseService.Execute(validation.NormalizedSql, sqlParams);
+                                        int rowsAffected = DatabaseService.Execute(validation.NormalizedSql, sqlParams, suppressErrorDialog: true);
                                         await WriteEncryptedResponse(context, new RpcResultDto { success = true, type = "execute", rowsAffected = rowsAffected }, mobileSecret);
                                     }
                                 }
@@ -425,7 +427,8 @@ namespace Nexus.Services
                                 new FbParameter("@name", deviceName),
                                 new FbParameter("@ip", "Cloud-WAN"),
                                 new FbParameter("@now", now)
-                            });
+                            },
+                            suppressErrorDialog: true);
                     }
                     catch { }
                 }
@@ -493,7 +496,7 @@ namespace Nexus.Services
                 {
                     if (validation.Kind == RpcOperationKind.Query)
                     {
-                        var dt = DatabaseService.Query(validation.NormalizedSql, sqlParams);
+                        var dt = DatabaseService.Query(validation.NormalizedSql, sqlParams, suppressErrorDialog: true);
                         var rows = new List<Dictionary<string, object?>>();
                         foreach (DataRow row in dt.Rows)
                         {
@@ -506,7 +509,7 @@ namespace Nexus.Services
                     }
                     else
                     {
-                        int rowsAffected = DatabaseService.Execute(validation.NormalizedSql, sqlParams);
+                        int rowsAffected = DatabaseService.Execute(validation.NormalizedSql, sqlParams, suppressErrorDialog: true);
                         return (200, EncryptResponseString(new { success = true, type = "execute", rowsAffected }, mobileSecret));
                     }
                 }

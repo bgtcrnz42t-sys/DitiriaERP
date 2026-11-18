@@ -651,7 +651,7 @@ namespace Nexus
             }
         }
 
-        public static DataTable Query(string sql, DbParameter[]? parameters = null)
+        public static DataTable Query(string sql, DbParameter[]? parameters = null, bool suppressErrorDialog = false)
         {
             VerifyLicenseIntegrity();
             var dt = new DataTable();
@@ -667,7 +667,7 @@ namespace Nexus
             catch (Exception ex)
             {
                 AppLogger.Error("Database", $"Query failed: {ex.Message}", ex);
-                if (!string.IsNullOrEmpty(ConnStr))
+                if (!suppressErrorDialog && !string.IsNullOrEmpty(ConnStr))
                 {
                     try
                     {
@@ -918,7 +918,7 @@ namespace Nexus
             }
         }
 
-        public static int Execute(string sql, DbParameter[]? parameters = null)
+        public static int Execute(string sql, DbParameter[]? parameters = null, bool suppressErrorDialog = false)
         {
             VerifyLicenseIntegrity();
             try
@@ -932,7 +932,7 @@ namespace Nexus
             catch (Exception ex)
             {
                 AppLogger.Error("Database", $"Execute failed: {ex.Message}", ex);
-                if (!string.IsNullOrEmpty(ConnStr))
+                if (!suppressErrorDialog && !string.IsNullOrEmpty(ConnStr))
                 {
                     try
                     {
