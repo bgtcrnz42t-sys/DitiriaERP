@@ -1044,7 +1044,7 @@ namespace Nexus.Views
         {
             try
             {
-                string currentVer = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "26.11.26";
+                string currentVer = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "26.11.27";
                 if (File.Exists(WhatsNewMarkerPath))
                 {
                     string seen = File.ReadAllText(WhatsNewMarkerPath).Trim();
@@ -1065,7 +1065,7 @@ namespace Nexus.Views
         {
             try
             {
-                string currentVer = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "26.11.26";
+                string currentVer = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "26.11.27";
                 Directory.CreateDirectory(DatabaseService.DataDir);
                 File.WriteAllText(WhatsNewMarkerPath, currentVer);
             }
@@ -1074,7 +1074,7 @@ namespace Nexus.Views
 
         private void InitWhatsNewCarousel()
         {
-            string currentVer = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "26.11.26";
+            string currentVer = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "26.11.27";
             txtWhatsNewVersionBadge.Text = string.Format(Strings.whats_new_badge, currentVer);
             btnWhatsNewPrev.Content = Strings.whats_new_btn_prev;
 

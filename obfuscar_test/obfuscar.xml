@@ -90,6 +90,21 @@
               skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" />
 
     <!-- ============================================================ -->
+    <!--  BLOCK 4.5 — ASP.NET CORE KESTREL API SERVICES & DTOs       -->
+    <!--  Required for EndpointRouting Reflection & System.Text.Json -->
+    <!-- ============================================================ -->
+    <SkipType name="Nexus.Services.ApiHostService*"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+    <SkipType name="Nexus.Services.RpcRequest"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+    <SkipType name="Nexus.Services.DbParamDto"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+    <SkipType name="Nexus.Services.EncryptedWrapper"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+    <SkipType name="Nexus.Services.ScannerScanRequest"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+
+    <!-- ============================================================ -->
     <!--  BLOCK 5 — SENSITIVE BACKEND SERVICES (MAXIMUM SECURITY)    -->
     <!--  All backend types, methods, properties, fields, and        -->
     <!--  strings are heavily encrypted and renamed to unreadable    -->
