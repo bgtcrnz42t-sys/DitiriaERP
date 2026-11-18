@@ -228,12 +228,9 @@ namespace Nexus.Services
                         {
                             endpoints.MapGet("/api/health", async context =>
                             {
-                                await context.Response.WriteAsJsonAsync(new
-                                {
-                                    status = "OK",
-                                    time = DateTime.Now,
-                                    server = baseUrl
-                                });
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                string timeStr = DateTime.Now.ToString("o");
+                                await context.Response.WriteAsync($"{{\"status\":\"OK\",\"time\":\"{timeStr}\",\"server\":\"{EscapeJson(baseUrl)}\"}}");
                             });
 
                             endpoints.MapGet("/api/mobile/connect", async context =>
@@ -244,7 +241,8 @@ namespace Nexus.Services
                                     !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(mobileSecret)))
                                 {
                                     context.Response.StatusCode = 401;
-                                    await context.Response.WriteAsJsonAsync(new { success = false, error = "Invalid key" });
+                                    context.Response.ContentType = "application/json; charset=utf-8";
+                                    await context.Response.WriteAsync("{\"success\":false,\"error\":\"Invalid key\"}");
                                     return;
                                 }
 
@@ -280,12 +278,8 @@ namespace Nexus.Services
                                     effectiveServer = CloudTunnelService.GatewayUrl.TrimEnd('/');
                                 }
 
-                                await context.Response.WriteAsJsonAsync(new
-                                {
-                                    success = true,
-                                    message = "Connected successfully",
-                                    server = effectiveServer
-                                });
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                await context.Response.WriteAsync($"{{\"success\":true,\"message\":\"Connected successfully\",\"server\":\"{EscapeJson(effectiveServer)}\"}}");
                             });
 
                             endpoints.MapPost("/api/rpc", async context =>
@@ -295,7 +289,7 @@ namespace Nexus.Services
                                     var mobileSecret = DatabaseService.GetMobileSecret();
                                     if (string.IsNullOrEmpty(mobileSecret))
                                     {
-                                        await WriteEncryptedResponse(context, new { success = false, error = "MobileSecret not configured" }, mobileSecret);
+                                        await WriteEncryptedResponse(context, new RpcResultDto { success = false, error = "MobileSecret not configured" }, mobileSecret);
                                         return;
                                     }
 
@@ -310,7 +304,7 @@ namespace Nexus.Services
                                         var decryptedJson = EncryptionService.Decrypt(encryptedObj.data, mobileSecret);
                                         if (decryptedJson == null)
                                         {
-                                            await WriteEncryptedResponse(context, new { success = false, error = "Decryption failed" }, mobileSecret);
+                                            await WriteEncryptedResponse(context, new RpcResultDto { success = false, error = "Decryption failed" }, mobileSecret);
                                             return;
                                         }
                                         rpcRequest = DeserializeOrNull<RpcRequest>(decryptedJson);
@@ -322,7 +316,7 @@ namespace Nexus.Services
 
                                     if (rpcRequest == null || string.IsNullOrWhiteSpace(rpcRequest.Sql))
                                     {
-                                        await WriteEncryptedResponse(context, new { success = false, error = "Invalid request: SQL required" }, mobileSecret);
+                                        await WriteEncryptedResponse(context, new RpcResultDto { success = false, error = "Invalid request: SQL required" }, mobileSecret);
                                         return;
                                     }
 
@@ -330,7 +324,7 @@ namespace Nexus.Services
                                     if (!validation.IsAllowed)
                                     {
                                         AppLogger.Warn("ApiRpc", $"Blocked SQL RPC: {validation.Reason}");
-                                        await WriteEncryptedResponse(context, new { success = false, error = validation.Reason }, mobileSecret);
+                                        await WriteEncryptedResponse(context, new RpcResultDto { success = false, error = validation.Reason }, mobileSecret);
                                         return;
                                     }
 
@@ -347,18 +341,18 @@ namespace Nexus.Services
                                                 dict[dt.Columns[i].ColumnName] = row[i] == DBNull.Value ? null : row[i];
                                             rows.Add(dict);
                                         }
-                                        await WriteEncryptedResponse(context, new { success = true, type = "query", rows, count = rows.Count }, mobileSecret);
+                                        await WriteEncryptedResponse(context, new RpcResultDto { success = true, type = "query", rows = rows, count = rows.Count }, mobileSecret);
                                     }
                                     else
                                     {
                                         int rowsAffected = DatabaseService.Execute(validation.NormalizedSql, sqlParams);
-                                        await WriteEncryptedResponse(context, new { success = true, type = "execute", rowsAffected }, mobileSecret);
+                                        await WriteEncryptedResponse(context, new RpcResultDto { success = true, type = "execute", rowsAffected = rowsAffected }, mobileSecret);
                                     }
                                 }
                                 catch (Exception ex)
                                 {
                                     AppLogger.Error("ApiRpc", "RPC execution failed.", ex);
-                                    await WriteEncryptedResponse(context, new { success = false, error = "Query execution failed" }, DatabaseService.GetMobileSecret());
+                                    await WriteEncryptedResponse(context, new RpcResultDto { success = false, error = "Query execution failed" }, DatabaseService.GetMobileSecret());
                                 }
                             });
 
@@ -370,12 +364,14 @@ namespace Nexus.Services
                                 var scanReq = TryDeserialize<ScannerScanRequest>(body);
                                 if (scanReq == null || string.IsNullOrWhiteSpace(scanReq.Barcode))
                                 {
-                                    await context.Response.WriteAsJsonAsync(new { success = false, error = "Missing barcode" });
+                                    context.Response.ContentType = "application/json; charset=utf-8";
+                                    await context.Response.WriteAsync("{\"success\":false,\"error\":\"Missing barcode\"}");
                                     return;
                                 }
                                 Debug.WriteLine("Scanner received: " + scanReq.Barcode);
                                 ScannerReceiver.FireBarcodeScanned(scanReq.Barcode);
-                                await context.Response.WriteAsJsonAsync(new { success = true, received = scanReq.Barcode });
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                await context.Response.WriteAsync($"{{\"success\":true,\"received\":\"{EscapeJson(scanReq.Barcode)}\"}}");
                             });
                         });
                     });
@@ -551,17 +547,24 @@ namespace Nexus.Services
             return result;
         }
 
+        private static string EscapeJson(string? value)
+        {
+            if (string.IsNullOrEmpty(value)) return "";
+            return System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(value);
+        }
+
         private static async Task WriteEncryptedResponse(HttpContext context, object responseObj, string secret)
         {
             var json = JsonSerializer.Serialize(responseObj);
+            context.Response.ContentType = "application/json; charset=utf-8";
             if (!string.IsNullOrEmpty(secret))
             {
                 var encrypted = EncryptionService.Encrypt(json, secret);
-                await context.Response.WriteAsJsonAsync(new EncryptedWrapper { data = encrypted });
+                await context.Response.WriteAsync($"{{\"data\":\"{EscapeJson(encrypted)}\"}}");
             }
             else
             {
-                await context.Response.WriteAsJsonAsync(responseObj);
+                await context.Response.WriteAsync(json);
             }
         }
 
@@ -598,6 +601,16 @@ namespace Nexus.Services
     // ─────────────────────────────────────────────
     // DTOs
     // ─────────────────────────────────────────────
+
+    public class RpcResultDto
+    {
+        public bool success { get; set; }
+        public string? error { get; set; }
+        public string? type { get; set; }
+        public List<Dictionary<string, object?>>? rows { get; set; }
+        public int? count { get; set; }
+        public int? rowsAffected { get; set; }
+    }
 
     public class RpcRequest
     {

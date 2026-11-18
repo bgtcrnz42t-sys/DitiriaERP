@@ -103,6 +103,8 @@
               skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
     <SkipType name="Nexus.Services.ScannerScanRequest"
               skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+    <SkipType name="Nexus.Services.RpcResultDto"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
 
     <!-- ============================================================ -->
     <!--  BLOCK 5 — SENSITIVE BACKEND SERVICES (MAXIMUM SECURITY)    -->

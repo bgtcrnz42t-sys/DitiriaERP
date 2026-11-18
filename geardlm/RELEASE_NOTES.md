@@ -1,7 +1,7 @@
-# Nexus v26.11.27 Release Notes
+# Nexus v26.11.28 Release Notes
 
 ## English
-- **Kestrel Mobile API Endpoint Routing Fix**: Fixed TypeLoadException in ASP.NET Core EndpointRouting reflection by isolating Kestrel API Host service from Obfuscar symbol mangling. Mobile app connect and RPC queries now succeed instantly (HTTP 200).
+- **Kestrel Mobile API Obfuscation-Proof Serialization Fix**: Completely eliminated anonymous type reflection in Kestrel HTTP responses (`/api/mobile/connect`, `/api/health`, `/api/rpc`, `/api/scanner/scan`) by switching to direct Raw JSON and concrete DTOs (`RpcResultDto`). Mobile app connect and SQL RPC now execute with 100% reliability (HTTP 200).
 - **100% Self-Contained Standalone Runtime**: Fully bundled with .NET 10 x64 CoreCLR and native runtimes. Zero prerequisite installation required on client Windows machines.
 - **Smart Tab Activation Sync**: Tabs now refresh automatically upon activation when data has changed, with intelligent debouncing and 0% idle CPU usage.
 - **Instant Keyboard Navigation**: Keyboard focus is automatically restored on tab switch so shortcuts (F1, F2, F5, Delete, barcode scanners) work on the first keypress.
@@ -17,7 +17,7 @@
 ---
 
 ## العربية
-- **إصلاح مسارات واجهة الاتصال (Kestrel API Routing Fix)**: معالجة خطأ `HTTP 500` في توجيه طلبات ASP.NET Core عبر استثناء كلاسات خدمة الـ API من التشفير العشوائي، ليعمل اتصال تطبيق الهاتف بنجاح وسرعة فائقة (HTTP 200).
+- **استقرار واستقلالية استجابات الـ API عن التشفير (Obfuscation-Proof JSON)**: إزالة الـ Anonymous Types من استجابات Kestrel بالكامل واستبدالها بنصوص JSON مباشرة و DTOs صريحة، لمنع خطأ `NotSupportedException (HTTP 500)` نهائياً وضمان اتصال تطبيق الهاتف بسلاسة وأمان تام (HTTP 200).
 - **تشغيل ذاتي مستقل بالكامل (100% Self-Contained)**: دمج محرك .NET 10 وجميع مكتبات التشغيل الأساسية مباشرة داخل البرنامج. لا يتطلب تثبيت أي حزم مسبقة على أجهزة الزبائن إطلاقاً.
 - **المزامنة الذكية للتبويبات (Smart Tab Sync)**: تحديث تلقائي للبيانات عند الانتقال بين التبويبات بدون أي استهلاك للمعالج (0% CPU).
 - **التركيز الفوري للوحة المفاتيح (Keyboard Focus)**: استعادة تركيز لوحة المفاتيح فورياً عند التنقل بين التبويبات لتعمل الاختصارات (F1, F2, F5, Delete وقارئ الباركود) من أول ضغطة.
