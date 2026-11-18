@@ -1,6 +1,7 @@
-# Nexus v26.11.25 Release Notes
+# Nexus v26.11.26 Release Notes
 
 ## English
+- **100% Self-Contained Standalone Runtime**: Fully bundled with .NET 10 x64 CoreCLR and native runtimes. Zero prerequisite installation required on client Windows machines.
 - **Smart Tab Activation Sync**: Tabs now refresh automatically upon activation when data has changed, with intelligent debouncing and 0% idle CPU usage.
 - **Instant Keyboard Navigation**: Keyboard focus is automatically restored on tab switch so shortcuts (F1, F2, F5, Delete, barcode scanners) work on the first keypress.
 - **Dedicated Shop Name & Proprietor Architecture**:
@@ -15,6 +16,7 @@
 ---
 
 ## العربية
+- **تشغيل ذاتي مستقل بالكامل (100% Self-Contained)**: دمج محرك .NET 10 وجميع مكتبات التشغيل الأساسية مباشرة داخل البرنامج. لا يتطلب تثبيت أي حزم مسبقة على أجهزة الزبائن إطلاقاً.
 - **المزامنة الذكية للتبويبات (Smart Tab Sync)**: تحديث تلقائي للبيانات عند الانتقال بين التبويبات بدون أي استهلاك للمعالج (0% CPU).
 - **التركيز الفوري للوحة المفاتيح (Keyboard Focus)**: استعادة تركيز لوحة المفاتيح فورياً عند التنقل بين التبويبات لتعمل الاختصارات (F1, F2, F5, Delete وقارئ الباركود) من أول ضغطة.
 - **الفصل التام بين اسم المحل واسم المالك**:
@@ -28,11 +30,16 @@
 ---
 
 ## Français
+- **Autonome à 100% (Self-Contained)**: Intégration complète du moteur d'exécution .NET 10 x64. Aucun prérequis à installer sur les postes clients.
 - **Synchronisation Intelligente des Onglets**: Rafraîchissement automatique à l'activation des onglets sans consommation CPU (0% CPU).
 - **Focus Clavier Immédiat**: Restauration instantanée du focus clavier lors du changement d'onglet (F1, F2, F5, Delete, lecteurs code-barres).
 - **Distinction Enseigne & Propriétaire**:
   - Champ dédié au nom du magasin lors de la création du compte.
   - Affichage de l'enseigne dans le titre principal de la fenêtre.
+  - Préservation et affichage du nom du Propriétaire / Gérant dans le bloc légal des Factures A4 et tickets de caisse.
+  - Champ propriétaire dédié dans les Paramètres.
+- **Systèmes de Langues Isolés**: Séparation complète entre la langue de l'interface et celle des documents/factures.
+- **Prêt pour l'application Mobile**: Prise en charge complète de la passerelle cloud 4G/5G pour le suivi mobile à distance.
   - Préservation et affichage du nom du Propriétaire / Gérant dans le bloc légal des Factures A4 et tickets de caisse.
   - Champ propriétaire dédié dans les Paramètres.
 - **Systèmes de Langues Isolés**: Séparation complète entre la langue de l'interface et celle des documents/factures.

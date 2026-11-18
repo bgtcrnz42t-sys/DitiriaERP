@@ -23,7 +23,11 @@ $Root = $PSScriptRoot
 $ProjectDir = Join-Path $Root "geardlm"
 $Csproj = Join-Path $ProjectDir "Nexus.csproj"
 $TestCsproj = Join-Path $Root "Nexus.Tests\Nexus.Tests.csproj"
-$BinRelease = Join-Path $ProjectDir "bin\Release\net10.0-windows"
+$BinRelease = if (Test-Path (Join-Path $ProjectDir "bin\Release\net10.0-windows\win-x64")) {
+    Join-Path $ProjectDir "bin\Release\net10.0-windows\win-x64"
+} else {
+    Join-Path $ProjectDir "bin\Release\net10.0-windows"
+}
 $NativeDllSource = Join-Path $Root "NexusCoreNative\bin\Release\net10.0\win-x64\native\NexusCoreNative.dll"
 $ObfuscarDir = Join-Path $Root "obfuscar_test"
 $ObfuscarXml = Join-Path $ObfuscarDir "obfuscar.xml"
