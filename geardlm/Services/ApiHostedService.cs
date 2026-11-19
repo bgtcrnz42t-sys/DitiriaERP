@@ -236,10 +236,10 @@ namespace Nexus.Services
 
                             endpoints.MapGet("/api/mobile/connect", async context =>
                             {
-                                var key = context.Request.Query["key"].FirstOrDefault();
-                                var mobileSecret = DatabaseService.GetMobileSecret();
+                                var key = (context.Request.Query["key"].FirstOrDefault() ?? "").Trim();
+                                var mobileSecret = (DatabaseService.GetMobileSecret() ?? "").Trim();
                                 if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(mobileSecret) ||
-                                    !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(mobileSecret)))
+                                    !string.Equals(key, mobileSecret, StringComparison.OrdinalIgnoreCase))
                                 {
                                     context.Response.StatusCode = 401;
                                     context.Response.ContentType = "application/json; charset=utf-8";
@@ -408,8 +408,10 @@ namespace Nexus.Services
                 string deviceId = queryParams.GetValueOrDefault("deviceId", "");
                 string deviceName = queryParams.GetValueOrDefault("deviceName", "");
 
+                key = key.Trim();
+                mobileSecret = (mobileSecret ?? "").Trim();
                 if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(mobileSecret) ||
-                    !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(mobileSecret)))
+                    !string.Equals(key, mobileSecret, StringComparison.OrdinalIgnoreCase))
                 {
                     return (401, JsonSerializer.Serialize(new { success = false, error = "Invalid key" }));
                 }
