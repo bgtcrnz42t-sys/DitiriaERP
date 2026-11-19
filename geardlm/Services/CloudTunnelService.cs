@@ -253,14 +253,12 @@ namespace Nexus.Services
                 if (string.IsNullOrWhiteSpace(hwid))
                     hwid = Environment.MachineName;
 
-                var payload = new
-                {
-                    shop = hwid,
-                    key = DatabaseService.GetMobileSecret(),
-                    targetUrl = tunnelUrl
-                };
+                string secret = DatabaseService.GetMobileSecret() ?? "";
+                string escHwid = (hwid ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
+                string escKey = secret.Replace("\\", "\\\\").Replace("\"", "\\\"");
+                string escUrl = (tunnelUrl ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
 
-                string json = JsonSerializer.Serialize(payload);
+                string json = $"{{\"shop\":\"{escHwid}\",\"key\":\"{escKey}\",\"targetUrl\":\"{escUrl}\"}}";
                 using var content = new StringContent(json, Encoding.UTF8, "application/json");
 
                 string targetEndpoint = $"{GatewayUrl.TrimEnd('/')}/api/register";
