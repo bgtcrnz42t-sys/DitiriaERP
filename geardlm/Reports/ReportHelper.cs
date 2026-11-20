@@ -11,9 +11,9 @@ namespace Nexus.Reports
 {
     internal static class ReportHelper
     {
-        internal static CultureInfo GetInvoiceCulture()
+        internal static CultureInfo GetInvoiceCulture(string? langOverride = null)
         {
-            var lang = PrintSettingsManager.GetSettings().InvoiceLanguage;
+            var lang = !string.IsNullOrEmpty(langOverride) ? langOverride : PrintSettingsManager.GetSettings().InvoiceLanguage;
             return lang switch
             {
                 "ar" => new CultureInfo("ar-DZ"),
@@ -23,11 +23,11 @@ namespace Nexus.Reports
             };
         }
 
-        internal static IDisposable PushInvoiceCulture()
+        internal static IDisposable PushInvoiceCulture(string? langOverride = null)
         {
             var savedStringsCulture = Strings.Culture;
             var savedThreadCulture = Thread.CurrentThread.CurrentUICulture;
-            var invCulture = GetInvoiceCulture();
+            var invCulture = GetInvoiceCulture(langOverride);
             if (invCulture != null)
             {
                 Strings.Culture = invCulture;

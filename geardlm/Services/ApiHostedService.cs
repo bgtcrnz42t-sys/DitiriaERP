@@ -375,6 +375,34 @@ namespace Nexus.Services
                                 context.Response.ContentType = "application/json; charset=utf-8";
                                 await context.Response.WriteAsync($"{{\"success\":true,\"received\":\"{EscapeJson(scanReq.Barcode)}\"}}");
                             });
+
+                            endpoints.MapGet("/api/reports/invoice-pdf", async context =>
+                            {
+                                string inv = (context.Request.Query["inv"].FirstOrDefault() ?? "").Trim();
+                                string type = (context.Request.Query["type"].FirstOrDefault() ?? "a4").Trim();
+                                string lang = (context.Request.Query["lang"].FirstOrDefault() ?? "").Trim();
+
+                                if (string.IsNullOrEmpty(inv))
+                                {
+                                    context.Response.StatusCode = 400;
+                                    context.Response.ContentType = "application/json; charset=utf-8";
+                                    await context.Response.WriteAsync("{\"success\":false,\"error\":\"Invoice number required\"}");
+                                    return;
+                                }
+
+                                byte[]? pdfBytes = await InvoiceReportApiService.GenerateInvoicePdfAsync(inv, type, lang);
+                                if (pdfBytes == null || pdfBytes.Length == 0)
+                                {
+                                    context.Response.StatusCode = 404;
+                                    context.Response.ContentType = "application/json; charset=utf-8";
+                                    await context.Response.WriteAsync("{\"success\":false,\"error\":\"Invoice not found or generation failed\"}");
+                                    return;
+                                }
+
+                                context.Response.ContentType = "application/pdf";
+                                context.Response.Headers["Content-Disposition"] = $"inline; filename=\"Invoice_{inv}.pdf\"";
+                                await context.Response.Body.WriteAsync(pdfBytes, 0, pdfBytes.Length);
+                            });
                         });
                     });
                 })
@@ -454,6 +482,24 @@ namespace Nexus.Services
 
                 ScannerReceiver.FireBarcodeScanned(scanReq.Barcode);
                 return (200, JsonSerializer.Serialize(new { success = true, received = scanReq.Barcode }));
+            }
+
+            // 3.1 Invoice PDF Report Generation
+            if (path.Equals("/api/reports/invoice-pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                var queryParams = ParseQueryString(query);
+                string inv = queryParams.GetValueOrDefault("inv", "");
+                string type = queryParams.GetValueOrDefault("type", "a4");
+                string lang = queryParams.GetValueOrDefault("lang", "");
+
+                var pdfBytes = await InvoiceReportApiService.GenerateInvoicePdfAsync(inv, type, lang);
+                if (pdfBytes == null || pdfBytes.Length == 0)
+                {
+                    return (404, JsonSerializer.Serialize(new { success = false, error = "Invoice not found or generation failed" }));
+                }
+
+                string base64 = Convert.ToBase64String(pdfBytes);
+                return (200, JsonSerializer.Serialize(new { success = true, pdfBase64 = base64 }));
             }
 
             // 4. Remote Procedure Call (RPC)
