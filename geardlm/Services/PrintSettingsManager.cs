@@ -7,9 +7,7 @@ namespace Nexus.Services
     public static class PrintSettingsManager
     {
         private static readonly string _folderPath = DatabaseService.DataDir;
-
         private static readonly string _filePath = Path.Combine(_folderPath, "printsettings.json");
-
         private static DatabaseService.PrintSettings? _cached;
 
         public static DatabaseService.PrintSettings GetSettings()
@@ -17,9 +15,46 @@ namespace Nexus.Services
             if (_cached != null)
                 return _cached;
 
-            var settings = LoadFromFile();
+            DatabaseService.PrintSettings? settings = null;
+
+            // 1. Try loading from Database (Single Source of Truth)
+            try
+            {
+                string? dbJson = DatabaseService.GetPrintSettingsJsonFromDb();
+                if (!string.IsNullOrWhiteSpace(dbJson))
+                {
+                    settings = JsonSerializer.Deserialize<DatabaseService.PrintSettings>(dbJson);
+                }
+            }
+            catch { }
+
+            // 2. Fallback to local JSON file
             if (settings == null)
+            {
+                settings = LoadFromFile();
+                if (settings != null)
+                {
+                    // Migrate file settings to DB so DB is initialized
+                    try
+                    {
+                        string fileJson = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
+                        DatabaseService.SavePrintSettingsJsonToDb(fileJson);
+                    }
+                    catch { }
+                }
+            }
+
+            // 3. Defaults if neither exists
+            if (settings == null)
+            {
                 settings = new DatabaseService.PrintSettings();
+                try
+                {
+                    string defaultJson = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
+                    DatabaseService.SavePrintSettingsJsonToDb(defaultJson);
+                }
+                catch { }
+            }
 
             _cached = settings;
             return settings;
@@ -29,14 +64,24 @@ namespace Nexus.Services
         {
             try
             {
+                _cached = settings;
+                string json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
+
+                // 1. Save to Database (Centralized)
+                DatabaseService.SavePrintSettingsJsonToDb(json);
+
+                // 2. Save to local file as backup / offline cache
                 if (!Directory.Exists(_folderPath))
                     Directory.CreateDirectory(_folderPath);
 
-                string json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
                 File.WriteAllText(_filePath, json);
-                _cached = settings;
             }
             catch { }
+        }
+
+        public static void InvalidateCache()
+        {
+            _cached = null;
         }
 
         public static void MigrateFromDb()

@@ -503,6 +503,53 @@ namespace Nexus
             catch { }
         }
 
+        /// <summary>
+        /// Ensures AppSettings has PrintSettingsJson column for centralized print/report settings across Desktop & Mobile. Idempotent.
+        /// </summary>
+        public static void EnsurePrintSettingsColumn()
+        {
+            if (string.IsNullOrEmpty(ConnStr)) return;
+            try
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                ExecIgnore(conn, "ALTER TABLE AppSettings ADD PrintSettingsJson BLOB SUB_TYPE TEXT");
+            }
+            catch { }
+        }
+
+        public static string? GetPrintSettingsJsonFromDb()
+        {
+            if (string.IsNullOrEmpty(ConnStr)) return null;
+            try
+            {
+                EnsurePrintSettingsColumn();
+                var dt = Query("SELECT FIRST 1 PrintSettingsJson FROM AppSettings WHERE ID = 1", suppressErrorDialog: true);
+                if (dt.Rows.Count > 0 && dt.Columns.Contains("PrintSettingsJson") && dt.Rows[0]["PrintSettingsJson"] != DBNull.Value)
+                {
+                    string json = dt.Rows[0]["PrintSettingsJson"]?.ToString() ?? "";
+                    if (!string.IsNullOrWhiteSpace(json))
+                        return json;
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        public static bool SavePrintSettingsJsonToDb(string json)
+        {
+            if (string.IsNullOrEmpty(ConnStr)) return false;
+            try
+            {
+                EnsurePrintSettingsColumn();
+                int rows = Execute("UPDATE AppSettings SET PrintSettingsJson = @json WHERE ID = 1",
+                    new FbParameter[] { new FbParameter("@json", json ?? "") }, suppressErrorDialog: true);
+                return rows > 0;
+            }
+            catch { }
+            return false;
+        }
+
         /// <summary>Loads persisted column visibility preferences into a dictionary.</summary>
         public static Dictionary<string, bool> LoadColumnVisibility()
         {
@@ -1145,6 +1192,7 @@ namespace Nexus
             public string InvoiceLanguage { get; set; } = "";
             public bool SkipPrintDialog { get; set; } = false;
             public bool DisableLogo { get; set; } = false;
+            public bool ShowDebtSummary { get; set; } = true;
             public bool ShowShopNIF { get; set; } = true;
             public bool ShowShopICE { get; set; } = true;
             public bool ShowShopRC { get; set; } = true;

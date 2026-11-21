@@ -414,6 +414,49 @@ namespace Nexus.Services
                                 context.Response.Headers["Content-Disposition"] = $"inline; filename=\"Invoice_{inv}.pdf\"";
                                 await context.Response.Body.WriteAsync(pdfBytes, 0, pdfBytes.Length);
                             });
+
+                            endpoints.MapGet("/api/settings/print", async context =>
+                            {
+                                var settings = PrintSettingsManager.GetSettings();
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                await context.Response.WriteAsync(JsonSerializer.Serialize(settings));
+                            });
+
+                            endpoints.MapPost("/api/settings/print", async context =>
+                            {
+                                using var reader = new StreamReader(context.Request.Body);
+                                string body = await reader.ReadToEndAsync();
+                                if (string.IsNullOrWhiteSpace(body))
+                                {
+                                    context.Response.StatusCode = 400;
+                                    context.Response.ContentType = "application/json; charset=utf-8";
+                                    await context.Response.WriteAsync("{\"success\":false,\"error\":\"Empty payload\"}");
+                                    return;
+                                }
+
+                                try
+                                {
+                                    var settings = JsonSerializer.Deserialize<DatabaseService.PrintSettings>(body);
+                                    if (settings != null)
+                                    {
+                                        PrintSettingsManager.SaveSettings(settings);
+                                        context.Response.ContentType = "application/json; charset=utf-8";
+                                        await context.Response.WriteAsync("{\"success\":true,\"message\":\"Settings saved successfully\"}");
+                                        return;
+                                    }
+                                }
+                                catch (Exception ex)
+                                {
+                                    context.Response.StatusCode = 400;
+                                    context.Response.ContentType = "application/json; charset=utf-8";
+                                    await context.Response.WriteAsync($"{{\"success\":false,\"error\":{JsonSerializer.Serialize(ex.Message)}}}");
+                                    return;
+                                }
+
+                                context.Response.StatusCode = 400;
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                await context.Response.WriteAsync("{\"success\":false,\"error\":\"Invalid payload\"}");
+                            });
                         });
                     });
                 })
@@ -587,6 +630,33 @@ namespace Nexus.Services
                 {
                     AppLogger.Error("ApiRpc", "Cloud RPC execution failed.", ex);
                     return (200, EncryptResponseString(new { success = false, error = "Query execution failed" }, mobileSecret));
+                }
+            }
+
+            // 5. Print & Report Settings Sync
+            if (path.Equals("/api/settings/print", StringComparison.OrdinalIgnoreCase))
+            {
+                if (method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+                {
+                    try
+                    {
+                        var settings = JsonSerializer.Deserialize<DatabaseService.PrintSettings>(body);
+                        if (settings != null)
+                        {
+                            PrintSettingsManager.SaveSettings(settings);
+                            return (200, JsonSerializer.Serialize(new { success = true, message = "Settings saved successfully" }));
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        return (400, JsonSerializer.Serialize(new { success = false, error = ex.Message }));
+                    }
+                    return (400, JsonSerializer.Serialize(new { success = false, error = "Invalid payload" }));
+                }
+                else
+                {
+                    var settings = PrintSettingsManager.GetSettings();
+                    return (200, JsonSerializer.Serialize(settings));
                 }
             }
 
