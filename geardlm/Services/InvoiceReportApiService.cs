@@ -268,28 +268,32 @@ namespace Nexus.Services
             }
         }
 
-        public static async Task<byte[]?> GenerateStockAlertPdfAsync(InvoicePdfOptions? options = null)
+        public static Task<byte[]?> GenerateStockAlertPdfAsync(InvoicePdfOptions? options = null)
+        {
+            return GenerateStockReportPdfAsync("alert", options);
+        }
+
+        public static async Task<byte[]?> GenerateStockReportPdfAsync(string mode = "alert", InvoicePdfOptions? options = null)
         {
             try
             {
                 try { QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community; } catch { }
 
-                string sql = @"
+                string cleanMode = (mode ?? "alert").Trim().ToLowerInvariant();
+                string whereClause = cleanMode switch
+                {
+                    "out" or "rupture" => "WHERE Quant <= 0",
+                    "all" => "WHERE 1=1",
+                    _ => "WHERE Quant <= Stock_Min OR Quant <= 0"
+                };
+
+                string sql = $@"
                     SELECT ID_Article, Reference, Code_barres, Designation, Marque, Category, Unit, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail
                     FROM Stock
-                    WHERE Quant <= Stock_Min OR Quant <= 0
+                    {whereClause}
                     ORDER BY Designation ASC";
 
                 DataTable dt = await DatabaseService.QueryAsync(sql);
-                bool hasAlertItems = dt != null && dt.Rows.Count > 0;
-                if (!hasAlertItems)
-                {
-                    // Fallback to all stock items if no alert items found so report never fails
-                    dt = await DatabaseService.QueryAsync(@"
-                        SELECT ID_Article, Reference, Code_barres, Designation, Marque, Category, Unit, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail
-                        FROM Stock
-                        ORDER BY Designation ASC");
-                }
 
                 var shop = await DatabaseService.GetShopInfoAsync();
                 var items = new List<StockReportItem>();
@@ -325,9 +329,16 @@ namespace Nexus.Services
                             shop.ShowLogo = false;
                         }
 
+                        Func<string> subTitleFunc = cleanMode switch
+                        {
+                            "out" or "rupture" => () => Resources.Strings.stock_reports_status_out_of_stock,
+                            "all" => () => Resources.Strings.stock_reports_status_all,
+                            _ => () => Resources.Strings.stock_reports_status_alert
+                        };
+
                         var doc = new InventoryReport(shop,
                             () => Resources.Strings.stock_reports_inventory_title,
-                            () => hasAlertItems ? Resources.Strings.stock_reports_status_alert : Resources.Strings.stock_reports_inventory_title,
+                            subTitleFunc,
                             items);
                         return doc.GeneratePdf();
                     }
@@ -335,7 +346,7 @@ namespace Nexus.Services
             }
             catch (Exception ex)
             {
-                AppLogger.Error("InvoiceReportApiService", $"Failed to generate stock alert PDF: {ex.Message}", ex);
+                AppLogger.Error("InvoiceReportApiService", $"Failed to generate stock report PDF ({mode}): {ex.Message}", ex);
                 return null;
             }
         }

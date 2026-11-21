@@ -438,15 +438,38 @@ namespace Nexus.Services
                                 await context.Response.Body.WriteAsync(pdfBytes, 0, pdfBytes.Length);
                             });
 
-                            endpoints.MapGet("/api/reports/stock-alert-pdf", async context =>
+                            endpoints.MapGet("/api/reports/stock-pdf", async context =>
                             {
+                                string mode = (context.Request.Query["mode"].FirstOrDefault() ?? "alert").Trim();
                                 string lang = (context.Request.Query["lang"].FirstOrDefault() ?? "").Trim();
                                 var options = new InvoicePdfOptions
                                 {
                                     Language = string.IsNullOrEmpty(lang) ? null : lang,
                                     DisableLogo = context.Request.Query.ContainsKey("nologo") ? context.Request.Query["nologo"] == "1" : null
                                 };
-                                byte[]? pdfBytes = await InvoiceReportApiService.GenerateStockAlertPdfAsync(options);
+                                byte[]? pdfBytes = await InvoiceReportApiService.GenerateStockReportPdfAsync(mode, options);
+                                if (pdfBytes == null || pdfBytes.Length == 0)
+                                {
+                                    context.Response.StatusCode = 404;
+                                    context.Response.ContentType = "application/json; charset=utf-8";
+                                    await context.Response.WriteAsync("{\"success\":false,\"error\":\"Stock report generation failed\"}");
+                                    return;
+                                }
+                                context.Response.ContentType = "application/pdf";
+                                context.Response.Headers["Content-Disposition"] = "inline; filename=\"StockReport.pdf\"";
+                                await context.Response.Body.WriteAsync(pdfBytes, 0, pdfBytes.Length);
+                            });
+
+                            endpoints.MapGet("/api/reports/stock-alert-pdf", async context =>
+                            {
+                                string mode = (context.Request.Query["mode"].FirstOrDefault() ?? "alert").Trim();
+                                string lang = (context.Request.Query["lang"].FirstOrDefault() ?? "").Trim();
+                                var options = new InvoicePdfOptions
+                                {
+                                    Language = string.IsNullOrEmpty(lang) ? null : lang,
+                                    DisableLogo = context.Request.Query.ContainsKey("nologo") ? context.Request.Query["nologo"] == "1" : null
+                                };
+                                byte[]? pdfBytes = await InvoiceReportApiService.GenerateStockReportPdfAsync(mode, options);
                                 if (pdfBytes == null || pdfBytes.Length == 0)
                                 {
                                     context.Response.StatusCode = 404;
@@ -672,18 +695,20 @@ namespace Nexus.Services
                 return (200, JsonSerializer.Serialize(new { success = true, pdfBase64 = Convert.ToBase64String(pdfBytes) }));
             }
 
-            if (path.Equals("/api/reports/stock-alert-pdf", StringComparison.OrdinalIgnoreCase))
+            if (path.Equals("/api/reports/stock-pdf", StringComparison.OrdinalIgnoreCase) ||
+                path.Equals("/api/reports/stock-alert-pdf", StringComparison.OrdinalIgnoreCase))
             {
                 var queryParams = ParseQueryString(query);
+                string mode = queryParams.GetValueOrDefault("mode", "alert").Trim();
                 string lang = queryParams.GetValueOrDefault("lang", "");
                 var options = new InvoicePdfOptions
                 {
                     Language = string.IsNullOrEmpty(lang) ? null : lang,
                     DisableLogo = queryParams.ContainsKey("nologo") ? queryParams["nologo"] == "1" : null
                 };
-                var pdfBytes = await InvoiceReportApiService.GenerateStockAlertPdfAsync(options);
+                var pdfBytes = await InvoiceReportApiService.GenerateStockReportPdfAsync(mode, options);
                 if (pdfBytes == null || pdfBytes.Length == 0)
-                    return (404, JsonSerializer.Serialize(new { success = false, error = "No stock alerts or generation failed" }));
+                    return (404, JsonSerializer.Serialize(new { success = false, error = "Stock report generation failed" }));
                 return (200, JsonSerializer.Serialize(new { success = true, pdfBase64 = Convert.ToBase64String(pdfBytes) }));
             }
 
