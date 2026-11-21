@@ -390,7 +390,18 @@ namespace Nexus.Services
                                     return;
                                 }
 
-                                byte[]? pdfBytes = await InvoiceReportApiService.GenerateInvoicePdfAsync(inv, type, lang);
+                                var options = new InvoicePdfOptions
+                                {
+                                    Language = string.IsNullOrEmpty(lang) ? null : lang,
+                                    ShowDebtSummary = context.Request.Query.ContainsKey("debt") ? context.Request.Query["debt"] == "1" : null,
+                                    ShowPriceHt = context.Request.Query.ContainsKey("ht") ? context.Request.Query["ht"] == "1" : null,
+                                    ShowTvaRate = context.Request.Query.ContainsKey("tva") ? context.Request.Query["tva"] == "1" : null,
+                                    SaleTotalTtc = context.Request.Query.ContainsKey("ttc") ? context.Request.Query["ttc"] == "1" : null,
+                                    ThermalPaperWidth = int.TryParse(context.Request.Query["width"], out var w) ? w : null,
+                                    DisableLogo = context.Request.Query.ContainsKey("nologo") ? context.Request.Query["nologo"] == "1" : null
+                                };
+
+                                byte[]? pdfBytes = await InvoiceReportApiService.GenerateInvoicePdfAsync(inv, type, options);
                                 if (pdfBytes == null || pdfBytes.Length == 0)
                                 {
                                     context.Response.StatusCode = 404;
@@ -492,7 +503,18 @@ namespace Nexus.Services
                 string type = queryParams.GetValueOrDefault("type", "a4");
                 string lang = queryParams.GetValueOrDefault("lang", "");
 
-                var pdfBytes = await InvoiceReportApiService.GenerateInvoicePdfAsync(inv, type, lang);
+                var options = new InvoicePdfOptions
+                {
+                    Language = string.IsNullOrEmpty(lang) ? null : lang,
+                    ShowDebtSummary = queryParams.ContainsKey("debt") ? queryParams["debt"] == "1" : null,
+                    ShowPriceHt = queryParams.ContainsKey("ht") ? queryParams["ht"] == "1" : null,
+                    ShowTvaRate = queryParams.ContainsKey("tva") ? queryParams["tva"] == "1" : null,
+                    SaleTotalTtc = queryParams.ContainsKey("ttc") ? queryParams["ttc"] == "1" : null,
+                    ThermalPaperWidth = int.TryParse(queryParams.GetValueOrDefault("width", ""), out var w) ? w : null,
+                    DisableLogo = queryParams.ContainsKey("nologo") ? queryParams["nologo"] == "1" : null
+                };
+
+                var pdfBytes = await InvoiceReportApiService.GenerateInvoicePdfAsync(inv, type, options);
                 if (pdfBytes == null || pdfBytes.Length == 0)
                 {
                     return (404, JsonSerializer.Serialize(new { success = false, error = "Invoice not found or generation failed" }));

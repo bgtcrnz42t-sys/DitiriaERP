@@ -12,17 +12,49 @@ using QuestPDF.Fluent;
 namespace Nexus.Services
 {
     /// <summary>
+    /// خيارات توليد تقرير الفاتورة الممررة ديناميكياً من تطبيق الهاتف (Nexus Mobile)
+    /// </summary>
+    public class InvoicePdfOptions
+    {
+        public string? Language { get; set; }
+        public bool? ShowDebtSummary { get; set; }
+        public bool? ShowPriceHt { get; set; }
+        public bool? ShowTvaRate { get; set; }
+        public bool? SaleTotalTtc { get; set; }
+        public int? ThermalPaperWidth { get; set; }
+        public bool? DisableLogo { get; set; }
+    }
+
+    /// <summary>
     /// خدمة توليد تقارير الفواتير كملفات PDF للأجهزة المتصلة عبر API (Mobile App).
     /// تضمن تطابق الفاتورة بنسبة 100% مع تقارير سطح المكتب (Nexus Desktop).
     /// </summary>
     public static class InvoiceReportApiService
     {
-        public static async Task<byte[]?> GenerateInvoicePdfAsync(string invoiceNumber, string reportType = "a4", string? lang = null)
+        public static Task<byte[]?> GenerateInvoicePdfAsync(string invoiceNumber, string reportType, string? lang)
+        {
+            return GenerateInvoicePdfAsync(invoiceNumber, reportType, new InvoicePdfOptions { Language = lang });
+        }
+
+        public static async Task<byte[]?> GenerateInvoicePdfAsync(string invoiceNumber, string reportType = "a4", InvoicePdfOptions? options = null)
         {
             if (string.IsNullOrWhiteSpace(invoiceNumber)) return null;
 
             try
             {
+                // Ensure QuestPDF license is active
+                try { QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community; } catch { }
+
+                string rawInv = (invoiceNumber ?? "").Trim();
+                string cleanInv = rawInv
+                    .Replace("Ticket_", "")
+                    .Replace("Facture_", "")
+                    .Replace("Invoice_", "")
+                    .Trim();
+                cleanInv = System.Text.RegularExpressions.Regex.Replace(cleanInv, @"_\d{8}(?:_\d{4,6})?$", "").Trim();
+                string trimmedInv = cleanInv.TrimStart('0');
+                if (string.IsNullOrEmpty(trimmedInv)) trimmedInv = cleanInv;
+
                 string sql = @"SELECT 
                     vg.N_Facture, vg.ID_Client, vg.ID_Article, vg.Reference, vg.Marque, vg.Designation, 
                     vg.Quant, vg.Prix_Gros, vg.Montant, vg.Unit, vg.Date_Vente,
@@ -32,16 +64,20 @@ namespace Nexus.Services
                 FROM VentesG vg
                 LEFT JOIN Clients c ON c.ID_Client = vg.ID_Client
                 LEFT JOIN Stock s ON s.ID_Article = COALESCE(vg.ID_Article, 0) OR s.Reference = vg.Reference
-                WHERE vg.N_Facture = @inv";
+                WHERE vg.N_Facture = @inv OR vg.N_Facture = @rawInv OR vg.N_Facture = @trimmedInv";
 
-                DataTable dt = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@inv", invoiceNumber) });
+                DataTable dt = await DatabaseService.QueryAsync(sql, new[] {
+                    new FbParameter("@inv", cleanInv),
+                    new FbParameter("@rawInv", rawInv),
+                    new FbParameter("@trimmedInv", trimmedInv)
+                });
                 if (dt == null || dt.Rows.Count == 0) return null;
 
                 var shop = await DatabaseService.GetShopInfoAsync();
-                string invNo = invoiceNumber;
+                string invNo = dt.Rows[0]["N_Facture"]?.ToString()?.Trim() ?? cleanInv;
 
                 decimal ancienCredit = 0m, montantPaye = 0m, creditApres = 0m, montantRestant = 0m;
-                var debt = await DatabaseService.GetInvoiceDebtAsync("VenteDetails", invoiceNumber);
+                var debt = await DatabaseService.GetInvoiceDebtAsync("VenteDetails", invNo);
                 if (debt.HasValue)
                 {
                     ancienCredit = debt.Value.AncienCredit;
@@ -85,14 +121,22 @@ namespace Nexus.Services
 
                 return await Task.Run(() =>
                 {
-                    using (ReportHelper.PushInvoiceCulture(lang))
+                    using (ReportHelper.PushInvoiceCulture(options?.Language))
                     {
+                        var invSettings = PrintSettingsManager.GetSettings();
+
+                        // تطبيق إخفاء الشعار إذا تم طلبه صراحة من هاتف الموبايل
+                        if (options?.DisableLogo == true)
+                        {
+                            shop.LogoBytes = null;
+                            shop.ShowLogo = false;
+                        }
+
                         if (isTicket)
                         {
-                            var printSettings = PrintSettingsManager.GetSettings();
-                            float pageWidth = printSettings.TicketWidth > 0 ? printSettings.TicketWidth * 72f / 25.4f : 227f;
-                            if (pageWidth < 0) pageWidth = 227f;
-                            float qrSize = printSettings.QrSize;
+                            int widthMm = options?.ThermalPaperWidth ?? (invSettings.TicketWidth > 0 ? (int)invSettings.TicketWidth : 80);
+                            float pageWidth = widthMm == 58 ? 160f : 227f;
+                            float qrSize = invSettings.QrSize;
 
                             var doc = new ThermalTicketReport(items, shop,
                                 () => Resources.Strings.sales_report_invoice_title,
@@ -102,15 +146,14 @@ namespace Nexus.Services
                         }
                         else
                         {
-                            var invSettings = PrintSettingsManager.GetSettings();
                             var doc = new WholesaleSummaryReport(items, shop,
                                 () => Resources.Strings.sales_report_invoice_title,
                                 () => string.Format(Resources.Strings.sales_report_invoice_detail_format, invNo),
                                 true);
-                            doc.ShowDebtSummary = true;
-                            doc.ShowPriceHtColumn = invSettings.InvoiceShowPriceHtColumn;
-                            doc.ShowTvaRateColumn = invSettings.InvoiceShowTvaRateColumn;
-                            doc.SaleTotalTtc = invSettings.InvoiceSaleTotalTtc;
+                            doc.ShowDebtSummary = options?.ShowDebtSummary ?? true;
+                            doc.ShowPriceHtColumn = options?.ShowPriceHt ?? invSettings.InvoiceShowPriceHtColumn;
+                            doc.ShowTvaRateColumn = options?.ShowTvaRate ?? invSettings.InvoiceShowTvaRateColumn;
+                            doc.SaleTotalTtc = options?.SaleTotalTtc ?? invSettings.InvoiceSaleTotalTtc;
                             return doc.GeneratePdf();
                         }
                     }
