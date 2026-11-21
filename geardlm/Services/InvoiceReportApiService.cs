@@ -275,33 +275,44 @@ namespace Nexus.Services
                 try { QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community; } catch { }
 
                 string sql = @"
-                    SELECT ID_Article, Reference, Code_barres, Designation, Rayon, Category, Unit, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail
+                    SELECT ID_Article, Reference, Code_barres, Designation, Marque, Category, Unit, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail
                     FROM Stock
                     WHERE Quant <= Stock_Min OR Quant <= 0
                     ORDER BY Designation ASC";
 
                 DataTable dt = await DatabaseService.QueryAsync(sql);
-                if (dt == null || dt.Rows.Count == 0) return null;
+                bool hasAlertItems = dt != null && dt.Rows.Count > 0;
+                if (!hasAlertItems)
+                {
+                    // Fallback to all stock items if no alert items found so report never fails
+                    dt = await DatabaseService.QueryAsync(@"
+                        SELECT ID_Article, Reference, Code_barres, Designation, Marque, Category, Unit, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail
+                        FROM Stock
+                        ORDER BY Designation ASC");
+                }
 
                 var shop = await DatabaseService.GetShopInfoAsync();
                 var items = new List<StockReportItem>();
-                foreach (DataRow r in dt.Rows)
+                if (dt != null)
                 {
-                    items.Add(new StockReportItem
+                    foreach (DataRow r in dt.Rows)
                     {
-                        ID_Article = Convert.ToInt32(r["ID_Article"]),
-                        Reference = r["Reference"]?.ToString() ?? "",
-                        CodeBarres = r["Code_barres"]?.ToString() ?? "",
-                        Designation = r["Designation"]?.ToString() ?? "",
-                        Rayon = dt.Columns.Contains("Rayon") ? r["Rayon"]?.ToString() ?? "" : "",
-                        Category = dt.Columns.Contains("Category") ? r["Category"]?.ToString() ?? "" : "",
-                        Unit = r["Unit"]?.ToString() ?? "",
-                        Quant = r["Quant"] != DBNull.Value ? Convert.ToDecimal(r["Quant"]) : 0m,
-                        StockMin = r["Stock_Min"] != DBNull.Value ? Convert.ToDecimal(r["Stock_Min"]) : 0m,
-                        PrixAchat = r["Prix_Achat"] != DBNull.Value ? Convert.ToDecimal(r["Prix_Achat"]) : 0m,
-                        PrixGros = r["Prix_Gros"] != DBNull.Value ? Convert.ToDecimal(r["Prix_Gros"]) : 0m,
-                        PrixVente = r["Prix_Detail"] != DBNull.Value ? Convert.ToDecimal(r["Prix_Detail"]) : 0m
-                    });
+                        items.Add(new StockReportItem
+                        {
+                            ID_Article = Convert.ToInt32(r["ID_Article"]),
+                            Reference = r["Reference"]?.ToString() ?? "",
+                            CodeBarres = r["Code_barres"]?.ToString() ?? "",
+                            Designation = r["Designation"]?.ToString() ?? "",
+                            Rayon = dt.Columns.Contains("Marque") ? r["Marque"]?.ToString() ?? "" : "",
+                            Category = dt.Columns.Contains("Category") ? r["Category"]?.ToString() ?? "" : "",
+                            Unit = r["Unit"]?.ToString() ?? "",
+                            Quant = r["Quant"] != DBNull.Value ? Convert.ToDecimal(r["Quant"]) : 0m,
+                            StockMin = r["Stock_Min"] != DBNull.Value ? Convert.ToDecimal(r["Stock_Min"]) : 0m,
+                            PrixAchat = r["Prix_Achat"] != DBNull.Value ? Convert.ToDecimal(r["Prix_Achat"]) : 0m,
+                            PrixGros = r["Prix_Gros"] != DBNull.Value ? Convert.ToDecimal(r["Prix_Gros"]) : 0m,
+                            PrixVente = r["Prix_Detail"] != DBNull.Value ? Convert.ToDecimal(r["Prix_Detail"]) : 0m
+                        });
+                    }
                 }
 
                 return await Task.Run(() =>
@@ -316,7 +327,7 @@ namespace Nexus.Services
 
                         var doc = new InventoryReport(shop,
                             () => Resources.Strings.stock_reports_inventory_title,
-                            () => Resources.Strings.stock_reports_status_alert,
+                            () => hasAlertItems ? Resources.Strings.stock_reports_status_alert : Resources.Strings.stock_reports_inventory_title,
                             items);
                         return doc.GeneratePdf();
                     }
