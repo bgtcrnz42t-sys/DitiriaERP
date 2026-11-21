@@ -415,6 +415,94 @@ namespace Nexus.Services
                                 await context.Response.Body.WriteAsync(pdfBytes, 0, pdfBytes.Length);
                             });
 
+                            endpoints.MapGet("/api/reports/purchase-pdf", async context =>
+                            {
+                                string inv = (context.Request.Query["inv"].FirstOrDefault() ?? "").Trim();
+                                string lang = (context.Request.Query["lang"].FirstOrDefault() ?? "").Trim();
+                                var options = new InvoicePdfOptions
+                                {
+                                    Language = string.IsNullOrEmpty(lang) ? null : lang,
+                                    ShowDebtSummary = context.Request.Query.ContainsKey("debt") ? context.Request.Query["debt"] == "1" : null,
+                                    DisableLogo = context.Request.Query.ContainsKey("nologo") ? context.Request.Query["nologo"] == "1" : null
+                                };
+                                byte[]? pdfBytes = await InvoiceReportApiService.GeneratePurchasePdfAsync(inv, options);
+                                if (pdfBytes == null || pdfBytes.Length == 0)
+                                {
+                                    context.Response.StatusCode = 404;
+                                    context.Response.ContentType = "application/json; charset=utf-8";
+                                    await context.Response.WriteAsync("{\"success\":false,\"error\":\"Purchase invoice not found or generation failed\"}");
+                                    return;
+                                }
+                                context.Response.ContentType = "application/pdf";
+                                context.Response.Headers["Content-Disposition"] = $"inline; filename=\"Purchase_{inv}.pdf\"";
+                                await context.Response.Body.WriteAsync(pdfBytes, 0, pdfBytes.Length);
+                            });
+
+                            endpoints.MapGet("/api/reports/stock-alert-pdf", async context =>
+                            {
+                                string lang = (context.Request.Query["lang"].FirstOrDefault() ?? "").Trim();
+                                var options = new InvoicePdfOptions
+                                {
+                                    Language = string.IsNullOrEmpty(lang) ? null : lang,
+                                    DisableLogo = context.Request.Query.ContainsKey("nologo") ? context.Request.Query["nologo"] == "1" : null
+                                };
+                                byte[]? pdfBytes = await InvoiceReportApiService.GenerateStockAlertPdfAsync(options);
+                                if (pdfBytes == null || pdfBytes.Length == 0)
+                                {
+                                    context.Response.StatusCode = 404;
+                                    context.Response.ContentType = "application/json; charset=utf-8";
+                                    await context.Response.WriteAsync("{\"success\":false,\"error\":\"No stock alerts found or generation failed\"}");
+                                    return;
+                                }
+                                context.Response.ContentType = "application/pdf";
+                                context.Response.Headers["Content-Disposition"] = "inline; filename=\"StockAlerts.pdf\"";
+                                await context.Response.Body.WriteAsync(pdfBytes, 0, pdfBytes.Length);
+                            });
+
+                            endpoints.MapGet("/api/reports/customer-statement-pdf", async context =>
+                            {
+                                int.TryParse(context.Request.Query["id"], out var cid);
+                                string lang = (context.Request.Query["lang"].FirstOrDefault() ?? "").Trim();
+                                var options = new InvoicePdfOptions
+                                {
+                                    Language = string.IsNullOrEmpty(lang) ? null : lang,
+                                    DisableLogo = context.Request.Query.ContainsKey("nologo") ? context.Request.Query["nologo"] == "1" : null
+                                };
+                                byte[]? pdfBytes = await InvoiceReportApiService.GenerateCustomerStatementPdfAsync(cid > 0 ? cid : null, options);
+                                if (pdfBytes == null || pdfBytes.Length == 0)
+                                {
+                                    context.Response.StatusCode = 404;
+                                    context.Response.ContentType = "application/json; charset=utf-8";
+                                    await context.Response.WriteAsync("{\"success\":false,\"error\":\"Customer statement not found or generation failed\"}");
+                                    return;
+                                }
+                                context.Response.ContentType = "application/pdf";
+                                context.Response.Headers["Content-Disposition"] = "inline; filename=\"CustomerStatement.pdf\"";
+                                await context.Response.Body.WriteAsync(pdfBytes, 0, pdfBytes.Length);
+                            });
+
+                            endpoints.MapGet("/api/reports/supplier-statement-pdf", async context =>
+                            {
+                                int.TryParse(context.Request.Query["id"], out var sid);
+                                string lang = (context.Request.Query["lang"].FirstOrDefault() ?? "").Trim();
+                                var options = new InvoicePdfOptions
+                                {
+                                    Language = string.IsNullOrEmpty(lang) ? null : lang,
+                                    DisableLogo = context.Request.Query.ContainsKey("nologo") ? context.Request.Query["nologo"] == "1" : null
+                                };
+                                byte[]? pdfBytes = await InvoiceReportApiService.GenerateSupplierStatementPdfAsync(sid > 0 ? sid : null, options);
+                                if (pdfBytes == null || pdfBytes.Length == 0)
+                                {
+                                    context.Response.StatusCode = 404;
+                                    context.Response.ContentType = "application/json; charset=utf-8";
+                                    await context.Response.WriteAsync("{\"success\":false,\"error\":\"Supplier statement not found or generation failed\"}");
+                                    return;
+                                }
+                                context.Response.ContentType = "application/pdf";
+                                context.Response.Headers["Content-Disposition"] = "inline; filename=\"SupplierStatement.pdf\"";
+                                await context.Response.Body.WriteAsync(pdfBytes, 0, pdfBytes.Length);
+                            });
+
                             endpoints.MapGet("/api/settings/print", async context =>
                             {
                                 var settings = PrintSettingsManager.GetSettings();
@@ -565,6 +653,70 @@ namespace Nexus.Services
 
                 string base64 = Convert.ToBase64String(pdfBytes);
                 return (200, JsonSerializer.Serialize(new { success = true, pdfBase64 = base64 }));
+            }
+
+            if (path.Equals("/api/reports/purchase-pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                var queryParams = ParseQueryString(query);
+                string inv = queryParams.GetValueOrDefault("inv", "");
+                string lang = queryParams.GetValueOrDefault("lang", "");
+                var options = new InvoicePdfOptions
+                {
+                    Language = string.IsNullOrEmpty(lang) ? null : lang,
+                    ShowDebtSummary = queryParams.ContainsKey("debt") ? queryParams["debt"] == "1" : null,
+                    DisableLogo = queryParams.ContainsKey("nologo") ? queryParams["nologo"] == "1" : null
+                };
+                var pdfBytes = await InvoiceReportApiService.GeneratePurchasePdfAsync(inv, options);
+                if (pdfBytes == null || pdfBytes.Length == 0)
+                    return (404, JsonSerializer.Serialize(new { success = false, error = "Purchase not found or generation failed" }));
+                return (200, JsonSerializer.Serialize(new { success = true, pdfBase64 = Convert.ToBase64String(pdfBytes) }));
+            }
+
+            if (path.Equals("/api/reports/stock-alert-pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                var queryParams = ParseQueryString(query);
+                string lang = queryParams.GetValueOrDefault("lang", "");
+                var options = new InvoicePdfOptions
+                {
+                    Language = string.IsNullOrEmpty(lang) ? null : lang,
+                    DisableLogo = queryParams.ContainsKey("nologo") ? queryParams["nologo"] == "1" : null
+                };
+                var pdfBytes = await InvoiceReportApiService.GenerateStockAlertPdfAsync(options);
+                if (pdfBytes == null || pdfBytes.Length == 0)
+                    return (404, JsonSerializer.Serialize(new { success = false, error = "No stock alerts or generation failed" }));
+                return (200, JsonSerializer.Serialize(new { success = true, pdfBase64 = Convert.ToBase64String(pdfBytes) }));
+            }
+
+            if (path.Equals("/api/reports/customer-statement-pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                var queryParams = ParseQueryString(query);
+                int.TryParse(queryParams.GetValueOrDefault("id", ""), out var cid);
+                string lang = queryParams.GetValueOrDefault("lang", "");
+                var options = new InvoicePdfOptions
+                {
+                    Language = string.IsNullOrEmpty(lang) ? null : lang,
+                    DisableLogo = queryParams.ContainsKey("nologo") ? queryParams["nologo"] == "1" : null
+                };
+                var pdfBytes = await InvoiceReportApiService.GenerateCustomerStatementPdfAsync(cid > 0 ? cid : null, options);
+                if (pdfBytes == null || pdfBytes.Length == 0)
+                    return (404, JsonSerializer.Serialize(new { success = false, error = "Customer statement not found" }));
+                return (200, JsonSerializer.Serialize(new { success = true, pdfBase64 = Convert.ToBase64String(pdfBytes) }));
+            }
+
+            if (path.Equals("/api/reports/supplier-statement-pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                var queryParams = ParseQueryString(query);
+                int.TryParse(queryParams.GetValueOrDefault("id", ""), out var sid);
+                string lang = queryParams.GetValueOrDefault("lang", "");
+                var options = new InvoicePdfOptions
+                {
+                    Language = string.IsNullOrEmpty(lang) ? null : lang,
+                    DisableLogo = queryParams.ContainsKey("nologo") ? queryParams["nologo"] == "1" : null
+                };
+                var pdfBytes = await InvoiceReportApiService.GenerateSupplierStatementPdfAsync(sid > 0 ? sid : null, options);
+                if (pdfBytes == null || pdfBytes.Length == 0)
+                    return (404, JsonSerializer.Serialize(new { success = false, error = "Supplier statement not found" }));
+                return (200, JsonSerializer.Serialize(new { success = true, pdfBase64 = Convert.ToBase64String(pdfBytes) }));
             }
 
             // 4. Remote Procedure Call (RPC)
