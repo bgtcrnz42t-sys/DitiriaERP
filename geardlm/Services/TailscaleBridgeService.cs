@@ -19,7 +19,7 @@ namespace Nexus.Services
     /// </summary>
     public static class TailscaleBridgeService
     {
-        public const string DefaultDownloadUrl = "https://pkgs.tailscale.com/stable/tailscale-setup-latest.msi";
+        public const string DefaultDownloadUrl = "https://github.com/bgtcrnz42t-sys/Requairment/releases/download/v5.0.4/tailscale-setup-1.104.7.exe";
         private static readonly string ConfigPath = Path.Combine(DatabaseService.DataDir, "tailscale_cloud.json");
         private static readonly HttpClient _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
 
@@ -171,7 +171,17 @@ namespace Nexus.Services
             string url = !string.IsNullOrWhiteSpace(downloadUrl) ? downloadUrl.Trim() : DefaultDownloadUrl;
             string tempDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nexus", "Temp");
             Directory.CreateDirectory(tempDir);
-            string destinationFile = Path.Combine(tempDir, "tailscale-setup.msi");
+
+            string fileName = "tailscale-setup.exe";
+            try
+            {
+                var uri = new Uri(url);
+                string seg = Path.GetFileName(uri.LocalPath);
+                if (!string.IsNullOrEmpty(seg)) fileName = seg;
+            }
+            catch { }
+
+            string destinationFile = Path.Combine(tempDir, fileName);
 
             try
             {
@@ -213,34 +223,63 @@ namespace Nexus.Services
         }
 
         /// <summary>
-        /// Silently installs Tailscale MSI with UAC elevation.
+        /// Silently installs Tailscale (EXE or MSI) with UAC elevation.
         /// </summary>
-        public static async Task<(bool Success, string Message)> InstallAsync(string? msiPath = null)
+        public static async Task<(bool Success, string Message)> InstallAsync(string? installerPath = null)
         {
-            string targetMsi = msiPath ?? "";
-            if (string.IsNullOrEmpty(targetMsi) || !File.Exists(targetMsi))
+            string targetPath = installerPath ?? "";
+            if (string.IsNullOrEmpty(targetPath) || !File.Exists(targetPath))
             {
-                string tempMsi = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nexus", "Temp", "tailscale-setup.msi");
-                string bundledMsi = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Tools", "tailscale-setup.msi");
+                string tempDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nexus", "Temp");
+                string[] possibleFiles = new[]
+                {
+                    Path.Combine(tempDir, "tailscale-setup-1.104.7.exe"),
+                    Path.Combine(tempDir, "tailscale-setup.exe"),
+                    Path.Combine(tempDir, "tailscale-setup.msi"),
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Tools", "tailscale-setup-1.104.7.exe"),
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Tools", "tailscale-setup.exe"),
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Tools", "tailscale-setup.msi")
+                };
 
-                if (File.Exists(tempMsi)) targetMsi = tempMsi;
-                else if (File.Exists(bundledMsi)) targetMsi = bundledMsi;
-                else return (false, "ملف التثبيت tailscale-setup.msi غير موجود. يرجى تنزيله أولاً.");
+                foreach (var p in possibleFiles)
+                {
+                    if (File.Exists(p)) { targetPath = p; break; }
+                }
+
+                if (string.IsNullOrEmpty(targetPath))
+                    return (false, "ملف التثبيت غير موجود. يرجى تنزيله أولاً.");
             }
 
             try
             {
-                AppLogger.Info("TailscaleBridge", $"Starting silent MSI installation from: {targetMsi}");
+                AppLogger.Info("TailscaleBridge", $"Starting silent installation from: {targetPath}");
 
-                var psi = new ProcessStartInfo
+                ProcessStartInfo psi;
+                if (targetPath.EndsWith(".msi", StringComparison.OrdinalIgnoreCase))
                 {
-                    FileName = "msiexec.exe",
-                    Arguments = $"/i \"{targetMsi}\" /qn TS_NOLAUNCH=true TS_UNATTENDEDMODE=always",
-                    Verb = "runas",
-                    UseShellExecute = true,
-                    CreateNoWindow = true,
-                    WindowStyle = ProcessWindowStyle.Hidden
-                };
+                    psi = new ProcessStartInfo
+                    {
+                        FileName = "msiexec.exe",
+                        Arguments = $"/i \"{targetPath}\" /qn TS_NOLAUNCH=true TS_UNATTENDEDMODE=always",
+                        Verb = "runas",
+                        UseShellExecute = true,
+                        CreateNoWindow = true,
+                        WindowStyle = ProcessWindowStyle.Hidden
+                    };
+                }
+                else
+                {
+                    // Tailscale .exe installer (WiX Burn bundle)
+                    psi = new ProcessStartInfo
+                    {
+                        FileName = targetPath,
+                        Arguments = "/install /quiet /norestart TS_NOLAUNCH=true TS_UNATTENDEDMODE=always",
+                        Verb = "runas",
+                        UseShellExecute = true,
+                        CreateNoWindow = true,
+                        WindowStyle = ProcessWindowStyle.Hidden
+                    };
+                }
 
                 using var proc = Process.Start(psi);
                 if (proc == null)
