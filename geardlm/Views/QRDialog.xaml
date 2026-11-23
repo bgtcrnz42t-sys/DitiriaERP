@@ -4,13 +4,13 @@
         xmlns:fa="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.FontAwesome"
         xmlns:res="clr-namespace:Nexus.Resources"
         Title="{x:Static res:Strings.qr_mobile_connection}"
-        Width="460" Height="550"
+        Width="500" Height="680"
         WindowStartupLocation="CenterOwner"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize">
 
     <Grid Background="#F1F5F9">
-        <Border CornerRadius="14" Background="White" Margin="20">
+        <Border CornerRadius="16" Background="White" Margin="16">
             <Border.Effect>
                 <DropShadowEffect Color="#1E293B" Direction="270" ShadowDepth="4" BlurRadius="24" Opacity="0.12"/>
             </Border.Effect>
@@ -21,8 +21,8 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- Header with Gradient -->
-                <Border Grid.Row="0" CornerRadius="14,14,0,0" Height="70"
+                <!-- 1. Header with Gradient -->
+                <Border Grid.Row="0" CornerRadius="16,16,0,0" Height="72"
                         MouseLeftButtonDown="Header_MouseLeftButtonDown">
                     <Border.Background>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -30,87 +30,233 @@
                             <GradientStop Color="#1D4ED8" Offset="1"/>
                         </LinearGradientBrush>
                     </Border.Background>
-                    <Grid Margin="22,0">
+                    <Grid Margin="20,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border Background="#20FFFFFF" CornerRadius="9" Width="36" Height="36" Margin="0,0,12,0">
-                                <fa:PackIconFontAwesome x:Name="iconHeader" Kind="QrcodeSolid" Width="17" Height="17" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border Background="#25FFFFFF" CornerRadius="10" Width="38" Height="38" Margin="0,0,12,0">
+                                <fa:PackIconFontAwesome x:Name="iconHeader" Kind="QrcodeSolid" Width="18" Height="18" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock x:Name="lblHeaderTitle" Text="{x:Static res:Strings.qr_mobile_connection}" Foreground="White" FontSize="16" FontWeight="SemiBold"/>
-                                <TextBlock x:Name="lblHeaderSubtitle" Text="{x:Static res:Strings.qr_scan_with_phone}" Foreground="#93C5FD" FontSize="10" Margin="0,2,0,0"/>
+                                <TextBlock x:Name="lblHeaderTitle" Text="{x:Static res:Strings.qr_mobile_connection}" Foreground="White" FontSize="16" FontWeight="Bold"/>
+                                <TextBlock x:Name="lblHeaderSubtitle" Text="{x:Static res:Strings.qr_scan_with_phone}" Foreground="#BFDBFE" FontSize="11" Margin="0,2,0,0"/>
                             </StackPanel>
                         </StackPanel>
-                        <Button HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnClose_Click" Background="Transparent" BorderThickness="0" Cursor="Hand" Width="28" Height="28" Padding="0">
-                            <Border Background="#20FFFFFF" CornerRadius="6" Width="26" Height="26">
-                                <fa:PackIconFontAwesome Kind="XmarkSolid" Width="10" Height="10" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Button HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnClose_Click" Background="Transparent" BorderThickness="0" Cursor="Hand" Width="30" Height="30" Padding="0">
+                            <Border Background="#20FFFFFF" CornerRadius="8" Width="28" Height="28">
+                                <fa:PackIconFontAwesome Kind="XmarkSolid" Width="12" Height="12" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                         </Button>
                     </Grid>
                 </Border>
 
-                <!-- Content -->
-                <Grid Grid.Row="1" Margin="24,14,24,10">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
+                <!-- 2. Scrollable Body Content -->
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Grid Margin="20,14,20,10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/> <!-- Mode Selector -->
+                            <RowDefinition Height="Auto"/> <!-- Status Badge -->
+                            <RowDefinition Height="*"/>    <!-- Main Dynamic Content -->
+                            <RowDefinition Height="Auto"/> <!-- Contact / Paired devices footer -->
+                        </Grid.RowDefinitions>
 
-                    <!-- Mode Selector (Local WiFi vs Cloud 4G) -->
-                    <Border x:Name="pnlModeSelector" Grid.Row="0" Margin="0,0,0,10" Background="#F1F5F9" CornerRadius="10" Padding="3">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Button x:Name="btnModeLocal" Grid.Column="0" Content="{x:Static res:Strings.qr_mode_local}" Click="BtnModeLocal_Click"
-                                    Height="32" FontSize="11" FontWeight="SemiBold" Cursor="Hand" BorderThickness="0" Background="White" Foreground="#1E293B"/>
-                            <Button x:Name="btnModeCloud" Grid.Column="1" Content="{x:Static res:Strings.qr_mode_cloud}" Click="BtnModeCloud_Click"
-                                    Height="32" FontSize="11" FontWeight="SemiBold" Cursor="Hand" BorderThickness="0" Background="Transparent" Foreground="#64748B"/>
-                        </Grid>
-                    </Border>
+                        <!-- A. Mode Selector (Local WiFi vs Cloud 4G/5G) -->
+                        <Border x:Name="pnlModeSelector" Grid.Row="0" Margin="0,0,0,12" Background="#F1F5F9" CornerRadius="10" Padding="3">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="btnModeLocal" Grid.Column="0" Content="{x:Static res:Strings.qr_mode_local}" Click="BtnModeLocal_Click"
+                                        Height="32" FontSize="11" FontWeight="Bold" Cursor="Hand" BorderThickness="0" Background="White" Foreground="#1E293B"/>
+                                <Button x:Name="btnModeCloud" Grid.Column="1" Content="سحابي دائم 24/7 (Cloud)" Click="BtnModeCloud_Click"
+                                        Height="32" FontSize="11" FontWeight="Bold" Cursor="Hand" BorderThickness="0" Background="Transparent" Foreground="#64748B"/>
+                            </Grid>
+                        </Border>
 
-                    <!-- Status Badge -->
-                    <Border x:Name="pnlStatus" Grid.Row="1" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="8" Padding="8,6" Margin="0,0,0,10">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <TextBlock x:Name="txtStatusIcon" Text="✓" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="#16A34A" FontWeight="Bold"/>
-                            <TextBlock x:Name="txtStatus" Text="{x:Static res:Strings.qrcode_ready}" Foreground="#16A34A" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
+                        <!-- B. Status Badge -->
+                        <Border x:Name="pnlStatus" Grid.Row="1" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,0,12">
+                            <Grid ColumnDefinitions="Auto, *, Auto">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock x:Name="txtStatusIcon" Text="✓" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center" Foreground="#16A34A" FontWeight="Bold"/>
+                                    <TextBlock x:Name="txtStatus" Text="{x:Static res:Strings.qrcode_ready}" Foreground="#16A34A" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <Button Grid.Column="2" x:Name="btnPingCheck" Content="فحص الاتصال" Click="BtnPingCheck_Click" Visibility="Collapsed"
+                                        FontSize="10" FontWeight="SemiBold" Background="#DBEAFE" Foreground="#1D4ED8" BorderThickness="0" Padding="8,2" Cursor="Hand"/>
+                            </Grid>
+                        </Border>
 
-                    <!-- Loading Overlay -->
-                    <Border x:Name="pnlLoading" Grid.Row="2" Background="#F1F5F9" CornerRadius="12" Visibility="Visible">
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <ContentControl Style="{StaticResource RingSpinner}" Width="32" Height="32" HorizontalAlignment="Center"/>
-                            <TextBlock Text="{x:Static res:Strings.qrcode_generating}" FontSize="12" Foreground="#64748B" Margin="0,12,0,0"/>
-                        </StackPanel>
-                    </Border>
+                        <!-- C. Dynamic Content Panels -->
+                        <Grid Grid.Row="2">
 
-                    <!-- QR Code Card -->
-                    <Border x:Name="borderQR" Grid.Row="2" CornerRadius="12" Padding="16" Background="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
-                        <Border.Effect>
-                            <DropShadowEffect Color="#1E293B" Direction="270" ShadowDepth="2" BlurRadius="16" Opacity="0.06"/>
-                        </Border.Effect>
-                        <Image x:Name="imgQRCode" Width="220" Height="220" Stretch="Uniform"/>
-                    </Border>
+                            <!-- STATE 1: Tailscale Engine Not Installed Panel -->
+                            <Border x:Name="pnlInstallEngine" Visibility="Collapsed" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,4">
+                                <StackPanel>
+                                    <Border Width="48" Height="48" CornerRadius="24" Background="#EFF6FF" HorizontalAlignment="Center" Margin="0,0,0,10">
+                                        <fa:PackIconFontAwesome Kind="CloudArrowDownSolid" Width="22" Height="22" Foreground="#2563EB" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="محرك الاتصال السحابي غير مثبت" FontSize="14" FontWeight="Bold" Foreground="#1E293B" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                    <TextBlock Text="لربط تطبيق الهاتف عبر شبكة 4G/5G الدائمة، يلزم تثبيت محرك الاتصال الآمن (Tailscale) على هذا الحاسوب لمرة واحدة فقط."
+                                               FontSize="11" Foreground="#64748B" TextWrapping="Wrap" TextAlignment="Center" LineHeight="16" Margin="0,0,0,12"/>
 
-                    <!-- Contact Info -->
-                    <Border x:Name="pnlContactInfo" Grid.Row="3" Background="#F8FAFC" CornerRadius="8" Padding="10,8" Margin="0,12,0,0" BorderBrush="#E2E8F0" BorderThickness="1" HorizontalAlignment="Center" Visibility="Collapsed">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,3">
-                                <Border Background="#EFF6FF" CornerRadius="5" Width="18" Height="18" Margin="0,0,8,0">
-                                    <fa:PackIconFontAwesome Kind="CircleInfoSolid" Foreground="#2563EB" Width="9" Height="9" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <!-- Progress Bar and Status -->
+                                    <StackPanel x:Name="pnlDownloadProgress" Visibility="Collapsed" Margin="0,0,0,8">
+                                        <Grid ColumnDefinitions="*, Auto" Margin="2,0,2,4">
+                                            <TextBlock x:Name="lblDownloadStatus" Text="جاري التنزيل..." FontSize="11" FontWeight="SemiBold" Foreground="#2563EB"/>
+                                            <TextBlock Grid.Column="1" x:Name="lblDownloadPercent" Text="0%" FontSize="11" FontWeight="Bold" Foreground="#1E293B"/>
+                                        </Grid>
+                                        <ProgressBar x:Name="progressDownload" Height="8" Minimum="0" Maximum="100" Value="0" Foreground="#2563EB" Background="#E2E8F0"/>
+                                        <TextBlock x:Name="lblDownloadBytes" Text="0 MB / 0 MB" FontSize="10" Foreground="#94A3B8" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                    </StackPanel>
+
+                                    <!-- Download and Install Button -->
+                                    <Button x:Name="btnDownloadInstallEngine" Click="BtnDownloadInstallEngine_Click" Height="40" Margin="0,4,0,0"
+                                            Background="#2563EB" Foreground="White" BorderThickness="0" Cursor="Hand">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="12,0">
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <fa:PackIconFontAwesome Kind="DownloadSolid" Width="13" Height="13" Foreground="White" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="تحميل وتثبيت المحرك السحابي تلقائياً" FontWeight="Bold" FontSize="12" Foreground="White" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- STATE 2: Tailscale Engine Installed but Not Activated Panel -->
+                            <Border x:Name="pnlActivation" Visibility="Collapsed" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,4">
+                                <StackPanel>
+                                    <Border Width="48" Height="48" CornerRadius="24" Background="#FEF3C7" HorizontalAlignment="Center" Margin="0,0,0,10">
+                                        <fa:PackIconFontAwesome Kind="KeySolid" Width="20" Height="20" Foreground="#D97706" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="تفعيل الاتصال السحابي الدائم 24/7" FontSize="14" FontWeight="Bold" Foreground="#1E293B" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                    <TextBlock Text="أدخل مفتاح التفعيل السحابي (Auth Key) المخصص لمتجرك لربط المنفذ بشكل دائم بدون توقف."
+                                               FontSize="11" Foreground="#64748B" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,12"/>
+
+                                    <StackPanel Margin="0,0,0,8">
+                                        <TextBlock Text="معرّف المحل (Shop ID):" FontSize="11" FontWeight="Bold" Foreground="#475569" Margin="0,0,0,4"/>
+                                        <Border CornerRadius="6" BorderBrush="#CBD5E1" BorderThickness="1" Background="White" Height="34">
+                                            <TextBox x:Name="txtActivationShopId" BorderThickness="0" Background="Transparent" FontSize="12" Padding="8,4" VerticalContentAlignment="Center"/>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <StackPanel Margin="0,0,0,10">
+                                        <TextBlock Text="مفتاح الترخيص السحابي (Activation Key):" FontSize="11" FontWeight="Bold" Foreground="#475569" Margin="0,0,0,4"/>
+                                        <Border CornerRadius="6" BorderBrush="#CBD5E1" BorderThickness="1" Background="White" Height="34">
+                                            <TextBox x:Name="txtActivationKey" BorderThickness="0" Background="Transparent" FontSize="12" Padding="8,4" VerticalContentAlignment="Center"/>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <!-- Activation Action Button -->
+                                    <Button x:Name="btnActivateCloud" Click="BtnActivateCloud_Click" Height="40" Margin="0,4,0,0"
+                                            Background="#16A34A" Foreground="White" BorderThickness="0" Cursor="Hand">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="12,0">
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <fa:PackIconFontAwesome Kind="BoltSolid" Width="13" Height="13" Foreground="White" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="تفعيل الاتصال الدائم 24/7" FontWeight="Bold" FontSize="12" Foreground="White" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- STATE 3: Active QR Code & Paired Devices -->
+                            <StackPanel x:Name="pnlQrActive" Visibility="Visible">
+                                <!-- Loading Overlay -->
+                                <Border x:Name="pnlLoading" Background="#F1F5F9" CornerRadius="12" Height="220" Visibility="Collapsed">
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <ContentControl Style="{StaticResource RingSpinner}" Width="32" Height="32" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="{x:Static res:Strings.qrcode_generating}" FontSize="12" Foreground="#64748B" Margin="0,12,0,0"/>
+                                    </StackPanel>
                                 </Border>
-                                <TextBlock Text="{x:Static res:Strings.qr_contact_info}" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <TextBlock x:Name="txtAccountName" Text="" FontSize="13" FontWeight="Bold" Foreground="#1E293B" HorizontalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
-                </Grid>
 
-                <!-- Footer -->
-                <Border Grid.Row="2" Padding="20,10" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" CornerRadius="0,0,14,14">
+                                <!-- QR Display Card -->
+                                <Border x:Name="borderQR" CornerRadius="12" Padding="14" Background="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" BorderBrush="#E2E8F0" BorderThickness="1">
+                                    <Border.Effect>
+                                        <DropShadowEffect Color="#1E293B" Direction="270" ShadowDepth="2" BlurRadius="16" Opacity="0.06"/>
+                                    </Border.Effect>
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <Image x:Name="imgQRCode" Width="200" Height="200" Stretch="Uniform"/>
+                                        <!-- Countdown Timer for 5-Minute Safety -->
+                                        <Border x:Name="pnlCountdown" Margin="0,8,0,0" Padding="8,3" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="6" HorizontalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <fa:PackIconFontAwesome Kind="ClockRegular" Width="11" Height="11" Foreground="#DC2626" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="lblCountdown" Text="صالح لمدة: 05:00 دقيقة" FontSize="10" FontWeight="Bold" Foreground="#DC2626" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Permanent URL display banner -->
+                                <Border x:Name="pnlPermanentUrl" Margin="0,10,0,0" Padding="10,6" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="8" Visibility="Collapsed">
+                                    <Grid ColumnDefinitions="Auto, *, Auto">
+                                        <TextBlock Text="الرابط الدائم:" FontSize="10" FontWeight="Bold" Foreground="#1E40AF" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Grid.Column="1" x:Name="txtPermanentDomain" Text="https://..." FontSize="11" FontWeight="Bold" Foreground="#2563EB" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <Button Grid.Column="2" Content="📋" Click="BtnCopyUrl_Click" Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="4,0" ToolTip="نسخ الرابط"/>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Connected Mobile Devices Accordion Section -->
+                                <Border x:Name="pnlDevicesSection" Margin="0,12,0,0" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="10">
+                                    <StackPanel>
+                                        <Grid ColumnDefinitions="*, Auto" Margin="0,0,0,8">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <fa:PackIconFontAwesome Kind="MobileScreenSolid" Width="13" Height="13" Foreground="#475569" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="الهواتف المقترنة بهذا الحاسوب:" FontSize="11" FontWeight="Bold" Foreground="#334155"/>
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Content="تحديث 🔄" Click="BtnRefreshDevices_Click" Background="Transparent" Foreground="#2563EB" BorderThickness="0" FontSize="10" Cursor="Hand"/>
+                                        </Grid>
+
+                                        <!-- Items List of Paired Devices -->
+                                        <ItemsControl x:Name="lstPairedDevices">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Margin="0,3" Padding="8,6" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8">
+                                                        <Grid ColumnDefinitions="Auto, *, Auto" VerticalAlignment="Center">
+                                                            <fa:PackIconFontAwesome Kind="MobileSolid" Width="14" Height="14" Foreground="#2563EB" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding DeviceName}" FontSize="11" FontWeight="Bold" Foreground="#1E293B"/>
+                                                                <TextBlock Text="{Binding ConnectedAtDisplay}" FontSize="9" Foreground="#94A3B8"/>
+                                                            </StackPanel>
+                                                            <Button Grid.Column="2" Content="حظر الجهاز ✕" Click="BtnRevokeDevice_Click" Tag="{Binding DeviceID}"
+                                                                    Background="#FEE2E2" Foreground="#DC2626" BorderThickness="0" FontSize="9" FontWeight="Bold"
+                                                                    Padding="6,3" Cursor="Hand" VerticalAlignment="Center"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <TextBlock x:Name="lblNoDevices" Text="لا توجد هواتف مقترنة حالياً." FontSize="10" Foreground="#94A3B8" HorizontalAlignment="Center" Margin="0,4"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                        </Grid>
+
+                        <!-- Contact Info (used when shown as WhatsApp QR) -->
+                        <Border x:Name="pnlContactInfo" Grid.Row="3" Background="#F8FAFC" CornerRadius="8" Padding="10,8" Margin="0,12,0,0" BorderBrush="#E2E8F0" BorderThickness="1" HorizontalAlignment="Center" Visibility="Collapsed">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,3">
+                                    <Border Background="#EFF6FF" CornerRadius="5" Width="18" Height="18" Margin="0,0,8,0">
+                                        <fa:PackIconFontAwesome Kind="CircleInfoSolid" Foreground="#2563EB" Width="9" Height="9" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="{x:Static res:Strings.qr_contact_info}" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock x:Name="txtAccountName" Text="" FontSize="13" FontWeight="Bold" Foreground="#1E293B" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                    </Grid>
+                </ScrollViewer>
+
+                <!-- 3. Footer Bar -->
+                <Border Grid.Row="2" Padding="20,10" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" CornerRadius="0,0,16,16" Background="#FAFAFA">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -125,22 +271,11 @@
                                         <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
                                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="bd" Property="Background" Value="#F8FAFC"/>
-                                                <Setter TargetName="bd" Property="BorderBrush" Value="#94A3B8"/>
-                                                <Setter TargetName="bd" Property="Effect">
-                                                    <Setter.Value>
-                                                        <DropShadowEffect Color="#1E293B" Direction="270" ShadowDepth="1" BlurRadius="6" Opacity="0.04"/>
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
                                     </ControlTemplate>
                                 </Button.Template>
                                 <StackPanel Orientation="Horizontal">
                                     <fa:PackIconFontAwesome Kind="RotateSolid" Foreground="#475569" Width="10" Height="10" Margin="0,0,6,0"/>
-                                    <TextBlock Text="{x:Static res:Strings.qr_new_qr}" FontWeight="SemiBold" FontSize="11"/>
+                                    <TextBlock Text="توليد رمز جديد" FontWeight="SemiBold" FontSize="11"/>
                                 </StackPanel>
                             </Button>
                             <Button x:Name="btnCopyUrl" Click="BtnCopyUrl_Click" Height="34" Padding="14,0" Margin="8,0,0,0" Cursor="Hand"
@@ -150,12 +285,6 @@
                                         <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
                                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="bd" Property="Background" Value="#EFF6FF"/>
-                                                <Setter TargetName="bd" Property="BorderBrush" Value="#2563EB"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
                                     </ControlTemplate>
                                 </Button.Template>
                                 <StackPanel Orientation="Horizontal">
@@ -168,19 +297,9 @@
                                 Background="#2563EB" Foreground="White" BorderThickness="0" FontSize="11" FontWeight="SemiBold">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
                                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="bd" Property="Background" Value="#1D4ED8"/>
-                                            <Setter TargetName="bd" Property="Effect">
-                                                <Setter.Value>
-                                                    <DropShadowEffect Color="#2563EB" Direction="270" ShadowDepth="2" BlurRadius="8" Opacity="0.25"/>
-                                                </Setter.Value>
-                                            </Setter>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </Button.Template>
                             <StackPanel Orientation="Horizontal">

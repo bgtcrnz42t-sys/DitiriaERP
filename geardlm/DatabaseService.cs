@@ -518,6 +518,118 @@ namespace Nexus
             catch { }
         }
 
+        /// <summary>
+        /// Ensures MobileDevices table exists for remote mobile pairing, status, and device revocation.
+        /// Idempotent.
+        /// </summary>
+        public static void EnsureMobileDevicesTable()
+        {
+            if (string.IsNullOrEmpty(ConnStr)) return;
+            try
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = @"CREATE TABLE MobileDevices (
+                    DeviceID VARCHAR(100) NOT NULL PRIMARY KEY,
+                    DeviceName VARCHAR(150),
+                    IpAddress VARCHAR(64),
+                    ConnectedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    LastActivity TIMESTAMP,
+                    IsAuthorized SMALLINT DEFAULT 1
+                )";
+                cmd.ExecuteNonQuery();
+            }
+            catch
+            {
+                // Table already exists - verify columns
+                try
+                {
+                    using var conn2 = new FbConnection(ConnStr);
+                    conn2.Open();
+                    ExecIgnore(conn2, "ALTER TABLE MobileDevices ADD DeviceName VARCHAR(150)");
+                    ExecIgnore(conn2, "ALTER TABLE MobileDevices ADD IpAddress VARCHAR(64)");
+                    ExecIgnore(conn2, "ALTER TABLE MobileDevices ADD ConnectedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP");
+                    ExecIgnore(conn2, "ALTER TABLE MobileDevices ADD LastActivity TIMESTAMP");
+                    ExecIgnore(conn2, "ALTER TABLE MobileDevices ADD IsAuthorized SMALLINT DEFAULT 1");
+                }
+                catch { }
+            }
+        }
+
+        public class MobileDeviceInfo
+        {
+            public string DeviceID { get; set; } = "";
+            public string DeviceName { get; set; } = "";
+            public string IpAddress { get; set; } = "";
+            public DateTime? ConnectedAt { get; set; }
+            public DateTime? LastActivity { get; set; }
+            public bool IsAuthorized { get; set; } = true;
+            public string StatusDisplay => IsAuthorized ? "مصرح به ✓" : "محظور ✕";
+            public string ConnectedAtDisplay => ConnectedAt.HasValue ? ConnectedAt.Value.ToString("yyyy-MM-dd HH:mm") : "—";
+            public string LastActivityDisplay => LastActivity.HasValue ? LastActivity.Value.ToString("yyyy-MM-dd HH:mm") : "—";
+        }
+
+        public static List<MobileDeviceInfo> GetMobileDevicesList()
+        {
+            var list = new List<MobileDeviceInfo>();
+            if (string.IsNullOrEmpty(ConnStr)) return list;
+
+            try
+            {
+                EnsureMobileDevicesTable();
+                var dt = Query("SELECT DeviceID, DeviceName, IpAddress, ConnectedAt, LastActivity, IsAuthorized FROM MobileDevices ORDER BY ConnectedAt DESC", suppressErrorDialog: true);
+                foreach (System.Data.DataRow r in dt.Rows)
+                {
+                    list.Add(new MobileDeviceInfo
+                    {
+                        DeviceID = r["DeviceID"]?.ToString() ?? "",
+                        DeviceName = r["DeviceName"]?.ToString() ?? "هاتف غير معروف",
+                        IpAddress = r["IpAddress"]?.ToString() ?? "",
+                        ConnectedAt = r["ConnectedAt"] != DBNull.Value ? Convert.ToDateTime(r["ConnectedAt"]) : null,
+                        LastActivity = r["LastActivity"] != DBNull.Value ? Convert.ToDateTime(r["LastActivity"]) : null,
+                        IsAuthorized = r["IsAuthorized"] == DBNull.Value || Convert.ToInt32(r["IsAuthorized"]) == 1
+                    });
+                }
+            }
+            catch { }
+
+            return list;
+        }
+
+        public static bool SetMobileDeviceAuthorization(string deviceId, bool isAuthorized)
+        {
+            if (string.IsNullOrEmpty(ConnStr) || string.IsNullOrEmpty(deviceId)) return false;
+            try
+            {
+                EnsureMobileDevicesTable();
+                Execute(
+                    "UPDATE MobileDevices SET IsAuthorized = @auth WHERE DeviceID = @id",
+                    new[] {
+                        new FbParameter("@auth", isAuthorized ? 1 : 0),
+                        new FbParameter("@id", deviceId)
+                    },
+                    suppressErrorDialog: true);
+                return true;
+            }
+            catch { return false; }
+        }
+
+        public static bool DeleteMobileDevice(string deviceId)
+        {
+            if (string.IsNullOrEmpty(ConnStr) || string.IsNullOrEmpty(deviceId)) return false;
+            try
+            {
+                EnsureMobileDevicesTable();
+                Execute(
+                    "DELETE FROM MobileDevices WHERE DeviceID = @id",
+                    new[] { new FbParameter("@id", deviceId) },
+                    suppressErrorDialog: true);
+                return true;
+            }
+            catch { return false; }
+        }
+
         public static string? GetPrintSettingsJsonFromDb()
         {
             if (string.IsNullOrEmpty(ConnStr)) return null;

@@ -11,6 +11,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -25,6 +26,22 @@ namespace Nexus.Services
     {
         public static int ActivePort { get; private set; } = 5001;
         private static readonly string PortFile = Path.Combine(DatabaseService.DataDir, "api_port.json");
+        private static readonly ConcurrentDictionary<string, (int Count, DateTime WindowStart)> _rateLimits = new();
+
+        public static bool CheckRateLimit(string clientIp, int maxRequestsPerMinute)
+        {
+            if (string.IsNullOrEmpty(clientIp)) return true;
+            var now = DateTime.UtcNow;
+            var entry = _rateLimits.AddOrUpdate(clientIp,
+                _ => (1, now),
+                (_, existing) =>
+                {
+                    if (now - existing.WindowStart > TimeSpan.FromMinutes(1))
+                        return (1, now);
+                    return (existing.Count + 1, existing.WindowStart);
+                });
+            return entry.Count <= maxRequestsPerMinute;
+        }
 
         public static int LoadSavedPort()
         {
@@ -183,6 +200,33 @@ namespace Nexus.Services
                         app.Use(async (context, next) =>
                         {
                             var path = context.Request.Path.Value ?? "";
+                            string clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+                            // Unauthenticated endpoints with Rate Limiting protection
+                            if (path == "/api/ping")
+                            {
+                                if (!CheckRateLimit(clientIp, 60))
+                                {
+                                    context.Response.StatusCode = 429;
+                                    await context.Response.WriteAsync("Rate limit exceeded");
+                                    return;
+                                }
+                                await next();
+                                return;
+                            }
+
+                            if (path == "/api/auth/pair")
+                            {
+                                if (!CheckRateLimit(clientIp, 15))
+                                {
+                                    context.Response.StatusCode = 429;
+                                    await context.Response.WriteAsync("{\"success\":false,\"error\":\"Rate limit exceeded. Please wait a moment.\"}");
+                                    return;
+                                }
+                                await next();
+                                return;
+                            }
+
                             if (path == "/api/health" || path == "/api/mobile/connect")
                             {
                                 await next();
@@ -219,6 +263,22 @@ namespace Nexus.Services
                                         await context.Response.WriteAsync("Appareil non autorisé ou déconnecté.");
                                         return;
                                     }
+
+                                    // Update last activity timestamp asynchronously
+                                    _ = Task.Run(() =>
+                                    {
+                                        try
+                                        {
+                                            DatabaseService.Execute(
+                                                "UPDATE MobileDevices SET LastActivity = @now WHERE DeviceID = @id",
+                                                new[] {
+                                                    new FbParameter("@now", DateTime.Now),
+                                                    new FbParameter("@id", devId)
+                                                },
+                                                suppressErrorDialog: true);
+                                        }
+                                        catch { }
+                                    });
                                 }
                             }
 
@@ -227,6 +287,81 @@ namespace Nexus.Services
 
                         app.UseEndpoints(endpoints =>
                         {
+                            // ── Fast Ping Check (Public Health Endpoint) ──────────────────
+                            endpoints.MapGet("/api/ping", async context =>
+                            {
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                string timeStr = DateTime.UtcNow.ToString("o");
+                                string shopId = TailscaleBridgeService.ShopId ?? "nexus-shop";
+                                await context.Response.WriteAsync($"{{\"ok\":true,\"shopId\":\"{EscapeJson(shopId)}\",\"utc\":\"{timeStr}\"}}");
+                            });
+
+                            // ── One-Time 5-Minute QR Pairing Endpoint ─────────────────────
+                            endpoints.MapPost("/api/auth/pair", async context =>
+                            {
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                try
+                                {
+                                    using var reader = new StreamReader(context.Request.Body);
+                                    string body = await reader.ReadToEndAsync();
+                                    using var doc = JsonDocument.Parse(body);
+                                    var root = doc.RootElement;
+
+                                    string code = root.TryGetProperty("code", out var pCode) ? pCode.GetString() ?? "" : "";
+                                    string deviceId = root.TryGetProperty("deviceId", out var pDev) ? pDev.GetString() ?? "" : "";
+                                    string deviceName = root.TryGetProperty("deviceName", out var pName) ? pName.GetString() ?? "" : "هاتف ذكي";
+
+                                    if (string.IsNullOrWhiteSpace(code) || !OneTimePairingService.ValidateAndConsumeCode(code))
+                                    {
+                                        context.Response.StatusCode = 401;
+                                        await context.Response.WriteAsync("{\"success\":false,\"error\":\"رمز الاقتران غير صالح أو انتهت صلاحيته (5 دقائق). يرجى مسح رمز جديد من شاشة الحاسوب.\"}");
+                                        return;
+                                    }
+
+                                    var mobileSecret = DatabaseService.GetMobileSecret() ?? "";
+                                    string shopId = TailscaleBridgeService.ShopId ?? "nexus-shop";
+
+                                    if (!string.IsNullOrEmpty(deviceId))
+                                    {
+                                        string ip = context.Connection.RemoteIpAddress?.ToString() ?? "Remote-Funnel";
+                                        if (ip.Contains("::ffff:")) ip = ip.Replace("::ffff:", "");
+                                        var now = DateTime.Now;
+
+                                        DatabaseService.EnsureMobileDevicesTable();
+                                        DatabaseService.Execute(
+                                            "UPDATE OR INSERT INTO MobileDevices (DeviceID, DeviceName, IpAddress, ConnectedAt, LastActivity, IsAuthorized) " +
+                                            "VALUES (@id, @name, @ip, @now, @now, 1) MATCHING (DeviceID)",
+                                            new FbParameter[] {
+                                                new FbParameter("@id", deviceId),
+                                                new FbParameter("@name", deviceName),
+                                                new FbParameter("@ip", ip),
+                                                new FbParameter("@now", now)
+                                            },
+                                            suppressErrorDialog: true);
+                                    }
+
+                                    string effectiveServer = baseUrl;
+                                    if (TailscaleBridgeService.IsFunnelActive && !string.IsNullOrEmpty(TailscaleBridgeService.PublicUrl))
+                                    {
+                                        effectiveServer = TailscaleBridgeService.PublicUrl.TrimEnd('/');
+                                    }
+
+                                    await context.Response.WriteAsync(JsonSerializer.Serialize(new
+                                    {
+                                        success = true,
+                                        key = mobileSecret,
+                                        shopId = shopId,
+                                        server = effectiveServer,
+                                        message = "تم الاقتران بنجاح مع الحاسوب"
+                                    }));
+                                }
+                                catch (Exception ex)
+                                {
+                                    context.Response.StatusCode = 400;
+                                    await context.Response.WriteAsync($"{{\"success\":false,\"error\":\"{EscapeJson(ex.Message)}\"}}");
+                                }
+                            });
+
                             endpoints.MapGet("/api/health", async context =>
                             {
                                 context.Response.ContentType = "application/json; charset=utf-8";
@@ -271,7 +406,11 @@ namespace Nexus.Services
                                 }
 
                                 string effectiveServer = baseUrl;
-                                if (CloudTunnelService.IsEnabled && !string.IsNullOrEmpty(CloudTunnelService.GatewayUrl) &&
+                                if (TailscaleBridgeService.IsFunnelActive && !string.IsNullOrEmpty(TailscaleBridgeService.PublicUrl))
+                                {
+                                    effectiveServer = TailscaleBridgeService.PublicUrl.TrimEnd('/');
+                                }
+                                else if (CloudTunnelService.IsEnabled && !string.IsNullOrEmpty(CloudTunnelService.GatewayUrl) &&
                                     (context.Request.Headers.ContainsKey("CF-Connecting-IP") ||
                                      context.Request.Headers.ContainsKey("cf-connecting-ip") ||
                                      context.Request.Headers.ContainsKey("X-Forwarded-Proto") ||
