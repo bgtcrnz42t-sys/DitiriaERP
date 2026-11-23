@@ -59,9 +59,32 @@ namespace Nexus.Services
                 _expiresAtUtc = DateTime.UtcNow.AddMinutes(5);
 
                 string serverUrl;
-                if (cloudMode && !string.IsNullOrEmpty(TailscaleBridgeService.PublicUrl))
+                if (cloudMode)
                 {
-                    serverUrl = TailscaleBridgeService.PublicUrl.TrimEnd('/');
+                    string? cloudUrl = TailscaleBridgeService.PublicUrl;
+                    if (string.IsNullOrEmpty(cloudUrl) && TailscaleBridgeService.IsActivated)
+                    {
+                        try
+                        {
+                            cloudUrl = TailscaleBridgeService.GetSelfDnsUrlAsync().GetAwaiter().GetResult();
+                            if (!string.IsNullOrEmpty(cloudUrl))
+                            {
+                                TailscaleBridgeService.SetPublicUrl(cloudUrl);
+                            }
+                        }
+                        catch { }
+                    }
+
+                    if (!string.IsNullOrEmpty(cloudUrl))
+                    {
+                        serverUrl = cloudUrl.TrimEnd('/');
+                    }
+                    else
+                    {
+                        string localIp = ApiHostService.GetLocalIpAddress();
+                        int port = ApiHostService.ActivePort;
+                        serverUrl = $"https://{localIp}:{port}";
+                    }
                 }
                 else
                 {

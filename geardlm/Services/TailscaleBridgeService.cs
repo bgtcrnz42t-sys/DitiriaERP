@@ -28,6 +28,7 @@ namespace Nexus.Services
         public static string? ShopId { get; private set; }
         public static string? PublicUrl { get; private set; }
         public static string? LastError { get; private set; }
+        public static string? FunnelEnableUrl { get; private set; }
         public static DateTime? LastCheckUtc { get; private set; }
 
         public static event Action? StateChanged;
@@ -45,6 +46,58 @@ namespace Nexus.Services
         static TailscaleBridgeService()
         {
             LoadConfig();
+            Task.Run(() => CleanUpGuiAndAutostart());
+        }
+
+        /// <summary>
+        /// Silently suppresses the interactive Tailscale GUI (tailscale-ipn),
+        /// removes Desktop/Startup shortcuts and autostart registry keys so the client
+        /// operates 100% unattended as a silent Windows background service.
+        /// </summary>
+        public static void CleanUpGuiAndAutostart()
+        {
+            try
+            {
+                // 1. Terminate any interactive GUI processes (tailscale-ipn)
+                foreach (var proc in Process.GetProcessesByName("tailscale-ipn"))
+                {
+                    try { proc.Kill(); } catch { }
+                }
+
+                // 2. Remove from Startup folders (both common and current user)
+                try
+                {
+                    string commonStartup = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), "Tailscale.lnk");
+                    if (File.Exists(commonStartup)) File.Delete(commonStartup);
+                }
+                catch { }
+
+                try
+                {
+                    string userStartup = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Tailscale.lnk");
+                    if (File.Exists(userStartup)) File.Delete(userStartup);
+                }
+                catch { }
+
+                // 3. Remove from Run registry keys if present
+                try
+                {
+                    using var rk = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
+                    rk?.DeleteValue("Tailscale", false);
+                }
+                catch { }
+
+                try
+                {
+                    using var rk = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
+                    rk?.DeleteValue("Tailscale", false);
+                }
+                catch { }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("TailscaleBridge", "Failed to cleanup GUI autostart", ex);
+            }
         }
 
         public static void LoadConfig()
@@ -286,6 +339,7 @@ namespace Nexus.Services
                     return (false, "تعذر تشغيل مثبت ويندوز.");
 
                 await proc.WaitForExitAsync();
+                CleanUpGuiAndAutostart();
 
                 if (proc.ExitCode != 0 && proc.ExitCode != 3010)
                 {
@@ -314,6 +368,7 @@ namespace Nexus.Services
                 }
                 catch { }
 
+                CleanUpGuiAndAutostart();
                 AppLogger.Info("TailscaleBridge", "Tailscale installed and verified successfully.");
                 return (true, "تم تثبيت محرك الاتصال السحابي بنجاح.");
             }
@@ -361,6 +416,7 @@ namespace Nexus.Services
 
                 IsActivated = true;
                 ShopId = sanitized;
+                CleanUpGuiAndAutostart();
                 SaveConfig();
                 StateChanged?.Invoke();
 
@@ -395,10 +451,27 @@ namespace Nexus.Services
                     string err = !string.IsNullOrWhiteSpace(stderr) ? stderr : stdout;
                     AppLogger.Warn("TailscaleBridge", $"Funnel failed (code {exitCode}): {err}");
 
-                    if (err.Contains("ACL", StringComparison.OrdinalIgnoreCase) || err.Contains("permission", StringComparison.OrdinalIgnoreCase))
-                        return (false, "ميزة Funnel غير مفعلة في إعدادات الأمان (ACL) لحسابك في Tailscale.", null);
+                    var match = Regex.Match(err, @"https://login\.tailscale\.com/f/funnel[^\s]+");
+                    if (match.Success)
+                    {
+                        FunnelEnableUrl = match.Value;
+                    }
+                    else
+                    {
+                        FunnelEnableUrl = "https://login.tailscale.com/f/funnel";
+                    }
 
-                    return (false, $"تعذر تفعيل الرابط السحابي: {err}", null);
+                    string? selfDns = await GetSelfDnsUrlAsync();
+                    if (!string.IsNullOrEmpty(selfDns))
+                    {
+                        PublicUrl = selfDns;
+                        SaveConfig();
+                    }
+
+                    if (err.Contains("Funnel is not enabled", StringComparison.OrdinalIgnoreCase) || err.Contains("ACL", StringComparison.OrdinalIgnoreCase) || err.Contains("permission", StringComparison.OrdinalIgnoreCase))
+                        return (false, "ميزة Funnel غير مفعلة في حسابك في Tailscale.", PublicUrl);
+
+                    return (false, $"تعذر تفعيل الرابط السحابي: {err}", PublicUrl);
                 }
 
                 // Query status to discover permanent domain
@@ -406,25 +479,8 @@ namespace Nexus.Services
 
                 if (string.IsNullOrEmpty(discoveredUrl))
                 {
-                    // Fallback: build from hostname and tailnet if available
-                    var (sc, statusJson, _) = await RunTailscaleCommandAsync("status --json");
-                    if (sc == 0 && !string.IsNullOrEmpty(statusJson))
-                    {
-                        try
-                        {
-                            using var doc = JsonDocument.Parse(statusJson);
-                            if (doc.RootElement.TryGetProperty("Self", out var self))
-                            {
-                                string dnsName = self.GetProperty("DNSName").GetString() ?? "";
-                                dnsName = dnsName.TrimEnd('.');
-                                if (!string.IsNullOrEmpty(dnsName))
-                                {
-                                    discoveredUrl = $"https://{dnsName}";
-                                }
-                            }
-                        }
-                        catch { }
-                    }
+                    // Fallback: build from hostname and tailnet DNSName
+                    discoveredUrl = await GetSelfDnsUrlAsync();
                 }
 
                 if (!string.IsNullOrEmpty(discoveredUrl))
@@ -445,6 +501,49 @@ namespace Nexus.Services
                 AppLogger.Error("TailscaleBridge", "EnableFunnel exception", ex);
                 return (false, $"فشل تفعيل الرابط: {ex.Message}", null);
             }
+        }
+
+        public static async Task<string?> EnsurePublicUrlAsync()
+        {
+            if (!string.IsNullOrEmpty(PublicUrl)) return PublicUrl;
+            string? dns = await GetSelfDnsUrlAsync();
+            if (!string.IsNullOrEmpty(dns))
+            {
+                PublicUrl = dns;
+                SaveConfig();
+                StateChanged?.Invoke();
+            }
+            return PublicUrl;
+        }
+
+        public static void SetPublicUrl(string? url)
+        {
+            PublicUrl = url;
+            SaveConfig();
+            StateChanged?.Invoke();
+        }
+
+        public static async Task<string?> GetSelfDnsUrlAsync()
+        {
+            try
+            {
+                var (sc, statusJson, _) = await RunTailscaleCommandAsync("status --json");
+                if (sc == 0 && !string.IsNullOrEmpty(statusJson))
+                {
+                    using var doc = JsonDocument.Parse(statusJson);
+                    if (doc.RootElement.TryGetProperty("Self", out var self))
+                    {
+                        string dnsName = self.GetProperty("DNSName").GetString() ?? "";
+                        dnsName = dnsName.TrimEnd('.');
+                        if (!string.IsNullOrEmpty(dnsName))
+                        {
+                            return $"https://{dnsName}";
+                        }
+                    }
+                }
+            }
+            catch { }
+            return null;
         }
 
         /// <summary>

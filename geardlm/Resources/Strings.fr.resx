@@ -6144,7 +6144,8 @@ Message : {0}</value>
     <value>Le client {0} a dépassé le plafond de crédit ({1:N0} DA). Solde actuel: {2:N0} DA.</value>
   </data>
   <data name="sale_confirm_credit_continue" xml:space="preserve">
-    <value>Le solde du client après cette facture sera de {0:N0} DA, dépassant le plafond ({1:N0} DA).&#xA;Confirmer la vente à crédit ?</value>
+    <value>Le solde du client après cette facture sera de {0:N0} DA, dépassant le plafond ({1:N0} DA).
+Confirmer la vente à crédit ?</value>
   </data>
   <data name="sale_admin_override_required" xml:space="preserve">
     <value>Plafond de crédit dépassé. Autorisation administrateur requise pour finaliser la vente.</value>
@@ -6213,10 +6214,17 @@ Message : {0}</value>
     <value>Stock Min</value>
   </data>
   <data name="supplier_order_whatsapp_template" xml:space="preserve">
-    <value>Bonjour {fournisseur},&#xA;Veuillez trouver ci-joint notre bon de commande #{order_no}.&#xA;Nombre d'articles: {items_count}&#xA;Montant estimé: {total} DA&#xA;Merci, {shop}</value>
+    <value>Bonjour {fournisseur},
+Veuillez trouver ci-joint notre bon de commande #{order_no}.
+Nombre d'articles: {items_count}
+Montant estimé: {total} DA
+Merci, {shop}</value>
   </data>
   <data name="supplier_statement_whatsapp_template" xml:space="preserve">
-    <value>Bonjour {fournisseur},&#xA;Veuillez trouver ci-joint notre relevé de compte au {date}.&#xA;Total Achats: {credit} DA | Total Versé: {versement} DA | Solde restant: {reste} DA.&#xA;Cordialement, {shop}</value>
+    <value>Bonjour {fournisseur},
+Veuillez trouver ci-joint notre relevé de compte au {date}.
+Total Achats: {credit} DA | Total Versé: {versement} DA | Solde restant: {reste} DA.
+Cordialement, {shop}</value>
   </data>
   <data name="send_supplier_statement_title" xml:space="preserve">
     <value>Relevé de Compte Fournisseur</value>
@@ -6294,7 +6302,9 @@ Message : {0}</value>
     <value>Copier le lien</value>
   </data>
   <data name="qr_copy_url_success" xml:space="preserve">
-    <value>Lien copié dans le presse-papiers avec succès !&#x0a;&#x0a;{0}</value>
+    <value>Lien copié dans le presse-papiers avec succès !
+
+{0}</value>
   </data>
   <data name="whats_new_title" xml:space="preserve">
     <value>Nouveautés de la version {0}</value>
@@ -6373,5 +6383,92 @@ Message : {0}</value>
   </data>
   <data name="settings_owner_name" xml:space="preserve">
     <value>Nom du propriétaire / Gérant</value>
+  </data>
+  <data name="qr_btn_ping_check" xml:space="preserve">
+    <value>Vérifier la connexion</value>
+  </data>
+  <data name="qr_engine_not_installed_title" xml:space="preserve">
+    <value>Moteur Cloud non installé</value>
+  </data>
+  <data name="qr_engine_not_installed_desc" xml:space="preserve">
+    <value>Pour connecter votre application mobile en 4G/5G en permanence de n'importe où, le moteur sécurisé doit être installé une seule fois sur cet ordinateur.</value>
+  </data>
+  <data name="qr_btn_download_install" xml:space="preserve">
+    <value>Télécharger et installer le moteur Cloud</value>
+  </data>
+  <data name="qr_downloading" xml:space="preserve">
+    <value>Téléchargement en cours...</value>
+  </data>
+  <data name="qr_installing" xml:space="preserve">
+    <value>Installation en cours...</value>
+  </data>
+  <data name="qr_activation_title" xml:space="preserve">
+    <value>Activer l'accès Cloud permanent 24/7</value>
+  </data>
+  <data name="qr_activation_desc" xml:space="preserve">
+    <value>Entrez la clé de licence Cloud (Auth Key) attribuée à votre magasin pour activer l'accès permanent.</value>
+  </data>
+  <data name="qr_shop_id_label" xml:space="preserve">
+    <value>Identifiant du magasin (Shop ID) :</value>
+  </data>
+  <data name="qr_auth_key_label" xml:space="preserve">
+    <value>Clé d'activation Cloud (Auth Key) :</value>
+  </data>
+  <data name="qr_btn_activate" xml:space="preserve">
+    <value>Activer le lien Cloud permanent</value>
+  </data>
+  <data name="qr_activating" xml:space="preserve">
+    <value>Activation en cours...</value>
+  </data>
+  <data name="qr_permanent_link_label" xml:space="preserve">
+    <value>Lien permanent :</value>
+  </data>
+  <data name="qr_paired_phones_label" xml:space="preserve">
+    <value>Appareils mobiles associés :</value>
+  </data>
+  <data name="qr_refresh_devices" xml:space="preserve">
+    <value>Actualiser</value>
+  </data>
+  <data name="qr_revoke_device" xml:space="preserve">
+    <value>Bloquer l'appareil ✕</value>
+  </data>
+  <data name="qr_revoke_confirm" xml:space="preserve">
+    <value>Êtes-vous sûr de vouloir bloquer l'appareil '{0}' ?</value>
+  </data>
+  <data name="qr_revoke_confirm_title" xml:space="preserve">
+    <value>Bloquer l'appareil mobile</value>
+  </data>
+  <data name="qr_revoke_success" xml:space="preserve">
+    <value>Appareil bloqué avec succès.</value>
+  </data>
+  <data name="qr_no_devices" xml:space="preserve">
+    <value>Aucun appareil associé. Scannez le code pour associer.</value>
+  </data>
+  <data name="qr_valid_countdown_format" xml:space="preserve">
+    <value>Valide pendant : {0}</value>
+  </data>
+  <data name="qr_expired_hint" xml:space="preserve">
+    <value>Code expiré - cliquez sur Générer un nouveau code</value>
+  </data>
+  <data name="qr_generate_new_code" xml:space="preserve">
+    <value>Générer un nouveau code</value>
+  </data>
+  <data name="qr_status_local_ready" xml:space="preserve">
+    <value>Réseau Wi-Fi local prêt pour la connexion</value>
+  </data>
+  <data name="qr_status_not_installed" xml:space="preserve">
+    <value>Moteur Cloud non installé sur cet ordinateur</value>
+  </data>
+  <data name="qr_status_awaiting_activation" xml:space="preserve">
+    <value>Moteur installé - en attente de la clé d'activation</value>
+  </data>
+  <data name="qr_status_cloud_active" xml:space="preserve">
+    <value>Connecté Cloud 24/7 (Funnel actif)</value>
+  </data>
+  <data name="qr_status_funnel_pending" xml:space="preserve">
+    <value>Connecté au Cloud - activation du Funnel requise dans Tailscale</value>
+  </data>
+  <data name="qr_btn_enable_funnel" xml:space="preserve">
+    <value>Activer Funnel sur le compte Tailscale</value>
   </data>
 </root>

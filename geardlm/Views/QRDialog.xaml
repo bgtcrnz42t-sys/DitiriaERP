@@ -67,7 +67,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Button x:Name="btnModeLocal" Grid.Column="0" Content="{x:Static res:Strings.qr_mode_local}" Click="BtnModeLocal_Click"
                                         Height="32" FontSize="11" FontWeight="Bold" Cursor="Hand" BorderThickness="0" Background="White" Foreground="#1E293B"/>
-                                <Button x:Name="btnModeCloud" Grid.Column="1" Content="سحابي دائم 24/7 (Cloud)" Click="BtnModeCloud_Click"
+                                <Button x:Name="btnModeCloud" Grid.Column="1" Content="{x:Static res:Strings.qr_mode_cloud}" Click="BtnModeCloud_Click"
                                         Height="32" FontSize="11" FontWeight="Bold" Cursor="Hand" BorderThickness="0" Background="Transparent" Foreground="#64748B"/>
                             </Grid>
                         </Border>
@@ -79,7 +79,7 @@
                                     <TextBlock x:Name="txtStatusIcon" Text="✓" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center" Foreground="#16A34A" FontWeight="Bold"/>
                                     <TextBlock x:Name="txtStatus" Text="{x:Static res:Strings.qrcode_ready}" Foreground="#16A34A" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
                                 </StackPanel>
-                                <Button Grid.Column="2" x:Name="btnPingCheck" Content="فحص الاتصال" Click="BtnPingCheck_Click" Visibility="Collapsed"
+                                <Button Grid.Column="2" x:Name="btnPingCheck" Content="{x:Static res:Strings.qr_btn_ping_check}" Click="BtnPingCheck_Click" Visibility="Collapsed"
                                         FontSize="10" FontWeight="SemiBold" Background="#DBEAFE" Foreground="#1D4ED8" BorderThickness="0" Padding="8,2" Cursor="Hand"/>
                             </Grid>
                         </Border>
@@ -93,14 +93,14 @@
                                     <Border Width="48" Height="48" CornerRadius="24" Background="#EFF6FF" HorizontalAlignment="Center" Margin="0,0,0,10">
                                         <fa:PackIconFontAwesome Kind="CloudArrowDownSolid" Width="22" Height="22" Foreground="#2563EB" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
-                                    <TextBlock Text="محرك الاتصال السحابي غير مثبت" FontSize="14" FontWeight="Bold" Foreground="#1E293B" HorizontalAlignment="Center" Margin="0,0,0,8"/>
-                                    <TextBlock Text="لربط تطبيق الهاتف عبر شبكة 4G/5G الدائمة، يلزم تثبيت محرك الاتصال الآمن (Tailscale) على هذا الحاسوب لمرة واحدة فقط."
+                                    <TextBlock Text="{x:Static res:Strings.qr_engine_not_installed_title}" FontSize="14" FontWeight="Bold" Foreground="#1E293B" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                    <TextBlock Text="{x:Static res:Strings.qr_engine_not_installed_desc}"
                                                FontSize="11" Foreground="#64748B" TextWrapping="Wrap" TextAlignment="Center" LineHeight="16" Margin="0,0,0,12"/>
 
                                     <!-- Progress Bar and Status -->
                                     <StackPanel x:Name="pnlDownloadProgress" Visibility="Collapsed" Margin="0,0,0,8">
                                         <Grid ColumnDefinitions="*, Auto" Margin="2,0,2,4">
-                                            <TextBlock x:Name="lblDownloadStatus" Text="جاري التنزيل..." FontSize="11" FontWeight="SemiBold" Foreground="#2563EB"/>
+                                            <TextBlock x:Name="lblDownloadStatus" Text="{x:Static res:Strings.qr_downloading}" FontSize="11" FontWeight="SemiBold" Foreground="#2563EB"/>
                                             <TextBlock Grid.Column="1" x:Name="lblDownloadPercent" Text="0%" FontSize="11" FontWeight="Bold" Foreground="#1E293B"/>
                                         </Grid>
                                         <ProgressBar x:Name="progressDownload" Height="8" Minimum="0" Maximum="100" Value="0" Foreground="#2563EB" Background="#E2E8F0"/>
@@ -115,7 +115,7 @@
                                                 <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="12,0">
                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                         <fa:PackIconFontAwesome Kind="DownloadSolid" Width="13" Height="13" Foreground="White" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                                        <TextBlock Text="تحميل وتثبيت المحرك السحابي تلقائياً" FontWeight="Bold" FontSize="12" Foreground="White" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{x:Static res:Strings.qr_btn_download_install}" FontWeight="Bold" FontSize="12" Foreground="White" VerticalAlignment="Center"/>
                                                     </StackPanel>
                                                 </Border>
                                             </ControlTemplate>
@@ -130,19 +130,19 @@
                                     <Border Width="48" Height="48" CornerRadius="24" Background="#FEF3C7" HorizontalAlignment="Center" Margin="0,0,0,10">
                                         <fa:PackIconFontAwesome Kind="KeySolid" Width="20" Height="20" Foreground="#D97706" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
-                                    <TextBlock Text="تفعيل الاتصال السحابي الدائم 24/7" FontSize="14" FontWeight="Bold" Foreground="#1E293B" HorizontalAlignment="Center" Margin="0,0,0,8"/>
-                                    <TextBlock Text="أدخل مفتاح التفعيل السحابي (Auth Key) المخصص لمتجرك لربط المنفذ بشكل دائم بدون توقف."
+                                    <TextBlock Text="{x:Static res:Strings.qr_activation_title}" FontSize="14" FontWeight="Bold" Foreground="#1E293B" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                    <TextBlock Text="{x:Static res:Strings.qr_activation_desc}"
                                                FontSize="11" Foreground="#64748B" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,12"/>
 
                                     <StackPanel Margin="0,0,0,8">
-                                        <TextBlock Text="معرّف المحل (Shop ID):" FontSize="11" FontWeight="Bold" Foreground="#475569" Margin="0,0,0,4"/>
+                                        <TextBlock Text="{x:Static res:Strings.qr_shop_id_label}" FontSize="11" FontWeight="Bold" Foreground="#475569" Margin="0,0,0,4"/>
                                         <Border CornerRadius="6" BorderBrush="#CBD5E1" BorderThickness="1" Background="White" Height="34">
                                             <TextBox x:Name="txtActivationShopId" BorderThickness="0" Background="Transparent" FontSize="12" Padding="8,4" VerticalContentAlignment="Center"/>
                                         </Border>
                                     </StackPanel>
 
                                     <StackPanel Margin="0,0,0,10">
-                                        <TextBlock Text="مفتاح الترخيص السحابي (Activation Key):" FontSize="11" FontWeight="Bold" Foreground="#475569" Margin="0,0,0,4"/>
+                                        <TextBlock Text="{x:Static res:Strings.qr_auth_key_label}" FontSize="11" FontWeight="Bold" Foreground="#475569" Margin="0,0,0,4"/>
                                         <Border CornerRadius="6" BorderBrush="#CBD5E1" BorderThickness="1" Background="White" Height="34">
                                             <TextBox x:Name="txtActivationKey" BorderThickness="0" Background="Transparent" FontSize="12" Padding="8,4" VerticalContentAlignment="Center"/>
                                         </Border>
@@ -156,7 +156,7 @@
                                                 <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="12,0">
                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                         <fa:PackIconFontAwesome Kind="BoltSolid" Width="13" Height="13" Foreground="White" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                                        <TextBlock Text="تفعيل الاتصال الدائم 24/7" FontWeight="Bold" FontSize="12" Foreground="White" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{x:Static res:Strings.qr_btn_activate}" FontWeight="Bold" FontSize="12" Foreground="White" VerticalAlignment="Center"/>
                                                     </StackPanel>
                                                 </Border>
                                             </ControlTemplate>
@@ -167,6 +167,19 @@
 
                             <!-- STATE 3: Active QR Code & Paired Devices -->
                             <StackPanel x:Name="pnlQrActive" Visibility="Visible">
+                                <!-- Funnel Pending Banner (if Tailscale account needs one-click approval) -->
+                                <Border x:Name="pnlFunnelPending" Visibility="Collapsed" Margin="0,0,0,10" Padding="10,8" Background="#FEF3C7" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="8">
+                                    <Grid ColumnDefinitions="*, Auto">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="🌐" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="lblFunnelPending" Text="{x:Static res:Strings.qr_status_funnel_pending}" FontSize="10" FontWeight="Bold" Foreground="#92400E" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Click="BtnEnableFunnelInBrowser_Click" Margin="8,0,0,0" Padding="8,4"
+                                                Background="#D97706" Foreground="White" BorderThickness="0" FontSize="10" FontWeight="Bold" Cursor="Hand"
+                                                Content="{x:Static res:Strings.qr_btn_enable_funnel}"/>
+                                    </Grid>
+                                </Border>
+
                                 <!-- Loading Overlay -->
                                 <Border x:Name="pnlLoading" Background="#F1F5F9" CornerRadius="12" Height="220" Visibility="Collapsed">
                                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
@@ -195,9 +208,9 @@
                                 <!-- Permanent URL display banner -->
                                 <Border x:Name="pnlPermanentUrl" Margin="0,10,0,0" Padding="10,6" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="8" Visibility="Collapsed">
                                     <Grid ColumnDefinitions="Auto, *, Auto">
-                                        <TextBlock Text="الرابط الدائم:" FontSize="10" FontWeight="Bold" Foreground="#1E40AF" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Text="{x:Static res:Strings.qr_permanent_link_label}" FontSize="10" FontWeight="Bold" Foreground="#1E40AF" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                         <TextBlock Grid.Column="1" x:Name="txtPermanentDomain" Text="https://..." FontSize="11" FontWeight="Bold" Foreground="#2563EB" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                        <Button Grid.Column="2" Content="📋" Click="BtnCopyUrl_Click" Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="4,0" ToolTip="نسخ الرابط"/>
+                                        <Button Grid.Column="2" Content="📋" Click="BtnCopyUrl_Click" Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="4,0" ToolTip="{x:Static res:Strings.qr_copy_url}"/>
                                     </Grid>
                                 </Border>
 
@@ -207,9 +220,9 @@
                                         <Grid ColumnDefinitions="*, Auto" Margin="0,0,0,8">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <fa:PackIconFontAwesome Kind="MobileScreenSolid" Width="13" Height="13" Foreground="#475569" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                                <TextBlock Text="الهواتف المقترنة بهذا الحاسوب:" FontSize="11" FontWeight="Bold" Foreground="#334155"/>
+                                                <TextBlock Text="{x:Static res:Strings.qr_paired_phones_label}" FontSize="11" FontWeight="Bold" Foreground="#334155"/>
                                             </StackPanel>
-                                            <Button Grid.Column="1" Content="تحديث 🔄" Click="BtnRefreshDevices_Click" Background="Transparent" Foreground="#2563EB" BorderThickness="0" FontSize="10" Cursor="Hand"/>
+                                            <Button Grid.Column="1" Content="{x:Static res:Strings.qr_refresh_devices}" Click="BtnRefreshDevices_Click" Background="Transparent" Foreground="#2563EB" BorderThickness="0" FontSize="10" Cursor="Hand"/>
                                         </Grid>
 
                                         <!-- Items List of Paired Devices -->
@@ -223,7 +236,7 @@
                                                                 <TextBlock Text="{Binding DeviceName}" FontSize="11" FontWeight="Bold" Foreground="#1E293B"/>
                                                                 <TextBlock Text="{Binding ConnectedAtDisplay}" FontSize="9" Foreground="#94A3B8"/>
                                                             </StackPanel>
-                                                            <Button Grid.Column="2" Content="حظر الجهاز ✕" Click="BtnRevokeDevice_Click" Tag="{Binding DeviceID}"
+                                                            <Button Grid.Column="2" Content="{x:Static res:Strings.qr_revoke_device}" Click="BtnRevokeDevice_Click" Tag="{Binding DeviceID}"
                                                                     Background="#FEE2E2" Foreground="#DC2626" BorderThickness="0" FontSize="9" FontWeight="Bold"
                                                                     Padding="6,3" Cursor="Hand" VerticalAlignment="Center"/>
                                                         </Grid>
@@ -232,7 +245,7 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
 
-                                        <TextBlock x:Name="lblNoDevices" Text="لا توجد هواتف مقترنة حالياً." FontSize="10" Foreground="#94A3B8" HorizontalAlignment="Center" Margin="0,4"/>
+                                        <TextBlock x:Name="lblNoDevices" Text="{x:Static res:Strings.qr_no_devices}" FontSize="10" Foreground="#94A3B8" HorizontalAlignment="Center" Margin="0,4"/>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -275,7 +288,7 @@
                                 </Button.Template>
                                 <StackPanel Orientation="Horizontal">
                                     <fa:PackIconFontAwesome Kind="RotateSolid" Foreground="#475569" Width="10" Height="10" Margin="0,0,6,0"/>
-                                    <TextBlock Text="توليد رمز جديد" FontWeight="SemiBold" FontSize="11"/>
+                                    <TextBlock Text="{x:Static res:Strings.qr_generate_new_code}" FontWeight="SemiBold" FontSize="11"/>
                                 </StackPanel>
                             </Button>
                             <Button x:Name="btnCopyUrl" Click="BtnCopyUrl_Click" Height="34" Padding="14,0" Margin="8,0,0,0" Cursor="Hand"

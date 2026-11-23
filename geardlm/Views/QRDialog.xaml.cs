@@ -1,5 +1,6 @@
 using Nexus.Resources;
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -138,10 +139,11 @@ namespace Nexus.Views
                 pnlQrActive.Visibility = Visibility.Visible;
                 pnlPermanentUrl.Visibility = Visibility.Collapsed;
                 btnPingCheck.Visibility = Visibility.Collapsed;
+                pnlFunnelPending.Visibility = Visibility.Collapsed;
 
                 pnlStatus.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(240, 253, 244));
                 pnlStatus.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(187, 247, 208));
-                txtStatus.Text = "شبكة محلية Wi-Fi جاهزة للربط";
+                txtStatus.Text = Strings.qr_status_local_ready;
                 txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74));
                 txtStatusIcon.Text = "✓";
 
@@ -159,10 +161,11 @@ namespace Nexus.Views
                 pnlQrActive.Visibility = Visibility.Collapsed;
                 pnlPermanentUrl.Visibility = Visibility.Collapsed;
                 btnPingCheck.Visibility = Visibility.Collapsed;
+                pnlFunnelPending.Visibility = Visibility.Collapsed;
 
                 pnlStatus.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 242, 242));
                 pnlStatus.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 202, 202));
-                txtStatus.Text = "محرك الاتصال السحابي غير مثبت على هذا الحاسوب";
+                txtStatus.Text = Strings.qr_status_not_installed;
                 txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 38, 38));
                 txtStatusIcon.Text = "✕";
                 return;
@@ -176,6 +179,7 @@ namespace Nexus.Views
                 pnlQrActive.Visibility = Visibility.Collapsed;
                 pnlPermanentUrl.Visibility = Visibility.Collapsed;
                 btnPingCheck.Visibility = Visibility.Collapsed;
+                pnlFunnelPending.Visibility = Visibility.Collapsed;
 
                 txtActivationShopId.Text = !string.IsNullOrEmpty(TailscaleBridgeService.ShopId)
                     ? TailscaleBridgeService.ShopId
@@ -183,7 +187,7 @@ namespace Nexus.Views
 
                 pnlStatus.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 243, 199));
                 pnlStatus.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(253, 230, 138));
-                txtStatus.Text = "المحرك مثبت - بانتظار تفعيل مفتاح الترخيص السحابي";
+                txtStatus.Text = Strings.qr_status_awaiting_activation;
                 txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(217, 119, 6));
                 txtStatusIcon.Text = "⚠️";
                 return;
@@ -196,13 +200,31 @@ namespace Nexus.Views
             pnlPermanentUrl.Visibility = Visibility.Visible;
             btnPingCheck.Visibility = Visibility.Visible;
 
+            if (string.IsNullOrEmpty(TailscaleBridgeService.PublicUrl))
+            {
+                await TailscaleBridgeService.EnsurePublicUrlAsync();
+            }
+
             txtPermanentDomain.Text = TailscaleBridgeService.PublicUrl ?? "https://...";
 
-            pnlStatus.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(239, 246, 255));
-            pnlStatus.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(191, 219, 254));
-            txtStatus.Text = "متصل سحابياً 24/7 ومحمي (Funnel Active)";
-            txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235));
-            txtStatusIcon.Text = "✓";
+            if (TailscaleBridgeService.IsFunnelActive)
+            {
+                pnlFunnelPending.Visibility = Visibility.Collapsed;
+                pnlStatus.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(239, 246, 255));
+                pnlStatus.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(191, 219, 254));
+                txtStatus.Text = Strings.qr_status_cloud_active;
+                txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235));
+                txtStatusIcon.Text = "✓";
+            }
+            else
+            {
+                pnlFunnelPending.Visibility = Visibility.Visible;
+                pnlStatus.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 243, 199));
+                pnlStatus.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(253, 230, 138));
+                txtStatus.Text = Strings.qr_status_funnel_pending;
+                txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(217, 119, 6));
+                txtStatusIcon.Text = "⚠️";
+            }
 
             await GenerateCloudQrWithCountdownAsync();
             RefreshPairedDevicesList();
@@ -265,7 +287,7 @@ namespace Nexus.Views
             if (remaining <= 0)
             {
                 _countdownTimer?.Stop();
-                lblCountdown.Text = "انتهت صلاحية الرمز - اضغط توليد رمز جديد";
+                lblCountdown.Text = Strings.qr_expired_hint;
                 pnlCountdown.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 226, 226));
             }
             else
@@ -279,7 +301,7 @@ namespace Nexus.Views
             int secs = OneTimePairingService.RemainingSeconds;
             int m = secs / 60;
             int s = secs % 60;
-            lblCountdown.Text = $"صالح لمدة: {m:D2}:{s:D2} دقيقة";
+            lblCountdown.Text = string.Format(Strings.qr_valid_countdown_format, $"{m:D2}:{s:D2}");
         }
 
         private void SetQrImage(byte[] pngBytes)
@@ -408,16 +430,22 @@ namespace Nexus.Views
         private async void BtnPingCheck_Click(object sender, RoutedEventArgs e)
         {
             btnPingCheck.IsEnabled = false;
-            btnPingCheck.Content = "جاري الفحص...";
+            btnPingCheck.Content = "...";
             try
             {
+                if (!TailscaleBridgeService.IsFunnelActive)
+                {
+                    await TailscaleBridgeService.EnableFunnelAsync(ApiHostService.ActivePort);
+                }
+
                 var (reachable, msg) = await TailscaleBridgeService.VerifyHealthAsync();
-                MessageBox.Show(msg, "فحص الاتصال السحابي", MessageBoxButton.OK, reachable ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                MessageBox.Show(msg, Strings.qr_btn_ping_check, MessageBoxButton.OK, reachable ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                await RefreshCurrentModeUIAsync();
             }
             finally
             {
                 btnPingCheck.IsEnabled = true;
-                btnPingCheck.Content = "فحص الاتصال";
+                btnPingCheck.Content = Strings.qr_btn_ping_check;
             }
         }
 
@@ -426,22 +454,42 @@ namespace Nexus.Views
             RefreshPairedDevicesList();
         }
 
+        private void BtnEnableFunnelInBrowser_Click(object sender, RoutedEventArgs e)
+        {
+            string url = !string.IsNullOrEmpty(TailscaleBridgeService.FunnelEnableUrl)
+                ? TailscaleBridgeService.FunnelEnableUrl
+                : "https://login.tailscale.com/f/funnel";
+
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = url,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
         private void BtnRevokeDevice_Click(object sender, RoutedEventArgs e)
         {
             if (sender is FrameworkElement fe && fe.Tag is string devId && !string.IsNullOrEmpty(devId))
             {
-                var res = MessageBox.Show("هل أنت متأكد من رغبتك في حظر هذا الهاتف وإلغاء اتصاله فوراً؟", "تأكيد حظر الجهاز", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                var res = MessageBox.Show(string.Format(Strings.qr_revoke_confirm, devId), Strings.qr_revoke_confirm_title, MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (res == MessageBoxResult.Yes)
                 {
                     bool ok = DatabaseService.SetMobileDeviceAuthorization(devId, false);
                     if (ok)
                     {
-                        MessageBox.Show("تم حظر الهاتف وإلغاء صلاحيته بنجاح.", "تم الحظر", MessageBoxButton.OK, MessageBoxImage.Information);
+                        MessageBox.Show(Strings.qr_revoke_success, Strings.qr_revoke_confirm_title, MessageBoxButton.OK, MessageBoxImage.Information);
                         RefreshPairedDevicesList();
                     }
                     else
                     {
-                        MessageBox.Show("فشل تحديث حالة الجهاز.", "خطأ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        MessageBox.Show(Strings.error_generic, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Warning);
                     }
                 }
             }
@@ -483,6 +531,25 @@ namespace Nexus.Views
         {
             pnlLoading.Visibility = Visibility.Collapsed;
             borderQR.Visibility = Visibility.Visible;
+
+            if (!_isCloudMode)
+            {
+                txtStatus.Text = Strings.qr_status_local_ready;
+                txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74));
+                txtStatusIcon.Text = "✓";
+            }
+            else if (TailscaleBridgeService.IsFunnelActive)
+            {
+                txtStatus.Text = Strings.qr_status_cloud_active;
+                txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235));
+                txtStatusIcon.Text = "✓";
+            }
+            else
+            {
+                txtStatus.Text = Strings.qr_status_funnel_pending;
+                txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(217, 119, 6));
+                txtStatusIcon.Text = "⚠️";
+            }
         }
 
         private void ShowError(string msg)

@@ -6402,4 +6402,92 @@ Message: {0}</value>
   <data name="settings_owner_name" xml:space="preserve">
     <value>Proprietor / Owner Name</value>
   </data>
+  <data name="qr_btn_ping_check" xml:space="preserve">
+    <value>Check Connection</value>
+  </data>
+  <data name="qr_engine_not_installed_title" xml:space="preserve">
+    <value>Cloud Engine Not Installed</value>
+  </data>
+  <data name="qr_engine_not_installed_desc" xml:space="preserve">
+    <value>To connect your mobile app permanently over 4G/5G from anywhere, the secure engine needs to be installed once on this computer.</value>
+  </data>
+  <data name="qr_btn_download_install" xml:space="preserve">
+    <value>Download &amp; Install Cloud Engine</value>
+  </data>
+  <data name="qr_downloading" xml:space="preserve">
+    <value>Downloading...</value>
+  </data>
+  <data name="qr_installing" xml:space="preserve">
+    <value>Installing...</value>
+  </data>
+  <data name="qr_activation_title" xml:space="preserve">
+    <value>Activate 24/7 Permanent Cloud</value>
+  </data>
+  <data name="qr_activation_desc" xml:space="preserve">
+    <value>Enter the cloud license key (Auth Key) assigned to your shop to enable permanent background access.</value>
+  </data>
+  <data name="qr_shop_id_label" xml:space="preserve">
+    <value>Shop Identifier (Shop ID):</value>
+  </data>
+  <data name="qr_auth_key_label" xml:space="preserve">
+    <value>Cloud License Key (Auth Key):</value>
+  </data>
+  <data name="qr_btn_activate" xml:space="preserve">
+    <value>Activate Permanent Cloud Link</value>
+  </data>
+  <data name="qr_activating" xml:space="preserve">
+    <value>Activating...</value>
+  </data>
+  <data name="qr_permanent_link_label" xml:space="preserve">
+    <value>Permanent Link:</value>
+  </data>
+  <data name="qr_paired_phones_label" xml:space="preserve">
+    <value>Paired Mobile Devices:</value>
+  </data>
+  <data name="qr_refresh_devices" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="qr_revoke_device" xml:space="preserve">
+    <value>Block Device ✕</value>
+  </data>
+  <data name="qr_revoke_confirm" xml:space="preserve">
+    <value>Are you sure you want to block device '{0}' from accessing Nexus?</value>
+  </data>
+  <data name="qr_revoke_confirm_title" xml:space="preserve">
+    <value>Block Mobile Device</value>
+  </data>
+  <data name="qr_revoke_success" xml:space="preserve">
+    <value>Device blocked successfully.</value>
+  </data>
+  <data name="qr_no_devices" xml:space="preserve">
+    <value>No devices paired yet. Scan the QR code to pair.</value>
+  </data>
+  <data name="qr_valid_countdown_format" xml:space="preserve">
+    <value>Valid for: {0}</value>
+  </data>
+  <data name="qr_expired_hint" xml:space="preserve">
+    <value>Code expired - click Generate New Code</value>
+  </data>
+  <data name="qr_generate_new_code" xml:space="preserve">
+    <value>Generate New Code</value>
+  </data>
+  <data name="qr_status_local_ready" xml:space="preserve">
+    <value>Local Wi-Fi network ready for pairing</value>
+  </data>
+  <data name="qr_status_not_installed" xml:space="preserve">
+    <value>Cloud engine is not installed on this PC</value>
+  </data>
+  <data name="qr_status_awaiting_activation" xml:space="preserve">
+    <value>Engine installed - awaiting cloud license key</value>
+  </data>
+  <data name="qr_status_cloud_active" xml:space="preserve">
+    <value>Connected 24/7 Cloud (Funnel Active)</value>
+  </data>
+  <data name="qr_status_funnel_pending" xml:space="preserve">
+    <value>Connected to Cloud - Funnel activation required in Tailscale account</value>
+  </data>
+  <data name="qr_btn_enable_funnel" xml:space="preserve">
+    <value>Enable Funnel in Tailscale Account</value>
+  </data>
+
 </root>

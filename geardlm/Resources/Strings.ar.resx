@@ -6412,4 +6412,92 @@
   <data name="settings_owner_name" xml:space="preserve">
     <value>اسم صاحب المحل / المالك</value>
   </data>
+  <data name="qr_btn_ping_check" xml:space="preserve">
+    <value>فحص الاتصال</value>
+  </data>
+  <data name="qr_engine_not_installed_title" xml:space="preserve">
+    <value>محرك الاتصال السحابي غير مثبت</value>
+  </data>
+  <data name="qr_engine_not_installed_desc" xml:space="preserve">
+    <value>لربط تطبيق الهاتف عبر شبكة 4G/5G الدائمة، يلزم تثبيت محرك الاتصال الآمن على هذا الحاسوب لمرة واحدة فقط.</value>
+  </data>
+  <data name="qr_btn_download_install" xml:space="preserve">
+    <value>تحميل وتثبيت المحرك السحابي تلقائياً</value>
+  </data>
+  <data name="qr_downloading" xml:space="preserve">
+    <value>جاري التنزيل...</value>
+  </data>
+  <data name="qr_installing" xml:space="preserve">
+    <value>جاري التثبيت...</value>
+  </data>
+  <data name="qr_activation_title" xml:space="preserve">
+    <value>تفعيل الاتصال السحابي الدائم 24/7</value>
+  </data>
+  <data name="qr_activation_desc" xml:space="preserve">
+    <value>أدخل مفتاح التفعيل السحابي (Auth Key) المخصص لمتجرك لربط المنفذ بشكل دائم بدون توقف.</value>
+  </data>
+  <data name="qr_shop_id_label" xml:space="preserve">
+    <value>معرّف المحل (Shop ID):</value>
+  </data>
+  <data name="qr_auth_key_label" xml:space="preserve">
+    <value>مفتاح الترخيص السحابي (Auth Key):</value>
+  </data>
+  <data name="qr_btn_activate" xml:space="preserve">
+    <value>تفعيل الرابط السحابي الدائم</value>
+  </data>
+  <data name="qr_activating" xml:space="preserve">
+    <value>جاري التفعيل...</value>
+  </data>
+  <data name="qr_permanent_link_label" xml:space="preserve">
+    <value>الرابط الدائم:</value>
+  </data>
+  <data name="qr_paired_phones_label" xml:space="preserve">
+    <value>الهواتف المقترنة بهذا الحاسوب:</value>
+  </data>
+  <data name="qr_refresh_devices" xml:space="preserve">
+    <value>تحديث</value>
+  </data>
+  <data name="qr_revoke_device" xml:space="preserve">
+    <value>حظر الجهاز ✕</value>
+  </data>
+  <data name="qr_revoke_confirm" xml:space="preserve">
+    <value>هل أنت متأكد من حظر جهاز '{0}' ومنعه من الاتصال بـ Nexus؟</value>
+  </data>
+  <data name="qr_revoke_confirm_title" xml:space="preserve">
+    <value>حظر جهاز هاتف</value>
+  </data>
+  <data name="qr_revoke_success" xml:space="preserve">
+    <value>تم حظر الجهاز بنجاح.</value>
+  </data>
+  <data name="qr_no_devices" xml:space="preserve">
+    <value>لا توجد أجهزة مقترنة حالياً. امسح الرمز للاقتران.</value>
+  </data>
+  <data name="qr_valid_countdown_format" xml:space="preserve">
+    <value>صالح لمدة: {0} دقيقة</value>
+  </data>
+  <data name="qr_expired_hint" xml:space="preserve">
+    <value>انتهت صلاحية الرمز - اضغط توليد رمز جديد</value>
+  </data>
+  <data name="qr_generate_new_code" xml:space="preserve">
+    <value>توليد رمز جديد</value>
+  </data>
+  <data name="qr_status_local_ready" xml:space="preserve">
+    <value>شبكة محلية Wi-Fi جاهزة للربط</value>
+  </data>
+  <data name="qr_status_not_installed" xml:space="preserve">
+    <value>محرك الاتصال السحابي غير مثبت على هذا الحاسوب</value>
+  </data>
+  <data name="qr_status_awaiting_activation" xml:space="preserve">
+    <value>المحرك مثبت - بانتظار تفعيل مفتاح الترخيص السحابي</value>
+  </data>
+  <data name="qr_status_cloud_active" xml:space="preserve">
+    <value>متصل سحابياً 24/7 ومحمي (Funnel Active)</value>
+  </data>
+  <data name="qr_status_funnel_pending" xml:space="preserve">
+    <value>متصل سحابياً - يلزم تفعيل ميزة Funnel في حساب Tailscale</value>
+  </data>
+  <data name="qr_btn_enable_funnel" xml:space="preserve">
+    <value>تفعيل ميزة Funnel في الحساب</value>
+  </data>
+
 </root>
