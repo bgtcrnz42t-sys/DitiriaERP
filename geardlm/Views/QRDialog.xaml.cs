@@ -205,6 +205,8 @@ namespace Nexus.Views
                 await TailscaleBridgeService.EnsurePublicUrlAsync();
             }
 
+            await TailscaleBridgeService.CheckAndUpdateFunnelStatusAsync();
+
             txtPermanentDomain.Text = TailscaleBridgeService.PublicUrl ?? "https://...";
 
             if (TailscaleBridgeService.IsFunnelActive)

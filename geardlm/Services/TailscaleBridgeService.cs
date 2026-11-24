@@ -503,6 +503,24 @@ namespace Nexus.Services
             }
         }
 
+        public static async Task<bool> CheckAndUpdateFunnelStatusAsync()
+        {
+            try
+            {
+                string? discovered = await DiscoverFunnelUrlAsync();
+                if (!string.IsNullOrEmpty(discovered))
+                {
+                    PublicUrl = discovered;
+                    IsFunnelActive = true;
+                    SaveConfig();
+                    StateChanged?.Invoke();
+                    return true;
+                }
+            }
+            catch { }
+            return IsFunnelActive;
+        }
+
         public static async Task<string?> EnsurePublicUrlAsync()
         {
             if (!string.IsNullOrEmpty(PublicUrl)) return PublicUrl;
