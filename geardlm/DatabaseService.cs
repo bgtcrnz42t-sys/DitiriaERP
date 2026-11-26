@@ -1275,6 +1275,30 @@ namespace Nexus
             return ("", "gemini-1.5-flash");
         }
 
+        public static void SaveGeminiSettings(string apiKey, string modelName)
+        {
+            int rowsUpdated = Execute(
+                "UPDATE AppSettings SET GeminiApiKey = @key, GeminiModelName = @model WHERE ID = 1",
+                new DbParameter[]
+                {
+                    new FbParameter("@key", apiKey ?? ""),
+                    new FbParameter("@model", modelName ?? "")
+                },
+                suppressErrorDialog: true);
+
+            if (rowsUpdated == 0)
+            {
+                Execute(
+                    "INSERT INTO AppSettings (ID, ShopName, GeminiApiKey, GeminiModelName) VALUES (1, 'Nexus Shop', @key, @model)",
+                    new DbParameter[]
+                    {
+                        new FbParameter("@key", apiKey ?? ""),
+                        new FbParameter("@model", modelName ?? "")
+                    },
+                    suppressErrorDialog: true);
+            }
+        }
+
         public static PrintSettings GetPrintSettings()
         {
             var settings = new PrintSettings();

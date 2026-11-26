@@ -15,6 +15,7 @@ using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using FirebirdSql.Data.FirebirdClient;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -707,6 +708,21 @@ namespace Nexus.Services
                                 context.Response.ContentType = "application/json; charset=utf-8";
                                 await context.Response.WriteAsync("{\"success\":false,\"error\":\"Invalid payload\"}");
                             });
+
+                            endpoints.MapGet("/api/settings/gemini", async context =>
+                            {
+                                var (statusCode, json) = HandleGeminiSettingsRequest("GET", "");
+                                context.Response.StatusCode = statusCode;
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                await context.Response.WriteAsync(json);
+                            });
+
+                            MapJsonPost(endpoints, "/api/settings/gemini", body => Task.FromResult(HandleGeminiSettingsRequest("POST", body)));
+                            MapJsonPost(endpoints, "/api/settings/store", body => Task.FromResult(HandleStoreSettingsSave(body)));
+                            MapJsonPost(endpoints, "/api/auth/login", body => Task.FromResult(HandleMobileLogin(body)));
+                            MapJsonPost(endpoints, "/api/auth/change-password", body => Task.FromResult(HandleChangePassword(body)));
+                            MapJsonPost(endpoints, "/api/users/manage", body => Task.FromResult(HandleManageUser(body)));
+                            MapJsonPost(endpoints, "/api/email/send-invoice", HandleSendInvoiceEmailAsync);
                         });
                     });
                 })
@@ -716,6 +732,31 @@ namespace Nexus.Services
         // ─────────────────────────────────────────────
         // Helpers & Cloud Dispatcher
         // ─────────────────────────────────────────────
+
+        private static void MapJsonPost(IEndpointRouteBuilder endpoints, string route, Func<string, Task<(int StatusCode, string Json)>> handler)
+        {
+            endpoints.MapPost(route, async context =>
+            {
+                using var reader = new StreamReader(context.Request.Body);
+                string body = await reader.ReadToEndAsync();
+                var (statusCode, json) = await handler(body);
+                context.Response.StatusCode = statusCode;
+                context.Response.ContentType = "application/json; charset=utf-8";
+                await context.Response.WriteAsync(json);
+            });
+        }
+
+        private static (int StatusCode, string Json) JsonError(int statusCode, string error) =>
+            (statusCode, JsonSerializer.Serialize(new { success = false, error }));
+
+        private static bool RowBool(DataRow r, string col)
+        {
+            if (!r.Table.Columns.Contains(col) || r[col] == DBNull.Value) return false;
+            var val = r[col];
+            if (val is bool b) return b;
+            string s = val.ToString()?.Trim() ?? "";
+            return s == "1" || s.Equals("true", StringComparison.OrdinalIgnoreCase);
+        }
 
         public static async Task<(int statusCode, string responseBody)> ProcessCloudRequestAsync(string path, string method, string body, string query)
         {
@@ -976,7 +1017,347 @@ namespace Nexus.Services
                 }
             }
 
+            // 6. Gemini AI Settings Sync (AppSettings)
+            if (path.Equals("/api/settings/gemini", StringComparison.OrdinalIgnoreCase))
+            {
+                return HandleGeminiSettingsRequest(method, body);
+            }
+
+            // 7. Store Settings Save (AppSettings)
+            if (path.Equals("/api/settings/store", StringComparison.OrdinalIgnoreCase) &&
+                method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+            {
+                return HandleStoreSettingsSave(body);
+            }
+
+            // 8. Mobile Authentication & Password Management
+            if (path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase) &&
+                method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+            {
+                return HandleMobileLogin(body);
+            }
+
+            if (path.Equals("/api/auth/change-password", StringComparison.OrdinalIgnoreCase) &&
+                method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+            {
+                return HandleChangePassword(body);
+            }
+
+            // 9. User Management (Add / Update Permissions / Delete)
+            if (path.Equals("/api/users/manage", StringComparison.OrdinalIgnoreCase) &&
+                method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+            {
+                return HandleManageUser(body);
+            }
+
+            // 10. Email Invoice Delivery (Gmail SMTP via Desktop)
+            if (path.Equals("/api/email/send-invoice", StringComparison.OrdinalIgnoreCase) &&
+                method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+            {
+                return await HandleSendInvoiceEmailAsync(body);
+            }
+
             return (404, JsonSerializer.Serialize(new { success = false, error = "Endpoint not found" }));
+        }
+
+        private static (int StatusCode, string Json) HandleGeminiSettingsRequest(string method, string body)
+        {
+            if (method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    var dto = TryDeserialize<GeminiSettingsDto>(body);
+                    if (dto == null)
+                        return (400, JsonSerializer.Serialize(new { success = false, error = "Invalid payload" }));
+
+                    DatabaseService.SaveGeminiSettings(dto.ApiKey?.Trim() ?? "", dto.ModelName?.Trim() ?? "");
+                    return (200, JsonSerializer.Serialize(new { success = true, message = "Gemini settings saved successfully" }));
+                }
+                catch (Exception ex)
+                {
+                    return (400, JsonSerializer.Serialize(new { success = false, error = ex.Message }));
+                }
+            }
+
+            var (apiKey, modelName) = DatabaseService.GetGeminiSettings();
+            return (200, JsonSerializer.Serialize(new { success = true, apiKey, modelName }));
+        }
+
+        private static (int StatusCode, string Json) HandleStoreSettingsSave(string body)
+        {
+            var req = TryDeserialize<StoreSettingsDto>(body);
+            if (req == null) return JsonError(400, "Invalid store settings payload");
+
+            try
+            {
+                var p = new[]
+                {
+                    new FbParameter("@name", (req.ShopName ?? "").Trim()),
+                    new FbParameter("@phone", (req.ShopPhone ?? "").Trim()),
+                    new FbParameter("@addr", (req.ShopAddress ?? "").Trim()),
+                    new FbParameter("@rc", (req.ShopRC ?? "").Trim()),
+                    new FbParameter("@nif", (req.ShopTaxId ?? "").Trim())
+                };
+
+                var dt = DatabaseService.Query("SELECT FIRST 1 ID FROM AppSettings ORDER BY ID", suppressErrorDialog: true);
+                if (dt.Rows.Count > 0)
+                {
+                    int id = Convert.ToInt32(dt.Rows[0]["ID"]);
+                    var updateParams = p.Concat(new[] { new FbParameter("@id", id) }).ToArray();
+                    DatabaseService.Execute(
+                        "UPDATE AppSettings SET ShopName=@name, ShopPhone=@phone, ShopAddress=@addr, ShopRC=@rc, ShopTaxId=@nif WHERE ID=@id",
+                        updateParams, suppressErrorDialog: true);
+                }
+                else
+                {
+                    DatabaseService.Execute(
+                        "INSERT INTO AppSettings (ID, ShopName, ShopPhone, ShopAddress, ShopRC, ShopTaxId) VALUES (1, @name, @phone, @addr, @rc, @nif)",
+                        p, suppressErrorDialog: true);
+                }
+
+                return (200, JsonSerializer.Serialize(new { success = true }));
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiStoreSettings", "Failed saving store settings.", ex);
+                return JsonError(500, ex.Message);
+            }
+        }
+
+        private static (int StatusCode, string Json) HandleMobileLogin(string body)
+        {
+            var req = TryDeserialize<MobileLoginDto>(body);
+            if (req == null || string.IsNullOrWhiteSpace(req.Username) || string.IsNullOrEmpty(req.Password))
+                return JsonError(400, "Username and password are required");
+
+            try
+            {
+                string cleanUser = req.Username.Trim();
+                var dt = DatabaseService.Query(
+                    @"SELECT FIRST 1 UserID, FullName, UserRole, PasswordHash,
+                             CanSell, CanBuy, CanAccessStock, CanManageClients, CanManageSuppliers
+                      FROM Users
+                      WHERE UserName = @u AND (IsActive IS NULL OR IsActive = 1)",
+                    new[] { new FbParameter("@u", cleanUser) },
+                    suppressErrorDialog: true);
+
+                if (dt.Rows.Count == 0)
+                    return JsonError(401, "Invalid username or password");
+
+                var row = dt.Rows[0];
+                string storedHash = row["PasswordHash"]?.ToString() ?? "";
+                if (!PasswordHasher.Verify(req.Password, storedHash))
+                    return JsonError(401, "Invalid username or password");
+
+                return (200, JsonSerializer.Serialize(new
+                {
+                    success = true,
+                    user = new
+                    {
+                        UserID = Convert.ToInt32(row["UserID"]),
+                        FullName = row["FullName"]?.ToString() ?? "",
+                        UserRole = row["UserRole"]?.ToString() ?? "User",
+                        CanSell = RowBool(row, "CanSell"),
+                        CanBuy = RowBool(row, "CanBuy"),
+                        CanAccessStock = RowBool(row, "CanAccessStock"),
+                        CanManageClients = RowBool(row, "CanManageClients"),
+                        CanManageSuppliers = RowBool(row, "CanManageSuppliers")
+                    }
+                }));
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiAuth", "Mobile login failed.", ex);
+                return JsonError(500, "Authentication failed");
+            }
+        }
+
+        private static (int StatusCode, string Json) HandleChangePassword(string body)
+        {
+            var req = TryDeserialize<ChangePasswordDto>(body);
+            if (req == null || req.UserId <= 0 || string.IsNullOrEmpty(req.CurrentPassword) || string.IsNullOrWhiteSpace(req.NewPassword))
+                return JsonError(400, "Invalid password change payload");
+
+            try
+            {
+                var dt = DatabaseService.Query(
+                    "SELECT FIRST 1 PasswordHash FROM Users WHERE UserID = @id",
+                    new[] { new FbParameter("@id", req.UserId) },
+                    suppressErrorDialog: true);
+
+                if (dt.Rows.Count == 0)
+                    return JsonError(404, "User not found");
+
+                string storedHash = dt.Rows[0]["PasswordHash"]?.ToString() ?? "";
+                if (!PasswordHasher.Verify(req.CurrentPassword, storedHash))
+                    return JsonError(401, "Current password is incorrect");
+
+                string newHash = PasswordHasher.Hash(req.NewPassword);
+                int affected = DatabaseService.Execute(
+                    "UPDATE Users SET PasswordHash = @p WHERE UserID = @id",
+                    new[] { new FbParameter("@p", newHash), new FbParameter("@id", req.UserId) },
+                    suppressErrorDialog: true);
+
+                return affected >= 0
+                    ? (200, JsonSerializer.Serialize(new { success = true }))
+                    : JsonError(500, "Failed to update password");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiAuth", "Password change failed.", ex);
+                return JsonError(500, "Failed to update password");
+            }
+        }
+
+        private static (int StatusCode, string Json) HandleManageUser(string body)
+        {
+            var req = TryDeserialize<ManageUserDto>(body);
+            if (req == null || string.IsNullOrWhiteSpace(req.Action))
+                return JsonError(400, "Invalid user management request");
+
+            try
+            {
+                switch (req.Action.Trim().ToLowerInvariant())
+                {
+                    case "add":
+                    {
+                        string userName = (req.UserName ?? "").Trim();
+                        string fullName = (req.FullName ?? "").Trim();
+                        if (string.IsNullOrEmpty(userName) || string.IsNullOrEmpty(fullName) || string.IsNullOrEmpty(req.Password))
+                            return JsonError(400, "Missing user fields");
+                        if (userName.Equals("admin", StringComparison.OrdinalIgnoreCase))
+                            return JsonError(400, "Reserved username");
+
+                        var exists = DatabaseService.Query("SELECT FIRST 1 1 FROM Users WHERE LOWER(UserName) = LOWER(@u)",
+                            new[] { new FbParameter("@u", userName) }, suppressErrorDialog: true);
+                        if (exists.Rows.Count > 0)
+                            return JsonError(409, "Username already exists");
+
+                        string hashed = PasswordHasher.Hash(req.Password);
+                        int res = DatabaseService.Execute(
+                            @"INSERT INTO Users (FullName, UserName, PasswordHash, UserRole, IsActive, CanSell, CanBuy, CanAccessStock, CanManageClients, CanManageSuppliers)
+                              VALUES (@f, @u, @p, 'User', 1, @cs, @cb, @cst, @cc, @csup)",
+                            new[]
+                            {
+                                new FbParameter("@f", fullName),
+                                new FbParameter("@u", userName),
+                                new FbParameter("@p", hashed),
+                                new FbParameter("@cs", req.CanSell),
+                                new FbParameter("@cb", req.CanBuy),
+                                new FbParameter("@cst", req.CanAccessStock),
+                                new FbParameter("@cc", req.CanManageClients),
+                                new FbParameter("@csup", req.CanManageSuppliers)
+                            }, suppressErrorDialog: true);
+
+                        return res > 0 ? (200, JsonSerializer.Serialize(new { success = true })) : JsonError(500, "Failed to create user");
+                    }
+
+                    case "update-perms":
+                    {
+                        if (req.UserId <= 0) return JsonError(400, "Invalid user ID");
+                        int res = DatabaseService.Execute(
+                            @"UPDATE Users SET CanSell=@cs, CanBuy=@cb, CanAccessStock=@cst, CanManageClients=@cc, CanManageSuppliers=@csup WHERE UserID=@id",
+                            new[]
+                            {
+                                new FbParameter("@id", req.UserId),
+                                new FbParameter("@cs", req.CanSell),
+                                new FbParameter("@cb", req.CanBuy),
+                                new FbParameter("@cst", req.CanAccessStock),
+                                new FbParameter("@cc", req.CanManageClients),
+                                new FbParameter("@csup", req.CanManageSuppliers)
+                            }, suppressErrorDialog: true);
+
+                        return res >= 0 ? (200, JsonSerializer.Serialize(new { success = true })) : JsonError(500, "Failed to update permissions");
+                    }
+
+                    case "delete":
+                    {
+                        if (req.UserId <= 0) return JsonError(400, "Invalid user ID");
+                        var dtCheck = DatabaseService.Query("SELECT FIRST 1 UserName, IsMainAdmin FROM Users WHERE UserID = @id",
+                            new[] { new FbParameter("@id", req.UserId) }, suppressErrorDialog: true);
+                        if (dtCheck.Rows.Count == 0) return JsonError(404, "User not found");
+
+                        string targetUser = dtCheck.Rows[0]["UserName"]?.ToString()?.Trim() ?? "";
+                        if (targetUser.Equals("admin", StringComparison.OrdinalIgnoreCase) || RowBool(dtCheck.Rows[0], "IsMainAdmin"))
+                            return JsonError(403, "Cannot delete main administrator");
+
+                        int res = DatabaseService.Execute("DELETE FROM Users WHERE UserID = @id",
+                            new[] { new FbParameter("@id", req.UserId) }, suppressErrorDialog: true);
+                        return res >= 0 ? (200, JsonSerializer.Serialize(new { success = true })) : JsonError(500, "Failed to delete user");
+                    }
+
+                    default:
+                        return JsonError(400, "Unsupported user management action");
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiUsers", "User management operation failed.", ex);
+                return JsonError(500, ex.Message);
+            }
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleSendInvoiceEmailAsync(string body)
+        {
+            string? tempPdfPath = null;
+            try
+            {
+                var req = TryDeserialize<SendInvoiceEmailDto>(body);
+                if (req == null || string.IsNullOrWhiteSpace(req.ToEmail) || string.IsNullOrWhiteSpace(req.InvoiceNo))
+                    return JsonError(400, "Recipient email and invoice number are required");
+
+                var options = new InvoicePdfOptions
+                {
+                    Language = string.IsNullOrWhiteSpace(req.Language) ? null : req.Language.Trim(),
+                    ShowDebtSummary = req.ShowDebtSummary,
+                    ShowPriceHt = req.ShowPriceHt,
+                    ShowTvaRate = req.ShowTvaRate,
+                    SaleTotalTtc = req.SaleTotalTtc,
+                    ThermalPaperWidth = req.ThermalPaperWidth,
+                    DisableLogo = req.DisableLogo
+                };
+
+                byte[]? pdfBytes = await InvoiceReportApiService.GenerateInvoicePdfAsync(
+                    req.InvoiceNo,
+                    string.IsNullOrWhiteSpace(req.ReportType) ? "a4" : req.ReportType.Trim(),
+                    options);
+
+                if (pdfBytes == null || pdfBytes.Length == 0)
+                    return JsonError(404, "Invoice PDF generation failed or invoice not found");
+
+                string safeInv = string.Concat(req.InvoiceNo.Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_'));
+                if (string.IsNullOrEmpty(safeInv)) safeInv = "Invoice";
+                tempPdfPath = Path.Combine(Path.GetTempPath(), $"Nexus_{safeInv}_{Guid.NewGuid():N}.pdf");
+                await File.WriteAllBytesAsync(tempPdfPath, pdfBytes);
+
+                var shop = await DatabaseService.GetShopInfoAsync();
+                var (ok, msg) = await InvoiceDeliveryService.SendInvoiceEmailAsync(
+                    req.ToEmail.Trim(),
+                    req.InvoiceNo.Trim(),
+                    tempPdfPath,
+                    req.CustomerName ?? "",
+                    shop,
+                    req.Total,
+                    req.Paid,
+                    req.Remaining,
+                    req.CustomMessage);
+
+                return ok
+                    ? (200, JsonSerializer.Serialize(new { success = true, message = msg }))
+                    : JsonError(400, msg);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiEmail", "Failed sending invoice email.", ex);
+                return JsonError(500, ex.Message);
+            }
+            finally
+            {
+                if (!string.IsNullOrEmpty(tempPdfPath) && File.Exists(tempPdfPath))
+                {
+                    try { File.Delete(tempPdfPath); } catch { }
+                }
+            }
         }
 
         public static string EncryptResponseString(object responseObj, string secret)
@@ -1087,5 +1468,66 @@ namespace Nexus.Services
     public class ScannerScanRequest
     {
         public string Barcode { get; set; } = "";
+    }
+
+    public class GeminiSettingsDto
+    {
+        public string ApiKey { get; set; } = "";
+        public string ModelName { get; set; } = "";
+    }
+
+    public class StoreSettingsDto
+    {
+        public string ShopName { get; set; } = "";
+        public string ShopPhone { get; set; } = "";
+        public string ShopAddress { get; set; } = "";
+        public string ShopRC { get; set; } = "";
+        public string ShopTaxId { get; set; } = "";
+    }
+
+    public class MobileLoginDto
+    {
+        public string Username { get; set; } = "";
+        public string Password { get; set; } = "";
+    }
+
+    public class ChangePasswordDto
+    {
+        public int UserId { get; set; }
+        public string CurrentPassword { get; set; } = "";
+        public string NewPassword { get; set; } = "";
+    }
+
+    public class ManageUserDto
+    {
+        public string Action { get; set; } = "";
+        public int UserId { get; set; }
+        public string FullName { get; set; } = "";
+        public string UserName { get; set; } = "";
+        public string Password { get; set; } = "";
+        public bool CanSell { get; set; }
+        public bool CanBuy { get; set; }
+        public bool CanAccessStock { get; set; }
+        public bool CanManageClients { get; set; }
+        public bool CanManageSuppliers { get; set; }
+    }
+
+    public class SendInvoiceEmailDto
+    {
+        public string ToEmail { get; set; } = "";
+        public string InvoiceNo { get; set; } = "";
+        public string ReportType { get; set; } = "a4";
+        public string? Language { get; set; }
+        public string CustomerName { get; set; } = "";
+        public decimal Total { get; set; }
+        public decimal Paid { get; set; }
+        public decimal Remaining { get; set; }
+        public string? CustomMessage { get; set; }
+        public bool? ShowDebtSummary { get; set; }
+        public bool? ShowPriceHt { get; set; }
+        public bool? ShowTvaRate { get; set; }
+        public bool? SaleTotalTtc { get; set; }
+        public int? ThermalPaperWidth { get; set; }
+        public bool? DisableLogo { get; set; }
     }
 }
