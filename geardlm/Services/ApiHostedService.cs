@@ -724,7 +724,24 @@ namespace Nexus.Services
                             });
 
                             MapJsonPost(endpoints, "/api/settings/gemini", body => Task.FromResult(HandleGeminiSettingsRequest("POST", body)));
+                            endpoints.MapGet("/api/settings/store", async context =>
+                            {
+                                var (statusCode, json) = HandleStoreSettingsGet();
+                                context.Response.StatusCode = statusCode;
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                await context.Response.WriteAsync(json);
+                            });
                             MapJsonPost(endpoints, "/api/settings/store", body => Task.FromResult(HandleStoreSettingsSave(body)));
+                            endpoints.MapGet("/api/settings/finance", async context =>
+                            {
+                                var (statusCode, json) = HandleFinanceSettingsRequest("GET", "");
+                                context.Response.StatusCode = statusCode;
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                await context.Response.WriteAsync(json);
+                            });
+                            MapJsonPost(endpoints, "/api/settings/finance", body => Task.FromResult(HandleFinanceSettingsRequest("POST", body)));
+                            MapJsonPost(endpoints, "/api/settings/apply-margins", body => HandleApplyProfitMarginsAsync(body));
+                            MapJsonPost(endpoints, "/api/settings/backup", _ => HandleCentralBackupAsync());
                             MapJsonPost(endpoints, "/api/auth/login", body => Task.FromResult(HandleMobileLogin(body)));
                             MapJsonPost(endpoints, "/api/auth/change-password", body => Task.FromResult(HandleChangePassword(body)));
                             MapJsonPost(endpoints, "/api/users/manage", body => Task.FromResult(HandleManageUser(body)));
@@ -1077,11 +1094,29 @@ namespace Nexus.Services
                 return HandleGeminiSettingsRequest(method, body);
             }
 
-            // 7. Store Settings Save (AppSettings)
-            if (path.Equals("/api/settings/store", StringComparison.OrdinalIgnoreCase) &&
+            // 7. Store, Finance, Margins & Backup Settings (AppSettings)
+            if (path.Equals("/api/settings/store", StringComparison.OrdinalIgnoreCase))
+            {
+                return method.Equals("POST", StringComparison.OrdinalIgnoreCase)
+                    ? HandleStoreSettingsSave(body)
+                    : HandleStoreSettingsGet();
+            }
+
+            if (path.Equals("/api/settings/finance", StringComparison.OrdinalIgnoreCase))
+            {
+                return HandleFinanceSettingsRequest(method, body);
+            }
+
+            if (path.Equals("/api/settings/apply-margins", StringComparison.OrdinalIgnoreCase) &&
                 method.Equals("POST", StringComparison.OrdinalIgnoreCase))
             {
-                return HandleStoreSettingsSave(body);
+                return await HandleApplyProfitMarginsAsync(body);
+            }
+
+            if (path.Equals("/api/settings/backup", StringComparison.OrdinalIgnoreCase) &&
+                method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+            {
+                return await HandleCentralBackupAsync();
             }
 
             // 8. Mobile Authentication & Password Management
@@ -1097,7 +1132,7 @@ namespace Nexus.Services
                 return HandleChangePassword(body);
             }
 
-            // 9. User Management (Add / Update Permissions / Delete)
+            // 9. User Management (Add / Update / Reset Password / Delete)
             if (path.Equals("/api/users/manage", StringComparison.OrdinalIgnoreCase) &&
                 method.Equals("POST", StringComparison.OrdinalIgnoreCase))
             {
@@ -1165,6 +1200,53 @@ namespace Nexus.Services
             return (200, JsonSerializer.Serialize(new { success = true, apiKey, modelName }));
         }
 
+        private static (int StatusCode, string Json) HandleStoreSettingsGet()
+        {
+            try
+            {
+                DatabaseService.EnsureAlertSettingsColumns();
+                var dt = DatabaseService.Query(
+                    @"SELECT FIRST 1 ShopName, OwnerName, ShopPhone, ShopAddress, ShopEmail, ShopWebsite,
+                             ShopTaxId, ShopICE, ShopRC, ShopNIS, FooterText, DebtReminderTemplate, LogoImage
+                      FROM AppSettings ORDER BY ID",
+                    suppressErrorDialog: true);
+
+                if (dt.Rows.Count == 0)
+                    return (200, JsonSerializer.Serialize(new { success = true }));
+
+                var r = dt.Rows[0];
+                string logoBase64 = "";
+                if (dt.Columns.Contains("LogoImage") && r["LogoImage"] != DBNull.Value && r["LogoImage"] is byte[] bytes && bytes.Length > 0)
+                    logoBase64 = Convert.ToBase64String(bytes);
+
+                static string ColStr(DataRow row, DataTable tbl, string col)
+                    => tbl.Columns.Contains(col) && row[col] != DBNull.Value ? (row[col]?.ToString() ?? "") : "";
+
+                return (200, JsonSerializer.Serialize(new
+                {
+                    success = true,
+                    shopName = ColStr(r, dt, "ShopName"),
+                    ownerName = ColStr(r, dt, "OwnerName"),
+                    shopPhone = ColStr(r, dt, "ShopPhone"),
+                    shopAddress = ColStr(r, dt, "ShopAddress"),
+                    shopEmail = ColStr(r, dt, "ShopEmail"),
+                    shopWebsite = ColStr(r, dt, "ShopWebsite"),
+                    shopTaxId = ColStr(r, dt, "ShopTaxId"),
+                    shopICE = ColStr(r, dt, "ShopICE"),
+                    shopRC = ColStr(r, dt, "ShopRC"),
+                    shopNIS = ColStr(r, dt, "ShopNIS"),
+                    footerText = ColStr(r, dt, "FooterText"),
+                    debtReminderTemplate = ColStr(r, dt, "DebtReminderTemplate"),
+                    logoBase64
+                }));
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiStoreSettings", "Failed reading store settings.", ex);
+                return JsonError(500, ex.Message);
+            }
+        }
+
         private static (int StatusCode, string Json) HandleStoreSettingsSave(string body)
         {
             var req = TryDeserialize<StoreSettingsDto>(body);
@@ -1172,29 +1254,62 @@ namespace Nexus.Services
 
             try
             {
-                var p = new[]
-                {
-                    new FbParameter("@name", (req.ShopName ?? "").Trim()),
-                    new FbParameter("@phone", (req.ShopPhone ?? "").Trim()),
-                    new FbParameter("@addr", (req.ShopAddress ?? "").Trim()),
-                    new FbParameter("@rc", (req.ShopRC ?? "").Trim()),
-                    new FbParameter("@nif", (req.ShopTaxId ?? "").Trim())
-                };
-
+                DatabaseService.EnsureAlertSettingsColumns();
                 var dt = DatabaseService.Query("SELECT FIRST 1 ID FROM AppSettings ORDER BY ID", suppressErrorDialog: true);
+                int id;
                 if (dt.Rows.Count > 0)
                 {
-                    int id = Convert.ToInt32(dt.Rows[0]["ID"]);
-                    var updateParams = p.Concat(new[] { new FbParameter("@id", id) }).ToArray();
-                    DatabaseService.Execute(
-                        "UPDATE AppSettings SET ShopName=@name, ShopPhone=@phone, ShopAddress=@addr, ShopRC=@rc, ShopTaxId=@nif WHERE ID=@id",
-                        updateParams, suppressErrorDialog: true);
+                    id = Convert.ToInt32(dt.Rows[0]["ID"]);
                 }
                 else
                 {
+                    id = 1;
                     DatabaseService.Execute(
-                        "INSERT INTO AppSettings (ID, ShopName, ShopPhone, ShopAddress, ShopRC, ShopTaxId) VALUES (1, @name, @phone, @addr, @rc, @nif)",
-                        p, suppressErrorDialog: true);
+                        "INSERT INTO AppSettings (ID, ShopName, ShopPhone, ShopAddress, ShopRC, ShopTaxId) VALUES (1, '', '', '', '', '')",
+                        null, suppressErrorDialog: true);
+                }
+
+                var sets = new List<string>();
+                var p = new List<FbParameter>();
+
+                void AddStr(string col, string? val)
+                {
+                    if (val == null) return;
+                    string paramName = "@p_" + col.ToLowerInvariant();
+                    sets.Add($"{col}={paramName}");
+                    p.Add(new FbParameter(paramName, val.Trim()));
+                }
+
+                AddStr("ShopName", req.ShopName);
+                AddStr("ShopPhone", req.ShopPhone);
+                AddStr("ShopAddress", req.ShopAddress);
+                AddStr("ShopRC", req.ShopRC);
+                AddStr("ShopTaxId", req.ShopTaxId);
+                AddStr("OwnerName", req.OwnerName);
+                AddStr("ShopEmail", req.ShopEmail);
+                AddStr("ShopWebsite", req.ShopWebsite);
+                AddStr("ShopICE", req.ShopICE);
+                AddStr("ShopNIS", req.ShopNIS);
+                AddStr("FooterText", req.FooterText);
+                AddStr("DebtReminderTemplate", req.DebtReminderTemplate);
+
+                if (req.ClearLogo == true)
+                {
+                    sets.Add("LogoImage=NULL");
+                }
+                else if (!string.IsNullOrWhiteSpace(req.LogoBase64))
+                {
+                    byte[] logoBytes = Convert.FromBase64String(req.LogoBase64.Trim());
+                    sets.Add("LogoImage=@p_logo");
+                    p.Add(new FbParameter("@p_logo", FbDbType.Binary) { Value = logoBytes });
+                }
+
+                if (sets.Count > 0)
+                {
+                    p.Add(new FbParameter("@id", id));
+                    DatabaseService.Execute(
+                        $"UPDATE AppSettings SET {string.Join(", ", sets)} WHERE ID=@id",
+                        p.ToArray(), suppressErrorDialog: true);
                 }
 
                 return (200, JsonSerializer.Serialize(new { success = true }));
@@ -1202,6 +1317,174 @@ namespace Nexus.Services
             catch (Exception ex)
             {
                 AppLogger.Error("ApiStoreSettings", "Failed saving store settings.", ex);
+                return JsonError(500, ex.Message);
+            }
+        }
+
+        private static (int StatusCode, string Json) HandleFinanceSettingsRequest(string method, string body)
+        {
+            try
+            {
+                DatabaseService.EnsureAlertSettingsColumns();
+                if (method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+                {
+                    var req = TryDeserialize<FinanceSettingsDto>(body);
+                    if (req == null) return JsonError(400, "Invalid finance settings payload");
+
+                    var dt = DatabaseService.Query("SELECT FIRST 1 ID FROM AppSettings ORDER BY ID", suppressErrorDialog: true);
+                    int id = dt.Rows.Count > 0 ? Convert.ToInt32(dt.Rows[0]["ID"]) : 1;
+                    if (dt.Rows.Count == 0)
+                        DatabaseService.Execute("INSERT INTO AppSettings (ID, ShopName) VALUES (1, '')", null, suppressErrorDialog: true);
+
+                    var sets = new List<string>();
+                    var p = new List<FbParameter>();
+
+                    if (req.CreditCeiling.HasValue) { sets.Add("CreditCeiling=@cc"); p.Add(new FbParameter("@cc", req.CreditCeiling.Value)); }
+                    if (req.SupplierCreditCeiling.HasValue) { sets.Add("SupplierCreditCeiling=@sc"); p.Add(new FbParameter("@sc", req.SupplierCreditCeiling.Value)); }
+                    if (req.CustomerCreditAlert.HasValue) { sets.Add("CustomerCreditAlert=@ca"); p.Add(new FbParameter("@ca", req.CustomerCreditAlert.Value)); }
+                    if (req.SupplierCreditAlert.HasValue) { sets.Add("SupplierCreditAlert=@sa"); p.Add(new FbParameter("@sa", req.SupplierCreditAlert.Value)); }
+                    if (req.CreditBlockPolicy.HasValue) { sets.Add("CreditBlockPolicy=@cbp"); p.Add(new FbParameter("@cbp", req.CreditBlockPolicy.Value)); }
+                    if (req.DebtReminderTemplate != null)
+                    {
+                        sets.Add("DebtReminderTemplate=@drt");
+                        p.Add(new FbParameter("@drt", string.IsNullOrWhiteSpace(req.DebtReminderTemplate) ? (object)DBNull.Value : req.DebtReminderTemplate));
+                    }
+                    if (req.ShowClientDialogTaxFields.HasValue) { sets.Add("ShowClientDialogTaxFields=@ctax"); p.Add(new FbParameter("@ctax", req.ShowClientDialogTaxFields.Value)); }
+                    if (req.ShowSuppDialogTaxFields.HasValue) { sets.Add("ShowSuppDialogTaxFields=@stax"); p.Add(new FbParameter("@stax", req.ShowSuppDialogTaxFields.Value)); }
+                    if (req.ShowPrice3.HasValue) { sets.Add("ShowPrice3=@sp3"); p.Add(new FbParameter("@sp3", req.ShowPrice3.Value)); }
+                    if (req.ShowPrice4.HasValue) { sets.Add("ShowPrice4=@sp4"); p.Add(new FbParameter("@sp4", req.ShowPrice4.Value)); }
+
+                    if (sets.Count > 0)
+                    {
+                        p.Add(new FbParameter("@id", id));
+                        DatabaseService.Execute($"UPDATE AppSettings SET {string.Join(", ", sets)} WHERE ID=@id", p.ToArray(), suppressErrorDialog: true);
+                    }
+
+                    return (200, JsonSerializer.Serialize(new { success = true }));
+                }
+
+                var dtRead = DatabaseService.Query(
+                    @"SELECT FIRST 1 CreditCeiling, SupplierCreditCeiling, CustomerCreditAlert, SupplierCreditAlert,
+                             CreditBlockPolicy, DebtReminderTemplate, ShowClientDialogTaxFields, ShowSuppDialogTaxFields,
+                             ShowPrice3, ShowPrice4
+                      FROM AppSettings ORDER BY ID",
+                    suppressErrorDialog: true);
+
+                if (dtRead.Rows.Count == 0)
+                    return (200, JsonSerializer.Serialize(new { success = true }));
+
+                var row = dtRead.Rows[0];
+                decimal ColDec(string col) => dtRead.Columns.Contains(col) && row[col] != DBNull.Value ? Convert.ToDecimal(row[col]) : 0m;
+                bool ColBool(string col, bool def = false) => dtRead.Columns.Contains(col) && row[col] != DBNull.Value ? RowBool(row, col) : def;
+                int ColInt(string col) => dtRead.Columns.Contains(col) && row[col] != DBNull.Value ? Convert.ToInt32(row[col]) : 0;
+                string ColText(string col) => dtRead.Columns.Contains(col) && row[col] != DBNull.Value ? (row[col]?.ToString() ?? "") : "";
+
+                return (200, JsonSerializer.Serialize(new
+                {
+                    success = true,
+                    creditCeiling = ColDec("CreditCeiling"),
+                    supplierCreditCeiling = ColDec("SupplierCreditCeiling"),
+                    customerCreditAlert = ColBool("CustomerCreditAlert"),
+                    supplierCreditAlert = ColBool("SupplierCreditAlert"),
+                    creditBlockPolicy = ColInt("CreditBlockPolicy"),
+                    debtReminderTemplate = ColText("DebtReminderTemplate"),
+                    showClientDialogTaxFields = ColBool("ShowClientDialogTaxFields", true),
+                    showSuppDialogTaxFields = ColBool("ShowSuppDialogTaxFields", true),
+                    showPrice3 = ColBool("ShowPrice3", true),
+                    showPrice4 = ColBool("ShowPrice4", true)
+                }));
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiFinanceSettings", "Finance settings request failed.", ex);
+                return JsonError(500, ex.Message);
+            }
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleApplyProfitMarginsAsync(string body)
+        {
+            var req = TryDeserialize<ApplyMarginsDto>(body);
+            if (req == null) return JsonError(400, "Invalid margin payload");
+
+            try
+            {
+                decimal grosFactor = 1m + (req.WholesaleMargin / 100m);
+                decimal detailFactor = 1m + (req.RetailMargin / 100m);
+                decimal p3Factor = 1m + (req.Price3Margin / 100m);
+                decimal p4Factor = 1m + (req.Price4Margin / 100m);
+
+                string where = req.OnlyUnset
+                    ? "WHERE (Prix_Gros IS NULL OR Prix_Gros = 0 OR Prix_Detail IS NULL OR Prix_Detail = 0) AND Prix_Achat > 0"
+                    : "WHERE Prix_Achat > 0";
+
+                string sql = $@"
+                    UPDATE Stock
+                    SET Prix_Gros = ROUND(Prix_Achat * @grosFactor, 2),
+                        Prix_Detail = ROUND(Prix_Achat * @detailFactor, 2),
+                        Prix_3 = ROUND(Prix_Achat * @p3Factor, 2),
+                        Prix_4 = ROUND(Prix_Achat * @p4Factor, 2)
+                    {where}";
+
+                int updated = await DatabaseService.ExecuteAsync(sql, new FbParameter[]
+                {
+                    new("@grosFactor", grosFactor),
+                    new("@detailFactor", detailFactor),
+                    new("@p3Factor", p3Factor),
+                    new("@p4Factor", p4Factor)
+                });
+
+                return (200, JsonSerializer.Serialize(new { success = true, updatedCount = updated }));
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiMargins", "Failed applying profit margins.", ex);
+                return JsonError(500, ex.Message);
+            }
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleCentralBackupAsync()
+        {
+            try
+            {
+                string backupDir = Path.Combine(DatabaseService.DataDir, "Backups");
+                try
+                {
+                    var dt = DatabaseService.Query("SELECT FIRST 1 DefaultBackupPath FROM AppSettings ORDER BY ID", suppressErrorDialog: true);
+                    if (dt.Rows.Count > 0 && dt.Columns.Contains("DefaultBackupPath"))
+                    {
+                        string custom = dt.Rows[0]["DefaultBackupPath"]?.ToString()?.Trim() ?? "";
+                        if (!string.IsNullOrWhiteSpace(custom))
+                            backupDir = custom;
+                    }
+                }
+                catch { }
+
+                Directory.CreateDirectory(backupDir);
+                string destPath = Path.Combine(backupDir, $"Nexus_MobileBackup_{DateTime.Now:yyyyMMdd_HHmmss}.fbk");
+                await BackupService.CreateBackupAsync(destPath);
+
+                try
+                {
+                    await DatabaseService.ExecuteAsync(
+                        "INSERT INTO ActivityLogs (Action, Details) VALUES (@a, @d)",
+                        new[]
+                        {
+                            new FbParameter("@a", "Maintenance"),
+                            new FbParameter("@d", $"Mobile Backup: {Path.GetFileName(destPath)}")
+                        });
+                }
+                catch { }
+
+                return (200, JsonSerializer.Serialize(new
+                {
+                    success = true,
+                    path = destPath,
+                    message = $"Backup created: {Path.GetFileName(destPath)}"
+                }));
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiBackup", "Central backup from mobile failed.", ex);
                 return JsonError(500, ex.Message);
             }
         }
@@ -1350,6 +1633,54 @@ namespace Nexus.Services
                             }, suppressErrorDialog: true);
 
                         return res >= 0 ? (200, JsonSerializer.Serialize(new { success = true })) : JsonError(500, "Failed to update permissions");
+                    }
+
+                    case "update":
+                    {
+                        if (req.UserId <= 0) return JsonError(400, "Invalid user ID");
+                        string fullName = (req.FullName ?? "").Trim();
+                        var p = new List<FbParameter>
+                        {
+                            new("@id", req.UserId),
+                            new("@cs", req.CanSell),
+                            new("@cb", req.CanBuy),
+                            new("@cst", req.CanAccessStock),
+                            new("@cc", req.CanManageClients),
+                            new("@csup", req.CanManageSuppliers)
+                        };
+                        var setParts = new List<string>
+                        {
+                            "CanSell=@cs", "CanBuy=@cb", "CanAccessStock=@cst",
+                            "CanManageClients=@cc", "CanManageSuppliers=@csup"
+                        };
+                        if (!string.IsNullOrWhiteSpace(fullName))
+                        {
+                            setParts.Add("FullName=@fn");
+                            p.Add(new FbParameter("@fn", fullName));
+                        }
+                        if (!string.IsNullOrWhiteSpace(req.Password))
+                        {
+                            setParts.Add("PasswordHash=@pw");
+                            p.Add(new FbParameter("@pw", PasswordHasher.Hash(req.Password)));
+                        }
+                        int res = DatabaseService.Execute(
+                            $"UPDATE Users SET {string.Join(", ", setParts)} WHERE UserID=@id",
+                            p.ToArray(), suppressErrorDialog: true);
+                        return res >= 0 ? (200, JsonSerializer.Serialize(new { success = true })) : JsonError(500, "Failed to update user");
+                    }
+
+                    case "reset-pass":
+                    {
+                        if (req.UserId <= 0 || string.IsNullOrWhiteSpace(req.Password))
+                            return JsonError(400, "User ID and new password are required");
+                        int res = DatabaseService.Execute(
+                            "UPDATE Users SET PasswordHash=@pw WHERE UserID=@id",
+                            new[]
+                            {
+                                new FbParameter("@id", req.UserId),
+                                new FbParameter("@pw", PasswordHasher.Hash(req.Password))
+                            }, suppressErrorDialog: true);
+                        return res >= 0 ? (200, JsonSerializer.Serialize(new { success = true })) : JsonError(500, "Failed to update password");
                     }
 
                     case "delete":
@@ -1770,11 +2101,43 @@ namespace Nexus.Services
 
     public class StoreSettingsDto
     {
-        public string ShopName { get; set; } = "";
-        public string ShopPhone { get; set; } = "";
-        public string ShopAddress { get; set; } = "";
-        public string ShopRC { get; set; } = "";
-        public string ShopTaxId { get; set; } = "";
+        public string? ShopName { get; set; }
+        public string? ShopPhone { get; set; }
+        public string? ShopAddress { get; set; }
+        public string? ShopRC { get; set; }
+        public string? ShopTaxId { get; set; }
+        public string? OwnerName { get; set; }
+        public string? ShopEmail { get; set; }
+        public string? ShopWebsite { get; set; }
+        public string? ShopICE { get; set; }
+        public string? ShopNIS { get; set; }
+        public string? FooterText { get; set; }
+        public string? DebtReminderTemplate { get; set; }
+        public string? LogoBase64 { get; set; }
+        public bool? ClearLogo { get; set; }
+    }
+
+    public class FinanceSettingsDto
+    {
+        public decimal? CreditCeiling { get; set; }
+        public decimal? SupplierCreditCeiling { get; set; }
+        public bool? CustomerCreditAlert { get; set; }
+        public bool? SupplierCreditAlert { get; set; }
+        public int? CreditBlockPolicy { get; set; }
+        public string? DebtReminderTemplate { get; set; }
+        public bool? ShowClientDialogTaxFields { get; set; }
+        public bool? ShowSuppDialogTaxFields { get; set; }
+        public bool? ShowPrice3 { get; set; }
+        public bool? ShowPrice4 { get; set; }
+    }
+
+    public class ApplyMarginsDto
+    {
+        public decimal WholesaleMargin { get; set; }
+        public decimal RetailMargin { get; set; }
+        public decimal Price3Margin { get; set; }
+        public decimal Price4Margin { get; set; }
+        public bool OnlyUnset { get; set; } = true;
     }
 
     public class MobileLoginDto
