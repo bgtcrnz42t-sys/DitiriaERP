@@ -205,13 +205,22 @@
                                     </StackPanel>
                                 </Border>
 
-                                <!-- Permanent URL display banner -->
-                                <Border x:Name="pnlPermanentUrl" Margin="0,10,0,0" Padding="10,6" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="8" Visibility="Collapsed">
-                                    <Grid ColumnDefinitions="Auto, *, Auto">
-                                        <TextBlock Text="{x:Static res:Strings.qr_permanent_link_label}" FontSize="10" FontWeight="Bold" Foreground="#1E40AF" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <TextBlock Grid.Column="1" x:Name="txtPermanentDomain" Text="https://..." FontSize="11" FontWeight="Bold" Foreground="#2563EB" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                        <Button Grid.Column="2" Content="📋" Click="BtnCopyUrl_Click" Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="4,0" ToolTip="{x:Static res:Strings.qr_copy_url}"/>
-                                    </Grid>
+                                <!-- Permanent URL display banner (Unified LAN + Cloud summary) -->
+                                <Border x:Name="pnlPermanentUrl" Margin="0,10,0,0" Padding="10,8" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="8" Visibility="Visible">
+                                    <StackPanel>
+                                        <Grid ColumnDefinitions="Auto, *, Auto">
+                                            <TextBlock Text="📶 LAN:" FontSize="10" FontWeight="Bold" Foreground="#166534" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBlock Grid.Column="1" x:Name="txtUnifiedLanUrl" Text="https://..." FontSize="10.5" FontWeight="Bold" Foreground="#15803D" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            <Border Grid.Column="2" Background="#DCFCE7" CornerRadius="4" Padding="5,1" Margin="6,0,0,0">
+                                                <TextBlock Text="OK" FontSize="9" FontWeight="Bold" Foreground="#166534"/>
+                                            </Border>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="Auto, *, Auto" Margin="0,5,0,0">
+                                            <TextBlock Text="☁️ Cloud:" FontSize="10" FontWeight="Bold" Foreground="#1E40AF" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBlock Grid.Column="1" x:Name="txtPermanentDomain" Text="https://..." FontSize="10.5" FontWeight="Bold" Foreground="#2563EB" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            <Button Grid.Column="2" Content="📋" Click="BtnCopyUrl_Click" Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="4,0" ToolTip="{x:Static res:Strings.qr_copy_url}"/>
+                                        </Grid>
+                                    </StackPanel>
                                 </Border>
 
                                 <!-- Connected Mobile Devices Accordion Section -->

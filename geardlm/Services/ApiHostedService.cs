@@ -406,22 +406,28 @@ namespace Nexus.Services
                                     catch { }
                                 }
 
-                                string effectiveServer = baseUrl;
-                                if (TailscaleBridgeService.IsFunnelActive && !string.IsNullOrEmpty(TailscaleBridgeService.PublicUrl))
-                                {
-                                    effectiveServer = TailscaleBridgeService.PublicUrl.TrimEnd('/');
-                                }
-                                else if (CloudTunnelService.IsEnabled && !string.IsNullOrEmpty(CloudTunnelService.GatewayUrl) &&
-                                    (context.Request.Headers.ContainsKey("CF-Connecting-IP") ||
-                                     context.Request.Headers.ContainsKey("cf-connecting-ip") ||
-                                     context.Request.Headers.ContainsKey("X-Forwarded-Proto") ||
-                                     context.Request.Query.ContainsKey("shop")))
-                                {
-                                    effectiveServer = CloudTunnelService.GatewayUrl.TrimEnd('/');
-                                }
+                                var (lanEndpoint, cloudEndpoint, shopId, _) = QrCodeService.GetUnifiedConnectionInfo();
+                                bool viaCloudProxy =
+                                    context.Request.Headers.ContainsKey("CF-Connecting-IP") ||
+                                    context.Request.Headers.ContainsKey("cf-connecting-ip") ||
+                                    context.Request.Query.ContainsKey("shop") ||
+                                    context.Request.Host.Host.Contains(".ts.net", StringComparison.OrdinalIgnoreCase) ||
+                                    context.Request.Host.Host.Contains("trycloudflare.com", StringComparison.OrdinalIgnoreCase);
+
+                                string effectiveServer = viaCloudProxy && !string.IsNullOrEmpty(cloudEndpoint)
+                                    ? cloudEndpoint
+                                    : lanEndpoint;
 
                                 context.Response.ContentType = "application/json; charset=utf-8";
-                                await context.Response.WriteAsync($"{{\"success\":true,\"message\":\"Connected successfully\",\"server\":\"{EscapeJson(effectiveServer)}\"}}");
+                                await context.Response.WriteAsync(JsonSerializer.Serialize(new
+                                {
+                                    success = true,
+                                    message = "Connected successfully",
+                                    server = effectiveServer,
+                                    lan = lanEndpoint,
+                                    cloud = cloudEndpoint,
+                                    shop = shopId
+                                }));
                             });
 
                             endpoints.MapPost("/api/rpc", async context =>

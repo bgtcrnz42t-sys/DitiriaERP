@@ -53,8 +53,8 @@ namespace Nexus.Views
             btnRefresh.Visibility = Visibility.Visible;
             iconHeader.Kind = MahApps.Metro.IconPacks.PackIconFontAwesomeKind.QrcodeSolid;
 
-            // Default to cloud mode if Tailscale is activated, else local
-            _isCloudMode = TailscaleBridgeService.IsActivated;
+            // Default active preference in unified QR: LAN if user didn't switch to Cloud setup
+            _isCloudMode = false;
             UpdateModeButtonsUI();
         }
 
@@ -131,31 +131,37 @@ namespace Nexus.Views
 
         private async Task RefreshCurrentModeUIAsync()
         {
+            var (lanEndpoint, cloudEndpoint, _, _) = QrCodeService.GetUnifiedConnectionInfo();
+            if (txtUnifiedLanUrl != null) txtUnifiedLanUrl.Text = lanEndpoint;
+            if (txtPermanentDomain != null) txtPermanentDomain.Text = !string.IsNullOrEmpty(cloudEndpoint) ? cloudEndpoint : "—";
+
             if (!_isCloudMode)
             {
-                // Local WiFi Mode
+                // Unified 1-QR view (LAN + Cloud endpoints embedded together; LAN default)
                 pnlInstallEngine.Visibility = Visibility.Collapsed;
                 pnlActivation.Visibility = Visibility.Collapsed;
                 pnlQrActive.Visibility = Visibility.Visible;
-                pnlPermanentUrl.Visibility = Visibility.Collapsed;
-                btnPingCheck.Visibility = Visibility.Collapsed;
+                pnlPermanentUrl.Visibility = Visibility.Visible;
+                btnPingCheck.Visibility = TailscaleBridgeService.IsActivated ? Visibility.Visible : Visibility.Collapsed;
                 pnlFunnelPending.Visibility = Visibility.Collapsed;
 
                 pnlStatus.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(240, 253, 244));
                 pnlStatus.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(187, 247, 208));
-                txtStatus.Text = Strings.qr_status_local_ready;
+                txtStatus.Text = !string.IsNullOrEmpty(cloudEndpoint)
+                    ? $"{Strings.qr_status_local_ready} + Cloud (1 QR)"
+                    : Strings.qr_status_local_ready;
                 txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 163, 74));
                 txtStatusIcon.Text = "✓";
 
-                await GenerateLocalQrAsync();
+                await GenerateUnifiedQrAsync("LAN");
                 RefreshPairedDevicesList();
                 return;
             }
 
-            // Cloud 4G/5G Mode
-            if (!TailscaleBridgeService.IsInstalled)
+            // Cloud preference / Tailscale setup check
+            if (!TailscaleBridgeService.IsInstalled && string.IsNullOrEmpty(cloudEndpoint))
             {
-                // State 1: Not installed
+                // State 1: Neither Tailscale nor Cloud Gateway available -> prompt engine install
                 pnlInstallEngine.Visibility = Visibility.Visible;
                 pnlActivation.Visibility = Visibility.Collapsed;
                 pnlQrActive.Visibility = Visibility.Collapsed;
@@ -171,7 +177,7 @@ namespace Nexus.Views
                 return;
             }
 
-            if (!TailscaleBridgeService.IsActivated)
+            if (TailscaleBridgeService.IsInstalled && !TailscaleBridgeService.IsActivated && string.IsNullOrEmpty(cloudEndpoint))
             {
                 // State 2: Installed but not activated
                 pnlInstallEngine.Visibility = Visibility.Collapsed;
@@ -193,28 +199,28 @@ namespace Nexus.Views
                 return;
             }
 
-            // State 3: Activated and Live
+            // State 3: Unified QR Active (with Cloud preferred)
             pnlInstallEngine.Visibility = Visibility.Collapsed;
             pnlActivation.Visibility = Visibility.Collapsed;
             pnlQrActive.Visibility = Visibility.Visible;
             pnlPermanentUrl.Visibility = Visibility.Visible;
-            btnPingCheck.Visibility = Visibility.Visible;
+            btnPingCheck.Visibility = TailscaleBridgeService.IsActivated ? Visibility.Visible : Visibility.Collapsed;
 
-            if (string.IsNullOrEmpty(TailscaleBridgeService.PublicUrl))
+            if (TailscaleBridgeService.IsActivated)
             {
-                await TailscaleBridgeService.EnsurePublicUrlAsync();
+                if (string.IsNullOrEmpty(TailscaleBridgeService.PublicUrl))
+                    await TailscaleBridgeService.EnsurePublicUrlAsync();
+                await TailscaleBridgeService.CheckAndUpdateFunnelStatusAsync();
+                (_, cloudEndpoint, _, _) = QrCodeService.GetUnifiedConnectionInfo();
+                if (txtPermanentDomain != null) txtPermanentDomain.Text = !string.IsNullOrEmpty(cloudEndpoint) ? cloudEndpoint : "—";
             }
 
-            await TailscaleBridgeService.CheckAndUpdateFunnelStatusAsync();
-
-            txtPermanentDomain.Text = TailscaleBridgeService.PublicUrl ?? "https://...";
-
-            if (TailscaleBridgeService.IsFunnelActive)
+            if (TailscaleBridgeService.IsFunnelActive || !string.IsNullOrEmpty(cloudEndpoint))
             {
                 pnlFunnelPending.Visibility = Visibility.Collapsed;
                 pnlStatus.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(239, 246, 255));
                 pnlStatus.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(191, 219, 254));
-                txtStatus.Text = Strings.qr_status_cloud_active;
+                txtStatus.Text = $"{Strings.qr_status_cloud_active} + LAN (1 QR)";
                 txtStatus.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 99, 235));
                 txtStatusIcon.Text = "✓";
             }
@@ -228,11 +234,11 @@ namespace Nexus.Views
                 txtStatusIcon.Text = "⚠️";
             }
 
-            await GenerateCloudQrWithCountdownAsync();
+            await GenerateUnifiedQrAsync("Cloud");
             RefreshPairedDevicesList();
         }
 
-        private async Task GenerateLocalQrAsync()
+        private async Task GenerateUnifiedQrAsync(string preferredMode)
         {
             _countdownTimer?.Stop();
             pnlCountdown.Visibility = Visibility.Collapsed;
@@ -242,39 +248,14 @@ namespace Nexus.Views
             {
                 var pngBytes = await Task.Run(() =>
                 {
-                    _currentQrUrl = QrCodeService.GenerateSecureQrUrl(cloudMode: false);
-                    return QrCodeService.GenerateQrCodePng(_currentQrUrl, 20);
+                    _currentQrUrl = QrCodeService.GenerateUnifiedQrPayload(preferredMode);
+                    return QrCodeService.GenerateQrCodePng(_currentQrUrl, 16);
                 });
 
                 if (pngBytes != null)
                 {
                     SetQrImage(pngBytes);
                     ShowQRCode();
-                }
-            }
-            catch (Exception ex)
-            {
-                ShowError(ex.Message);
-            }
-        }
-
-        private async Task GenerateCloudQrWithCountdownAsync()
-        {
-            ShowLoading();
-            try
-            {
-                var (code, lifetime, payload) = OneTimePairingService.GenerateNewPairing(cloudMode: true);
-                _currentQrUrl = payload;
-
-                var pngBytes = await Task.Run(() => QrCodeService.GenerateQrCodePng(payload, 20));
-                if (pngBytes != null)
-                {
-                    SetQrImage(pngBytes);
-                    ShowQRCode();
-
-                    pnlCountdown.Visibility = Visibility.Visible;
-                    UpdateCountdownDisplay();
-                    _countdownTimer?.Start();
                 }
             }
             catch (Exception ex)
@@ -570,12 +551,14 @@ namespace Nexus.Views
 
         private void BtnCopyUrl_Click(object sender, RoutedEventArgs e)
         {
-            string urlToCopy = !string.IsNullOrEmpty(TailscaleBridgeService.PublicUrl) ? TailscaleBridgeService.PublicUrl : _currentQrUrl;
-            if (string.IsNullOrWhiteSpace(urlToCopy)) return;
+            string payloadToCopy = !string.IsNullOrWhiteSpace(_currentQrUrl)
+                ? _currentQrUrl
+                : QrCodeService.GenerateUnifiedQrPayload(_isCloudMode ? "Cloud" : "LAN");
+            if (string.IsNullOrWhiteSpace(payloadToCopy)) return;
             try
             {
-                Clipboard.SetText(urlToCopy);
-                MessageBox.Show(string.Format(Strings.qr_copy_url_success, urlToCopy), Strings.qr_copy_url, MessageBoxButton.OK, MessageBoxImage.Information);
+                Clipboard.SetText(payloadToCopy);
+                MessageBox.Show(string.Format(Strings.qr_copy_url_success, payloadToCopy), Strings.qr_copy_url, MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {

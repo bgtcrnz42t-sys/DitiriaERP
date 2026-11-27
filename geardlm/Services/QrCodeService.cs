@@ -5,13 +5,14 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using ZXing;
 using ZXing.QrCode;
 using ZXing.QrCode.Internal;
 
 namespace Nexus.Services
 {
-    /// <summary>Generates LAN connection URLs and QR codes using ZXing.Net.</summary>
+    /// <summary>Generates LAN & Unified connection URLs and QR codes using ZXing.Net.</summary>
     public static class QrCodeService
     {
         public static string GetDeviceHostname()
@@ -23,10 +24,19 @@ namespace Nexus.Services
         {
             try
             {
+                using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+                socket.Connect("8.8.8.8", 65530);
+                if (socket.LocalEndPoint is IPEndPoint ep)
+                    return ep.Address.ToString();
+            }
+            catch { }
+
+            try
+            {
                 var host = Dns.GetHostEntry(Dns.GetHostName());
                 foreach (var ip in host.AddressList)
                 {
-                    if (ip.AddressFamily == AddressFamily.InterNetwork)
+                    if (ip.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(ip))
                     {
                         return ip.ToString();
                     }
@@ -37,6 +47,54 @@ namespace Nexus.Services
                 // Ignore
             }
             return "127.0.0.1";
+        }
+
+        public static (string LanUrl, string CloudUrl, string ShopId, string ApiKey) GetUnifiedConnectionInfo()
+        {
+            string apiKey = DatabaseService.GetMobileSecret() ?? "";
+            string ip = GetLocalIpAddress();
+            int port = ApiHostService.ActivePort;
+            string lanUrl = $"https://{ip}:{port}";
+
+            string cloudUrl = "";
+            string shopId = "";
+
+            if (TailscaleBridgeService.IsActivated && !string.IsNullOrEmpty(TailscaleBridgeService.PublicUrl))
+            {
+                cloudUrl = TailscaleBridgeService.PublicUrl.TrimEnd('/');
+                shopId = ""; // Tailscale Funnel routes directly without Gateway ?shop= query
+            }
+            else if (CloudTunnelService.IsEnabled && !string.IsNullOrWhiteSpace(CloudTunnelService.GatewayUrl))
+            {
+                string gw = CloudTunnelService.GatewayUrl.Trim();
+                if (!gw.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                    gw = "https://" + gw;
+                cloudUrl = gw.TrimEnd('/');
+                shopId = LicenseService.HWID ?? "";
+            }
+
+            return (lanUrl, cloudUrl, shopId, apiKey);
+        }
+
+        public static string GenerateUnifiedQrPayload(string preferredMode = "LAN")
+        {
+            var (lanUrl, cloudUrl, shopId, apiKey) = GetUnifiedConnectionInfo();
+            string effectiveMode = string.Equals(preferredMode, "Cloud", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(cloudUrl)
+                ? "Cloud"
+                : "LAN";
+            string primaryUrl = effectiveMode == "Cloud" && !string.IsNullOrEmpty(cloudUrl) ? cloudUrl : lanUrl;
+
+            var payload = new
+            {
+                v = 3,
+                lan = lanUrl,
+                cloud = cloudUrl,
+                url = primaryUrl,
+                shop = shopId,
+                key = apiKey,
+                mode = effectiveMode
+            };
+            return JsonSerializer.Serialize(payload);
         }
 
         public static string GenerateSecureQrUrl(bool cloudMode = false, string? customGateway = null)
