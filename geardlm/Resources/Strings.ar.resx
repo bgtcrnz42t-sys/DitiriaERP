@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -6500,4 +6500,85 @@
     <value>تفعيل ميزة Funnel في الحساب</value>
   </data>
 
+  <data name="supplier_order_filter_supplier" xml:space="preserve">
+    <value>منتجات المورد فقط</value>
+  </data>
+  <data name="supplier_order_filter_supplier_tooltip" xml:space="preserve">
+    <value>عرض المنتجات التي تم شراؤها مسبقاً من هذا المورد فقط</value>
+  </data>
+  <data name="supplier_order_no_supplier_products" xml:space="preserve">
+    <value>لا توجد مشتريات مسجلة سابقاً من هذا المورد.</value>
+  </data>
+  <data name="supplier_order_hide_prices" xml:space="preserve">
+    <value>إخفاء الأسعار (كميات فقط)</value>
+  </data>
+  <data name="supplier_order_save_btn" xml:space="preserve">
+    <value>حفظ الطلبية</value>
+  </data>
+  <data name="supplier_order_update_btn" xml:space="preserve">
+    <value>تحديث الطلبية</value>
+  </data>
+  <data name="supplier_order_new_btn" xml:space="preserve">
+    <value>طلبية جديدة</value>
+  </data>
+  <data name="supplier_order_saved_history" xml:space="preserve">
+    <value>سجل الطلبيات</value>
+  </data>
+  <data name="supplier_order_saved_msg" xml:space="preserve">
+    <value>تم حفظ الطلبية #{0} بنجاح.</value>
+  </data>
+  <data name="supplier_order_save_select_supplier" xml:space="preserve">
+    <value>يرجى اختيار المورد أولاً.</value>
+  </data>
+  <data name="supplier_order_transfer_purchase" xml:space="preserve">
+    <value>نقل إلى فاتورة شراء</value>
+  </data>
+  <data name="supplier_order_import_from_order" xml:space="preserve">
+    <value>استيراد طلبية</value>
+  </data>
+  <data name="supplier_order_status_all" xml:space="preserve">
+    <value>الكل</value>
+  </data>
+  <data name="supplier_order_status_draft" xml:space="preserve">
+    <value>مسودة</value>
+  </data>
+  <data name="supplier_order_status_sent" xml:space="preserve">
+    <value>مرسلة</value>
+  </data>
+  <data name="supplier_order_status_received" xml:space="preserve">
+    <value>مستلمة</value>
+  </data>
+  <data name="supplier_order_status_cancelled" xml:space="preserve">
+    <value>ملغاة</value>
+  </data>
+  <data name="supplier_order_col_order_no" xml:space="preserve">
+    <value>رقم الطلبية</value>
+  </data>
+  <data name="supplier_order_col_status" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="supplier_order_col_converted_inv" xml:space="preserve">
+    <value>فاتورة الشراء</value>
+  </data>
+  <data name="supplier_order_delete_confirm" xml:space="preserve">
+    <value>هل تريد حذف الطلبية #{0}؟</value>
+  </data>
+  <data name="supplier_order_open_btn" xml:space="preserve">
+    <value>فتح</value>
+  </data>
+  <data name="supplier_order_history_empty" xml:space="preserve">
+    <value>لا توجد طلبيات موردين محفوظة.</value>
+  </data>
+  <data name="supplier_order_history_subtitle" xml:space="preserve">
+    <value>تصفح الطلبيات المحفوظة، تعديلها، معاينة الـ PDF، أو نقلها لنافذة الشراء</value>
+  </data>
+  <data name="supplier_order_qty_only_badge" xml:space="preserve">
+    <value>طلبية كميات فقط (بدون أسعار)</value>
+  </data>
+  <data name="supplier_order_browse_supplier_items" xml:space="preserve">
+    <value>عرض منتجات {0}</value>
+  </data>
+  <data name="supplier_order_already_received_hint" xml:space="preserve">
+    <value>هذه الطلبية مرتبطة مسبقاً بفاتورة الشراء #{0}. هل تريد نقلها مرة أخرى؟</value>
+  </data>
 </root>

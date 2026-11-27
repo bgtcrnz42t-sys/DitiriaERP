@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -6470,5 +6470,86 @@ Cordialement, {shop}</value>
   </data>
   <data name="qr_btn_enable_funnel" xml:space="preserve">
     <value>Activer Funnel sur le compte Tailscale</value>
+  </data>
+  <data name="supplier_order_filter_supplier" xml:space="preserve">
+    <value>Produits du fournisseur</value>
+  </data>
+  <data name="supplier_order_filter_supplier_tooltip" xml:space="preserve">
+    <value>Afficher uniquement les articles achetés chez ce fournisseur</value>
+  </data>
+  <data name="supplier_order_no_supplier_products" xml:space="preserve">
+    <value>Aucun achat antérieur trouvé pour ce fournisseur.</value>
+  </data>
+  <data name="supplier_order_hide_prices" xml:space="preserve">
+    <value>Masquer prix (Qté seul.)</value>
+  </data>
+  <data name="supplier_order_save_btn" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="supplier_order_update_btn" xml:space="preserve">
+    <value>Mettre à jour</value>
+  </data>
+  <data name="supplier_order_new_btn" xml:space="preserve">
+    <value>Nouvelle</value>
+  </data>
+  <data name="supplier_order_saved_history" xml:space="preserve">
+    <value>Historique</value>
+  </data>
+  <data name="supplier_order_saved_msg" xml:space="preserve">
+    <value>Commande #{0} enregistrée avec succès.</value>
+  </data>
+  <data name="supplier_order_save_select_supplier" xml:space="preserve">
+    <value>Veuillez sélectionner un fournisseur.</value>
+  </data>
+  <data name="supplier_order_transfer_purchase" xml:space="preserve">
+    <value>Transférer en achat</value>
+  </data>
+  <data name="supplier_order_import_from_order" xml:space="preserve">
+    <value>Importer commande</value>
+  </data>
+  <data name="supplier_order_status_all" xml:space="preserve">
+    <value>Tous</value>
+  </data>
+  <data name="supplier_order_status_draft" xml:space="preserve">
+    <value>Brouillon</value>
+  </data>
+  <data name="supplier_order_status_sent" xml:space="preserve">
+    <value>Envoyée</value>
+  </data>
+  <data name="supplier_order_status_received" xml:space="preserve">
+    <value>Reçue</value>
+  </data>
+  <data name="supplier_order_status_cancelled" xml:space="preserve">
+    <value>Annulée</value>
+  </data>
+  <data name="supplier_order_col_order_no" xml:space="preserve">
+    <value>N° Commande</value>
+  </data>
+  <data name="supplier_order_col_status" xml:space="preserve">
+    <value>Statut</value>
+  </data>
+  <data name="supplier_order_col_converted_inv" xml:space="preserve">
+    <value>Facture d&apos;achat</value>
+  </data>
+  <data name="supplier_order_delete_confirm" xml:space="preserve">
+    <value>Supprimer la commande #{0} ?</value>
+  </data>
+  <data name="supplier_order_open_btn" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
+  <data name="supplier_order_history_empty" xml:space="preserve">
+    <value>Aucune commande fournisseur enregistrée.</value>
+  </data>
+  <data name="supplier_order_history_subtitle" xml:space="preserve">
+    <value>Consulter, modifier, prévisualiser ou transférer en facture d&apos;achat</value>
+  </data>
+  <data name="supplier_order_qty_only_badge" xml:space="preserve">
+    <value>Quantités uniquement (sans prix)</value>
+  </data>
+  <data name="supplier_order_browse_supplier_items" xml:space="preserve">
+    <value>Produits de {0}</value>
+  </data>
+  <data name="supplier_order_already_received_hint" xml:space="preserve">
+    <value>Cette commande est déjà liée à la facture d&apos;achat #{0}. Transférer à nouveau ?</value>
   </data>
 </root>

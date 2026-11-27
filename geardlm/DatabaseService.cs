@@ -557,6 +557,68 @@ namespace Nexus
             }
         }
 
+        private static volatile bool _supplierOrdersSchemaEnsured;
+
+        /// <summary>
+        /// Ensures SupplierOrders and SupplierOrderDetails tables, indexes, and Firebird generators exist. Idempotent.
+        /// </summary>
+        public static void EnsureSupplierOrdersTables()
+        {
+            if (_supplierOrdersSchemaEnsured || string.IsNullOrEmpty(ConnStr)) return;
+            try
+            {
+                using var conn = new FbConnection(ConnStr);
+                conn.Open();
+
+                ExecIgnore(conn, @"CREATE TABLE SupplierOrders (
+                    OrderID INTEGER NOT NULL PRIMARY KEY,
+                    OrderNo VARCHAR(50) NOT NULL,
+                    ID_Fournisseurs INTEGER DEFAULT 0,
+                    SupplierName VARCHAR(200),
+                    SupplierPhone VARCHAR(80),
+                    SupplierEmail VARCHAR(150),
+                    OrderDate TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UpdatedAt TIMESTAMP,
+                    UserID INTEGER DEFAULT 0,
+                    Status VARCHAR(20) DEFAULT 'Draft',
+                    HidePrices SMALLINT DEFAULT 0,
+                    ItemsCount INTEGER DEFAULT 0,
+                    TotalQty NUMERIC(18,3) DEFAULT 0,
+                    TotalEstimated NUMERIC(18,2) DEFAULT 0,
+                    Notes VARCHAR(1000),
+                    ConvertedInvoiceNo VARCHAR(80)
+                )");
+
+                ExecIgnore(conn, @"CREATE TABLE SupplierOrderDetails (
+                    DetailID INTEGER NOT NULL PRIMARY KEY,
+                    OrderID INTEGER NOT NULL,
+                    ID_Article INTEGER DEFAULT 0,
+                    Reference VARCHAR(100),
+                    Code_barres VARCHAR(100),
+                    Designation VARCHAR(250),
+                    Marque VARCHAR(120),
+                    Category VARCHAR(120),
+                    Unit VARCHAR(50),
+                    CurrentStock NUMERIC(18,3) DEFAULT 0,
+                    MinStock NUMERIC(18,3) DEFAULT 0,
+                    OrderQty NUMERIC(18,3) DEFAULT 1,
+                    UnitPrice NUMERIC(18,2) DEFAULT 0,
+                    Notes VARCHAR(500)
+                )");
+
+                ExecIgnore(conn, "ALTER TABLE SupplierOrders ADD HidePrices SMALLINT DEFAULT 0");
+                ExecIgnore(conn, "ALTER TABLE SupplierOrders ADD UpdatedAt TIMESTAMP");
+                ExecIgnore(conn, "ALTER TABLE SupplierOrders ADD ConvertedInvoiceNo VARCHAR(80)");
+                ExecIgnore(conn, "CREATE INDEX IDX_SUPP_ORDERS_NO ON SupplierOrders (OrderNo)");
+                ExecIgnore(conn, "CREATE INDEX IDX_SUPP_ORD_DET_OID ON SupplierOrderDetails (OrderID)");
+                ExecIgnore(conn, "CREATE GENERATOR GEN_SUPPLIER_ORDER_ID");
+                ExecIgnore(conn, "CREATE GENERATOR GEN_SUPPLIER_ORDER_DETAIL_ID");
+
+                _supplierOrdersSchemaEnsured = true;
+            }
+            catch { }
+        }
+
         public class MobileDeviceInfo
         {
             public string DeviceID { get; set; } = "";

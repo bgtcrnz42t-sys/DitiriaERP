@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Data;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -15,7 +14,6 @@ using System.Windows.Threading;
 using FirebirdSql.Data.FirebirdClient;
 using Nexus.Helpers;
 using Nexus.Models;
-using Nexus.Reports;
 using Nexus.Resources;
 using Nexus.Services;
 
@@ -26,28 +24,25 @@ namespace Nexus.Views
         public ObservableCollection<SupplierOrderItem> Items { get; set; } = new();
 
         private readonly int _initialSupplierId;
-        private ShopInfo? _shop;
+        private int _currentOrderId = 0;
         private string _orderNumber = "";
-        private readonly List<FournisseurComboItem> _suppliers = new();
+        private DateTime _orderDate = DateTime.Now;
+        private string _orderStatus = "Draft";
+        private string _convertedInvoiceNo = "";
+        private List<SupplierLookupItem> _suppliers = new();
         private SupplierOrderItem? _currentSelectedProduct;
-        private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+        private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(2.2) };
         private bool _isInitialized = false;
         private int _searchVersion = 0;
         private bool _hasNavigatedSearchResults = false;
 
-        private class FournisseurComboItem
-        {
-            public int ID { get; set; }
-            public string Nom { get; set; } = "";
-            public string Phone { get; set; } = "";
-            public string Email { get; set; } = "";
-            public string NIF { get; set; } = "";
-            public string ICE { get; set; } = "";
-            public string RC { get; set; } = "";
-            public string NIS { get; set; } = "";
-            public string Address { get; set; } = "";
-            public decimal Credit { get; set; }
-        }
+        private int? ActiveFilterSupplierId =>
+            (btnFilterSupplier?.IsChecked == true && cmbSupplier.SelectedItem is SupplierLookupItem s && s.ID > 0)
+                ? s.ID
+                : null;
+
+        private bool EffectiveHidePrices =>
+            !SupplierOrderUiHelper.CanViewPurchasePrices() || (chkHidePrices?.IsChecked == true);
 
         public SupplierOrderPage(int supplierId = 0)
         {
@@ -58,9 +53,7 @@ namespace Nexus.Views
             if (Enum.TryParse<FlowDirection>(Strings.app_flow_direction, out var dir))
                 FlowDirection = dir;
 
-            _orderNumber = $"BC-{DateTime.Now:yyyyMMdd}-{new Random().Next(100, 999)}";
-            txtOrderNo.Text = _orderNumber;
-            txtOrderDate.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
+            ResetNewOrderState(clearItems: false);
 
             dgvOrderItems.ItemsSource = Items;
             Items.CollectionChanged += (s, e) =>
@@ -91,7 +84,6 @@ namespace Nexus.Views
         {
             try
             {
-                _shop = await DatabaseService.GetShopInfoAsync();
                 await LoadSuppliersAsync();
                 ApplyColumnVisibility();
                 UpdateTotals();
@@ -119,81 +111,69 @@ namespace Nexus.Views
             }
             else
             {
-                this.Focusable = true;
-                this.Focus();
+                Focusable = true;
+                Focus();
             }
         }
 
-        #region Column Visibility
+        private void ResetNewOrderState(bool clearItems = true)
+        {
+            _currentOrderId = 0;
+            _orderNumber = SupplierOrderService.GenerateOrderNumber();
+            _orderDate = DateTime.Now;
+            _orderStatus = "Draft";
+            _convertedInvoiceNo = "";
+
+            if (clearItems) Items.Clear();
+            txtOrderNo.Text = _orderNumber;
+            txtOrderDate.Text = _orderDate.ToString("dd/MM/yyyy HH:mm");
+            txtOrderNotes.Text = "";
+            if (chkHidePrices != null && SupplierOrderUiHelper.CanViewPurchasePrices())
+                chkHidePrices.IsChecked = false;
+
+            lblSaveOrderBtn.Text = Strings.supplier_order_save_btn;
+            SupplierOrderUiHelper.UpdateStatusBadge(brdOrderStatus, lblOrderStatus, _orderStatus);
+            ApplyColumnVisibility();
+            UpdateTotals();
+        }
+
         private void ApplyColumnVisibility()
         {
             try
             {
                 var hidden = DatabaseService.LoadColumnVisibility();
-                var ps = PrintSettingsManager.GetSettings();
-
-                bool prefBarcode = ps.StockIdentifierColumn == "Barcode" || ps.StockIdentifierColumn == "CodeBarres";
-                bool hideRef = hidden.ContainsKey("Stock_Reference");
-                bool hideBarcode = hidden.ContainsKey("Stock_CodeBarres");
-
-                if (hideRef && hideBarcode)
-                {
-                    if (prefBarcode) hideBarcode = false;
-                    else hideRef = false;
-                }
-
-                colGridBarcode.Visibility = hideBarcode ? Visibility.Collapsed : Visibility.Visible;
-                colGridRef.Visibility = hideRef ? Visibility.Collapsed : Visibility.Visible;
-                colGridDesignation.Visibility = Visibility.Visible;
-
-                colGridMarque.Visibility = (hidden.ContainsKey("Stock_Marque") || !ps.PrintMarque) ? Visibility.Collapsed : Visibility.Visible;
-                colGridCategory.Visibility = (hidden.ContainsKey("Stock_Category") || !ps.PrintCategory) ? Visibility.Collapsed : Visibility.Visible;
-                colGridUnit.Visibility = (hidden.ContainsKey("Stock_Unit") || !ps.PrintUnit) ? Visibility.Collapsed : Visibility.Visible;
-
-                colGridCurrentStock.Visibility = hidden.ContainsKey("Stock_Quant") ? Visibility.Collapsed : Visibility.Visible;
-                colGridMinStock.Visibility = hidden.ContainsKey("Stock_StockMin") ? Visibility.Collapsed : Visibility.Visible;
-                colGridUnitPrice.Visibility = hidden.ContainsKey("Stock_PrixAchat") ? Visibility.Collapsed : Visibility.Visible;
+                SupplierOrderUiHelper.ApplyColumnVisibilityAndPriceProtection(
+                    hidden,
+                    chkHidePrices?.IsChecked == true,
+                    colGridBarcode, colGridRef, colGridDesignation,
+                    colGridMarque, colGridCategory, colGridUnit,
+                    colGridCurrentStock, colGridMinStock, colGridUnitPrice, colGridTotal,
+                    pnlPreviewPrice, pnlPreviewTotal, pnlFooterTotalSep, pnlFooterTotalBox,
+                    chkHidePrices);
             }
             catch { }
         }
-        #endregion
 
-        #region Supplier Management
+        private void ChkHidePrices_Changed(object sender, RoutedEventArgs e)
+        {
+            if (!_isInitialized) return;
+            ApplyColumnVisibility();
+        }
+
+        #region Supplier Management & Filter Toggle
         private async Task LoadSuppliersAsync()
         {
             try
             {
-                DatabaseService.EnsureSupplierSettingsColumns();
-                var dt = await DatabaseService.QueryAsync(
-                    "SELECT ID_Fournisseurs, Nom, Phone, Email, NIF, ICE, RC, NIS, Address, Credit FROM Fournisseurs WHERE (IsActive IS NULL OR IsActive = 1) ORDER BY Nom");
-
-                _suppliers.Clear();
-                foreach (DataRow r in dt.Rows)
-                {
-                    _suppliers.Add(new FournisseurComboItem
-                    {
-                        ID = Convert.ToInt32(r["ID_Fournisseurs"]),
-                        Nom = r["Nom"]?.ToString() ?? "",
-                        Phone = r["Phone"]?.ToString() ?? "",
-                        Email = dt.Columns.Contains("Email") && r["Email"] != DBNull.Value ? r["Email"].ToString() ?? "" : "",
-                        NIF = dt.Columns.Contains("NIF") && r["NIF"] != DBNull.Value ? r["NIF"].ToString() ?? "" : "",
-                        ICE = dt.Columns.Contains("ICE") && r["ICE"] != DBNull.Value ? r["ICE"].ToString() ?? "" : "",
-                        RC = dt.Columns.Contains("RC") && r["RC"] != DBNull.Value ? r["RC"].ToString() ?? "" : "",
-                        NIS = dt.Columns.Contains("NIS") && r["NIS"] != DBNull.Value ? r["NIS"].ToString() ?? "" : "",
-                        Address = dt.Columns.Contains("Address") && r["Address"] != DBNull.Value ? r["Address"].ToString() ?? "" : "",
-                        Credit = dt.Columns.Contains("Credit") && r["Credit"] != DBNull.Value ? Convert.ToDecimal(r["Credit"]) : 0
-                    });
-                }
-
+                _suppliers = await SupplierOrderService.LoadSuppliersAsync();
                 cmbSupplier.ItemsSource = _suppliers;
 
                 if (_initialSupplierId > 0)
                 {
                     var found = _suppliers.FirstOrDefault(x => x.ID == _initialSupplierId);
-                    if (found != null)
-                        cmbSupplier.SelectedItem = found;
+                    if (found != null) cmbSupplier.SelectedItem = found;
                 }
-                else if (_suppliers.Count > 0)
+                else if (cmbSupplier.SelectedItem == null && _suppliers.Count > 0)
                 {
                     cmbSupplier.SelectedIndex = 0;
                 }
@@ -205,7 +185,7 @@ namespace Nexus.Views
         {
             if (!_isInitialized) return;
 
-            if (cmbSupplier.SelectedItem is FournisseurComboItem s)
+            if (cmbSupplier.SelectedItem is SupplierLookupItem s)
             {
                 var parts = new List<string>();
                 if (!string.IsNullOrWhiteSpace(s.Phone)) parts.Add("📞 " + s.Phone);
@@ -222,6 +202,9 @@ namespace Nexus.Views
                 txtSupplierAddress.Text = string.Join("   |   ", taxParts);
                 txtSupplierAddress.Visibility = taxParts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
                 pnlSupplierDetails.Visibility = Visibility.Visible;
+
+                if (btnFilterSupplier?.IsChecked == true)
+                    _ = RefreshSearchResultsAsync(txtProductSearch.Text.Trim(), showEmptySupplierNotice: false);
             }
             else
             {
@@ -241,6 +224,30 @@ namespace Nexus.Views
                 e.Handled = true;
             }
         }
+
+        private async void BtnFilterSupplier_Changed(object sender, RoutedEventArgs e)
+        {
+            if (!_isInitialized) return;
+            if (btnFilterSupplier.IsChecked == true)
+            {
+                if (cmbSupplier.SelectedItem is not SupplierLookupItem s || s.ID <= 0)
+                {
+                    btnFilterSupplier.IsChecked = false;
+                    MessageBox.Show(Strings.supplier_order_save_select_supplier, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+                txtProductSearch.Focus();
+                await RefreshSearchResultsAsync(txtProductSearch.Text.Trim(), showEmptySupplierNotice: true);
+            }
+            else
+            {
+                string raw = txtProductSearch.Text.Trim();
+                if (raw.Length < 2)
+                    popProductSearch.IsOpen = false;
+                else
+                    await RefreshSearchResultsAsync(raw, showEmptySupplierNotice: false);
+            }
+        }
         #endregion
 
         #region Auto-Add Low Stock
@@ -248,48 +255,18 @@ namespace Nexus.Views
         {
             try
             {
-                string sql = @"
-                    SELECT ID_Article, Reference, Code_barres, Designation, Marque, Category, Unit, Quant, Stock_Min, Prix_Achat
-                    FROM Stock
-                    WHERE Quant <= Stock_Min AND Stock_Min > 0
-                    ORDER BY Designation";
+                int addedCount = await SupplierOrderUiHelper.AddLowStockItemsAsync(
+                    Items,
+                    ActiveFilterSupplierId,
+                    item => item.PropertyChanged += (ps, pe) => UpdateTotals());
 
-                var dt = await DatabaseService.QueryAsync(sql);
-                if (dt.Rows.Count == 0)
+                if (addedCount < 0)
                 {
-                    MessageBox.Show(Strings.supplier_order_no_low_stock, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
+                    string msg = ActiveFilterSupplierId.HasValue
+                        ? Strings.supplier_order_no_supplier_products
+                        : Strings.supplier_order_no_low_stock;
+                    MessageBox.Show(msg, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
-                }
-
-                int addedCount = 0;
-                foreach (DataRow r in dt.Rows)
-                {
-                    int artId = Convert.ToInt32(r["ID_Article"]);
-                    if (Items.Any(x => x.ArticleId == artId)) continue;
-
-                    decimal currentStock = r["Quant"] != DBNull.Value ? Convert.ToDecimal(r["Quant"]) : 0;
-                    decimal minStock = r["Stock_Min"] != DBNull.Value ? Convert.ToDecimal(r["Stock_Min"]) : 0;
-                    decimal purchasePrice = r["Prix_Achat"] != DBNull.Value ? Convert.ToDecimal(r["Prix_Achat"]) : 0;
-
-                    decimal suggestedOrderQty = Math.Max(1, minStock - currentStock);
-
-                    var item = new SupplierOrderItem
-                    {
-                        ArticleId = artId,
-                        Reference = r["Reference"]?.ToString() ?? "",
-                        CodeBarres = r["Code_barres"]?.ToString() ?? "",
-                        Designation = r["Designation"]?.ToString() ?? "",
-                        Marque = r["Marque"]?.ToString() ?? "",
-                        Category = r["Category"]?.ToString() ?? "",
-                        Unit = r["Unit"]?.ToString() ?? "Pcs",
-                        CurrentStock = currentStock,
-                        MinStock = minStock,
-                        OrderQty = suggestedOrderQty,
-                        UnitPrice = purchasePrice
-                    };
-                    item.PropertyChanged += (ps, pe) => UpdateTotals();
-                    Items.Add(item);
-                    addedCount++;
                 }
 
                 UpdateTotals();
@@ -303,11 +280,18 @@ namespace Nexus.Views
         #endregion
 
         #region Product Search & Autocomplete
+        private async void TxtProductSearch_GotFocus(object sender, RoutedEventArgs e)
+        {
+            if (!_isInitialized) return;
+            if (ActiveFilterSupplierId.HasValue && string.IsNullOrWhiteSpace(txtProductSearch.Text))
+            {
+                await RefreshSearchResultsAsync("", showEmptySupplierNotice: false);
+            }
+        }
+
         private async void TxtProductSearch_TextChanged(object sender, TextChangedEventArgs e)
         {
             if (!_isInitialized) return;
-
-            int version = ++_searchVersion;
             _hasNavigatedSearchResults = false;
 
             string raw = txtProductSearch.Text.Trim();
@@ -316,44 +300,32 @@ namespace Nexus.Views
 
             var (multiplier, q) = SupplierOrderKeyboardHelper.ParseMultiplierQuery(raw);
             if (multiplier > 1 && txtOrderQty != null)
-            {
                 txtOrderQty.Text = multiplier.ToString("0.##");
-            }
 
-            if (q.Length < 2)
+            if (q.Length < 2 && !(ActiveFilterSupplierId.HasValue && q.Length == 0))
             {
-                popProductSearch.IsOpen = false;
+                if (!ActiveFilterSupplierId.HasValue || q.Length == 1)
+                    popProductSearch.IsOpen = false;
                 return;
             }
 
+            await RefreshSearchResultsAsync(q, showEmptySupplierNotice: false);
+        }
+
+        private async Task RefreshSearchResultsAsync(string q, bool showEmptySupplierNotice)
+        {
+            int version = ++_searchVersion;
             try
             {
-                string sql = @"
-                    SELECT FIRST 20 ID_Article, Reference, Code_barres, Designation, Marque, Category, Unit, Quant, Stock_Min, Prix_Achat
-                    FROM Stock
-                    WHERE (LOWER(Reference) LIKE @q OR LOWER(Code_barres) LIKE @q OR LOWER(Designation) LIKE @q)
-                    ORDER BY Designation";
+                var list = await SupplierOrderService.SearchCatalogProductsAsync(
+                    q,
+                    ActiveFilterSupplierId,
+                    limit: ActiveFilterSupplierId.HasValue ? 80 : 25);
 
-                var dt = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@q", $"%{q.ToLower()}%") });
                 if (version != _searchVersion) return;
 
-                var list = new List<SupplierOrderItem>();
-                foreach (DataRow r in dt.Rows)
-                {
-                    list.Add(new SupplierOrderItem
-                    {
-                        ArticleId = Convert.ToInt32(r["ID_Article"]),
-                        Reference = r["Reference"]?.ToString() ?? "",
-                        CodeBarres = r["Code_barres"]?.ToString() ?? "",
-                        Designation = r["Designation"]?.ToString() ?? "",
-                        Marque = r["Marque"]?.ToString() ?? "",
-                        Category = r["Category"]?.ToString() ?? "",
-                        Unit = r["Unit"]?.ToString() ?? "Pcs",
-                        CurrentStock = r["Quant"] != DBNull.Value ? Convert.ToDecimal(r["Quant"]) : 0,
-                        MinStock = r["Stock_Min"] != DBNull.Value ? Convert.ToDecimal(r["Stock_Min"]) : 0,
-                        UnitPrice = r["Prix_Achat"] != DBNull.Value ? Convert.ToDecimal(r["Prix_Achat"]) : 0
-                    });
-                }
+                bool maskPrice = EffectiveHidePrices;
+                foreach (var it in list) it.HidePriceInSearch = maskPrice;
 
                 lstProductResults.ItemsSource = list;
                 if (list.Count > 0)
@@ -364,6 +336,8 @@ namespace Nexus.Views
                 else
                 {
                     popProductSearch.IsOpen = false;
+                    if (showEmptySupplierNotice && ActiveFilterSupplierId.HasValue)
+                        ShowToast(Strings.supplier_order_no_supplier_products);
                 }
             }
             catch { }
@@ -437,14 +411,13 @@ namespace Nexus.Views
 
             var (multiplier, query) = SupplierOrderKeyboardHelper.ParseMultiplierQuery(raw);
 
-            // Exact match scan/reference bypass unless user explicitly arrow-navigated the dropdown
             if (!_hasNavigatedSearchResults)
             {
-                var exactProduct = await SupplierOrderKeyboardHelper.FindExactProductAsync(query);
+                var exactProduct = await SupplierOrderService.FindExactProductAsync(query, ActiveFilterSupplierId);
                 if (exactProduct != null)
                 {
                     popProductSearch.IsOpen = false;
-                    AddProductDirectly(exactProduct, multiplier);
+                    AddOrIncrementOrderItem(exactProduct, multiplier <= 0 ? 1 : multiplier, exactProduct.UnitPrice, updateExistingPrice: false);
                     return;
                 }
             }
@@ -480,9 +453,7 @@ namespace Nexus.Views
         private async void LstProductResults_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (lstProductResults.SelectedItem is SupplierOrderItem selected)
-            {
                 await SetProductPreviewAsync(selected);
-            }
         }
 
         private async void LstProductResultItem_MouseUp(object sender, MouseButtonEventArgs e)
@@ -572,7 +543,6 @@ namespace Nexus.Views
 
             UpdatePreviewLineTotal();
 
-            // Load Image
             if (product.ArticleId > 0)
             {
                 byte[]? imgBytes = product.ImageData ?? await LoadProductImageAsync(product.ArticleId);
@@ -626,21 +596,13 @@ namespace Nexus.Views
             txtProductSearch.Focus();
         }
 
-        private void Inputs_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            UpdatePreviewLineTotal();
-        }
+        private void Inputs_TextChanged(object sender, TextChangedEventArgs e) => UpdatePreviewLineTotal();
 
         private void UpdatePreviewLineTotal()
         {
             if (lblPreviewLineTotal == null || txtOrderQty == null || txtUnitPrice == null) return;
-
-            decimal.TryParse(txtOrderQty.Text.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal qty);
-            if (qty <= 0) decimal.TryParse(txtOrderQty.Text.Trim(), out qty);
-
-            decimal.TryParse(txtUnitPrice.Text.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal price);
-            if (price <= 0) decimal.TryParse(txtUnitPrice.Text.Trim(), out price);
-
+            decimal qty = ParseDecimal(txtOrderQty.Text);
+            decimal price = ParseDecimal(txtUnitPrice.Text);
             decimal total = Math.Max(0, qty) * Math.Max(0, price);
             lblPreviewLineTotal.Text = $"{total:N2} DA";
         }
@@ -649,8 +611,15 @@ namespace Nexus.Views
         {
             if (e.Key == Key.Enter)
             {
-                txtUnitPrice.Focus();
-                txtUnitPrice.SelectAll();
+                if (pnlPreviewPrice.Visibility == Visibility.Visible)
+                {
+                    txtUnitPrice.Focus();
+                    txtUnitPrice.SelectAll();
+                }
+                else
+                {
+                    BtnAddProduct_Click(sender, e);
+                }
                 e.Handled = true;
             }
             else if (e.Key == Key.Escape)
@@ -676,11 +645,6 @@ namespace Nexus.Views
             }
         }
 
-        private void AddProductDirectly(SupplierOrderItem item, decimal qty)
-        {
-            AddOrIncrementOrderItem(item, qty <= 0 ? 1 : qty, item.UnitPrice, updateExistingPrice: false);
-        }
-
         private void BtnAddProduct_Click(object sender, RoutedEventArgs e)
         {
             SupplierOrderItem? item = _currentSelectedProduct;
@@ -697,14 +661,10 @@ namespace Nexus.Views
                 };
             }
 
-            decimal.TryParse(txtOrderQty.Text.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal qty);
-            if (qty <= 0) decimal.TryParse(txtOrderQty.Text.Trim(), out qty);
+            decimal qty = ParseDecimal(txtOrderQty.Text);
             if (qty <= 0) qty = 1;
 
-            decimal.TryParse(txtUnitPrice.Text.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal price);
-            if (price <= 0) decimal.TryParse(txtUnitPrice.Text.Trim(), out price);
-            if (price < 0) price = 0;
-
+            decimal price = Math.Max(0, ParseDecimal(txtUnitPrice.Text));
             AddOrIncrementOrderItem(item, qty, price, updateExistingPrice: true);
         }
 
@@ -763,9 +723,7 @@ namespace Nexus.Views
         private async void DgvOrderItems_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (dgvOrderItems.SelectedItem is SupplierOrderItem item)
-            {
                 await SetProductPreviewAsync(item);
-            }
         }
 
         private void DgvOrderItems_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -783,14 +741,213 @@ namespace Nexus.Views
         }
         #endregion
 
-        #region Totals & Toast
+        #region Save, History, Purchase Transfer, PDF & Send
+        private async Task<bool> SaveCurrentOrderAsync(bool showFeedback = true)
+        {
+            var res = await SupplierOrderUiHelper.SaveOrderAsync(
+                _currentOrderId,
+                _orderNumber,
+                _orderDate,
+                _orderStatus,
+                EffectiveHidePrices,
+                txtOrderNotes.Text,
+                cmbSupplier.SelectedItem as SupplierLookupItem,
+                Items,
+                requireSupplier: true);
+
+            if (!res.Saved)
+            {
+                if (showFeedback)
+                    MessageBox.Show(res.Error, Strings.error_validation, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
+            }
+
+            _currentOrderId = res.OrderId;
+            _orderNumber = res.OrderNo;
+            txtOrderNo.Text = _orderNumber;
+            lblSaveOrderBtn.Text = Strings.supplier_order_update_btn;
+            SupplierOrderUiHelper.UpdateStatusBadge(brdOrderStatus, lblOrderStatus, _orderStatus, _convertedInvoiceNo);
+
+            if (showFeedback)
+                ShowToast(string.Format(Strings.supplier_order_saved_msg, _orderNumber));
+
+            return true;
+        }
+
+        private async Task LoadSavedOrderIntoEditorAsync(int orderId)
+        {
+            var rec = await SupplierOrderService.GetOrderByIdAsync(orderId);
+            if (rec == null) return;
+
+            _currentOrderId = rec.OrderID;
+            _orderNumber = rec.OrderNo;
+            _orderDate = rec.OrderDate;
+            _orderStatus = rec.Status;
+            _convertedInvoiceNo = rec.ConvertedInvoiceNo;
+
+            txtOrderNo.Text = _orderNumber;
+            txtOrderDate.Text = _orderDate.ToString("dd/MM/yyyy HH:mm");
+            txtOrderNotes.Text = rec.Notes;
+
+            if (chkHidePrices != null && SupplierOrderUiHelper.CanViewPurchasePrices())
+                chkHidePrices.IsChecked = rec.HidePrices;
+
+            if (rec.SupplierID > 0)
+            {
+                var found = _suppliers.FirstOrDefault(x => x.ID == rec.SupplierID);
+                if (found != null) cmbSupplier.SelectedItem = found;
+            }
+
+            Items.Clear();
+            foreach (var mapped in SupplierOrderService.FromLineDtos(rec.Items))
+            {
+                mapped.PropertyChanged += (ps, pe) => UpdateTotals();
+                Items.Add(mapped);
+            }
+
+            lblSaveOrderBtn.Text = Strings.supplier_order_update_btn;
+            SupplierOrderUiHelper.UpdateStatusBadge(brdOrderStatus, lblOrderStatus, _orderStatus, _convertedInvoiceNo);
+            ApplyColumnVisibility();
+            UpdateTotals();
+            ResetPreviewCard();
+        }
+
+        private async void BtnSaveOrder_Click(object sender, RoutedEventArgs e)
+        {
+            await SaveCurrentOrderAsync(showFeedback: true);
+        }
+
+        private void BtnNewOrder_Click(object sender, RoutedEventArgs e)
+        {
+            ResetNewOrderState(clearItems: true);
+            ResetPreviewCard();
+            txtProductSearch.Focus();
+        }
+
+        private async void BtnSavedOrders_Click(object sender, RoutedEventArgs e)
+        {
+            var ownerWin = Window.GetWindow(this);
+            var dlg = new SavedSupplierOrdersDialog(purchaseImportMode: false) { Owner = ownerWin };
+            if (dlg.ShowDialog() == true && dlg.SelectedOrderId > 0)
+            {
+                if (dlg.SelectedAction == SavedOrderDialogAction.TransferToPurchase)
+                    await OpenPurchaseDialogForOrderAsync(dlg.SelectedOrderId);
+                else
+                    await LoadSavedOrderIntoEditorAsync(dlg.SelectedOrderId);
+            }
+        }
+
+        private async void BtnTransferToPurchase_Click(object sender, RoutedEventArgs e)
+        {
+            if (Items.Count == 0)
+            {
+                MessageBox.Show(Strings.supplier_order_empty_order, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(_convertedInvoiceNo))
+            {
+                var confirm = MessageBox.Show(
+                    string.Format(Strings.supplier_order_already_received_hint, _convertedInvoiceNo),
+                    Strings.dialog_confirm, MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (confirm != MessageBoxResult.Yes) return;
+            }
+
+            if (!await SaveCurrentOrderAsync(showFeedback: false))
+            {
+                MessageBox.Show(Strings.supplier_order_save_select_supplier, Strings.error_validation, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            await OpenPurchaseDialogForOrderAsync(_currentOrderId);
+        }
+
+        private async Task OpenPurchaseDialogForOrderAsync(int orderId)
+        {
+            var dlg = new PurchaseDialog(orderId, preloadOrder: true)
+            {
+                Owner = Window.GetWindow(this)
+            };
+            if (dlg.ShowDialog() == true)
+            {
+                if (_currentOrderId == orderId)
+                    await LoadSavedOrderIntoEditorAsync(orderId);
+            }
+        }
+
+        private async void BtnPreviewPdf_Click(object sender, RoutedEventArgs e)
+        {
+            if (Items.Count == 0)
+            {
+                MessageBox.Show(Strings.supplier_nothing_print, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            try
+            {
+                await SupplierOrderUiHelper.PreviewPdfAsync(
+                    Window.GetWindow(this),
+                    _currentOrderId,
+                    _orderNumber,
+                    _orderDate,
+                    _orderStatus,
+                    EffectiveHidePrices,
+                    txtOrderNotes.Text,
+                    cmbSupplier.SelectedItem as SupplierLookupItem,
+                    Items);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private async void BtnSendOrder_Click(object sender, RoutedEventArgs e)
+        {
+            if (Items.Count == 0)
+            {
+                MessageBox.Show(Strings.supplier_nothing_print, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            try
+            {
+                // Ensure saved in DB if supplier selected so status updates cleanly to "Sent" on delivery
+                if (cmbSupplier.SelectedItem is SupplierLookupItem s && s.ID > 0)
+                    await SaveCurrentOrderAsync(showFeedback: false);
+
+                bool sent = await SupplierOrderUiHelper.SendOrderAsync(
+                    Window.GetWindow(this),
+                    _currentOrderId,
+                    _orderNumber,
+                    _orderDate,
+                    _orderStatus,
+                    EffectiveHidePrices,
+                    txtOrderNotes.Text,
+                    cmbSupplier.SelectedItem as SupplierLookupItem,
+                    Items);
+
+                if (sent && _currentOrderId > 0)
+                {
+                    _orderStatus = "Sent";
+                    SupplierOrderUiHelper.UpdateStatusBadge(brdOrderStatus, lblOrderStatus, _orderStatus, _convertedInvoiceNo);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+        #endregion
+
+        #region Totals, Toast, Image Helpers & Keyboard
         private void UpdateTotals()
         {
             if (!_isInitialized) return;
 
             int count = Items.Count;
             decimal totalQty = Items.Sum(x => x.OrderQty);
-            decimal totalEstimated = Items.Sum(x => x.TotalEstimated);
+            decimal totalEstimated = EffectiveHidePrices ? 0 : Items.Sum(x => x.TotalEstimated);
 
             lblItemsCount.Text = count.ToString();
             lblHeaderItemsCount.Text = $"{count} {(count > 1 ? "articles" : "article")}";
@@ -807,99 +964,15 @@ namespace Nexus.Views
             _toastTimer.Stop();
             _toastTimer.Start();
         }
-        #endregion
 
-        #region PDF & Unified Send Order (WhatsApp + Email)
-        private SupplierOrderReport BuildReport()
+        private static decimal ParseDecimal(string? text)
         {
-            var rep = new SupplierOrderReport(_shop ?? new ShopInfo())
-            {
-                OrderNo = _orderNumber,
-                OrderDate = DateTime.Now,
-                Notes = txtOrderNotes.Text.Trim(),
-                Items = Items.ToList()
-            };
-
-            if (cmbSupplier.SelectedItem is FournisseurComboItem s)
-            {
-                rep.SupplierName = s.Nom;
-                rep.SupplierPhone = s.Phone;
-                rep.SupplierEmail = s.Email;
-                rep.SupplierNIF = s.NIF;
-                rep.SupplierICE = s.ICE;
-                rep.SupplierRC = s.RC;
-                rep.SupplierNIS = s.NIS;
-                rep.SupplierAddress = s.Address;
-            }
-
-            return rep;
+            string t = (text ?? "").Trim();
+            if (decimal.TryParse(t, NumberStyles.Any, CultureInfo.InvariantCulture, out decimal v)) return v;
+            if (decimal.TryParse(t, out v)) return v;
+            return 0;
         }
 
-        private async void BtnPreviewPdf_Click(object sender, RoutedEventArgs e)
-        {
-            if (Items.Count == 0)
-            {
-                MessageBox.Show(Strings.supplier_nothing_print, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-
-            try
-            {
-                var report = BuildReport();
-                string? pdfPath = await InvoiceDeliveryService.GenerateSupplierOrderPdfAsync(report);
-                if (!string.IsNullOrEmpty(pdfPath) && File.Exists(pdfPath))
-                {
-                    var viewer = new PdfViewerWindow(pdfPath, $"{Strings.supplier_order_title} - #{_orderNumber}");
-                    viewer.Owner = Window.GetWindow(this);
-                    viewer.ShowDialog();
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        // UNIFIED SEND ORDER: Opens SendSupplierDocDialog (handles WhatsApp & Email cleanly in one place)
-        private async void BtnSendOrder_Click(object sender, RoutedEventArgs e)
-        {
-            if (Items.Count == 0)
-            {
-                MessageBox.Show(Strings.supplier_nothing_print, Strings.error_information, MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-
-            try
-            {
-                var report = BuildReport();
-                string? pdfPath = await InvoiceDeliveryService.GenerateSupplierOrderPdfAsync(report);
-
-                var s = cmbSupplier.SelectedItem as FournisseurComboItem;
-                var dlg = new SendSupplierDocDialog(
-                    supplierId: s?.ID ?? 0,
-                    supplierName: s?.Nom ?? "",
-                    phone: s?.Phone ?? "",
-                    email: s?.Email ?? "",
-                    totalCredit: Items.Sum(x => x.TotalEstimated),
-                    versement: 0,
-                    debt: Items.Sum(x => x.TotalEstimated),
-                    pdfPath: pdfPath,
-                    docNo: _orderNumber,
-                    docType: SendSupplierDocDialog.SupplierDocType.PurchaseOrder,
-                    itemsCount: Items.Count)
-                {
-                    Owner = Window.GetWindow(this)
-                };
-                dlg.ShowDialog();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-        #endregion
-
-        #region Image Helpers
         private async Task<byte[]?> LoadProductImageAsync(int id)
         {
             try
@@ -952,26 +1025,21 @@ namespace Nexus.Views
             }
             catch { return null; }
         }
-        #endregion
 
-        #region Keyboard Structure & Page Navigation
         private void Page_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            // F2: Focus Supplier ComboBox and open dropdown
             if (e.Key == Key.F2)
             {
                 cmbSupplier.Focus();
                 cmbSupplier.IsDropDownOpen = true;
                 e.Handled = true;
             }
-            // F1 or F3: Focus Search Box
             else if (e.Key == Key.F1 || e.Key == Key.F3)
             {
                 txtProductSearch.Focus();
                 txtProductSearch.SelectAll();
                 e.Handled = true;
             }
-            // F4: Switch focus between search/inputs and order table row
             else if (e.Key == Key.F4)
             {
                 if (dgvOrderItems.IsKeyboardFocusWithin)
@@ -990,7 +1058,6 @@ namespace Nexus.Views
                 }
                 e.Handled = true;
             }
-            // Delete or Back: delete selected table row only when NOT typing inside any TextBox or ComboBox
             else if (e.Key == Key.Delete || e.Key == Key.Back)
             {
                 if (!SupplierOrderKeyboardHelper.IsTextInputFocused(e.OriginalSource as DependencyObject) &&
@@ -1001,25 +1068,21 @@ namespace Nexus.Views
                     e.Handled = true;
                 }
             }
-            // F5 or Ctrl+P: Preview PDF
             else if (e.Key == Key.F5 || (e.Key == Key.P && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control))
             {
                 BtnPreviewPdf_Click(sender, e);
                 e.Handled = true;
             }
-            // F12 or Ctrl+S: Unified Send Order
             else if (e.Key == Key.F12 || (e.Key == Key.S && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control))
             {
                 BtnSendOrder_Click(sender, e);
                 e.Handled = true;
             }
-            // F8 or Alt+L: Auto-add low stock
             else if (e.Key == Key.F8 || (e.Key == Key.L && (Keyboard.Modifiers & ModifierKeys.Alt) == ModifierKeys.Alt))
             {
                 BtnAddLowStock_Click(sender, e);
                 e.Handled = true;
             }
-            // ESC: Smart context escape
             else if (e.Key == Key.Escape)
             {
                 if (popProductSearch.IsOpen)

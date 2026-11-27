@@ -29,6 +29,8 @@ namespace Nexus.Views
         private bool _isSaving;
         private List<PurchaseItem> _originalItems = new();
         private string? _loadInvoiceNo;
+        private int? _sourceSupplierOrderId;
+        private int? _pendingOrderToLoadId;
         private CancellationTokenSource? _extractCts;
 
         /// <summary>Common TVA rates offered in the dropdown (user can still type any rate).</summary>
@@ -69,7 +71,15 @@ namespace Nexus.Views
                 btnPickSupplier.Focus();
                 if (!string.IsNullOrEmpty(_loadInvoiceNo))
                     await LoadInvoiceItemsAsync(_loadInvoiceNo);
+                else if (_pendingOrderToLoadId.HasValue)
+                    await PreloadFromSupplierOrderAsync(_pendingOrderToLoadId.Value);
             };
+        }
+
+        public PurchaseDialog(int supplierOrderId, bool preloadOrder) : this()
+        {
+            if (preloadOrder && supplierOrderId > 0)
+                _pendingOrderToLoadId = supplierOrderId;
         }
 
         private void ApplyColumnVisibility()
@@ -395,6 +405,67 @@ namespace Nexus.Views
                 txtNFacture.IsEnabled = false;
                 txtNFacture.Opacity = 0.65;
             }
+            if (btnImportOrder != null)
+                btnImportOrder.Visibility = Visibility.Collapsed;
+        }
+
+        public async Task PreloadFromSupplierOrderAsync(int orderId)
+        {
+            if (orderId <= 0 || _isEditMode) return;
+            try
+            {
+                var order = await SupplierOrderService.GetOrderByIdAsync(orderId);
+                if (order == null || order.Items.Count == 0) return;
+
+                _sourceSupplierOrderId = order.OrderID;
+                if (order.SupplierID > 0)
+                {
+                    if (_fournisseurs.Count == 0)
+                        await LoadFournisseursAsync();
+                    SetFournisseur(order.SupplierID);
+                }
+
+                var imported = new List<PurchaseItem>();
+                foreach (var line in order.Items)
+                {
+                    string refCode = !string.IsNullOrWhiteSpace(line.Reference)
+                        ? line.Reference.Trim()
+                        : (!string.IsNullOrWhiteSpace(line.CodeBarres) ? line.CodeBarres.Trim() : (line.Designation ?? "").Trim());
+
+                    imported.Add(new PurchaseItem
+                    {
+                        Reference = refCode,
+                        CodeBarres = line.CodeBarres?.Trim() ?? "",
+                        Designation = line.Designation?.Trim() ?? "",
+                        Marque = line.Marque?.Trim() ?? "",
+                        Category = line.Category?.Trim() ?? "",
+                        Unit = string.IsNullOrWhiteSpace(line.Unit) ? "Pcs" : line.Unit.Trim(),
+                        Qty = line.OrderQty > 0 ? line.OrderQty : 1,
+                        Price = line.UnitPrice > 0 ? line.UnitPrice : 0
+                    });
+                }
+
+                await SupplierOrderService.EnrichPurchaseItemsFromStockAsync(imported);
+
+                Items.Clear();
+                foreach (var p in imported)
+                    Items.Add(p);
+
+                lblInvoiceNo.Text = $"(#{order.OrderNo})";
+                UpdateTotals();
+                txtNFacture?.Focus();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private async void BtnImportOrder_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new SavedSupplierOrdersDialog(purchaseImportMode: true) { Owner = this };
+            if (dlg.ShowDialog() == true && dlg.SelectedOrderId > 0)
+                await PreloadFromSupplierOrderAsync(dlg.SelectedOrderId);
         }
 
         private static readonly NumberStyles _numStyle = NumberStyles.Any;
@@ -732,6 +803,10 @@ namespace Nexus.Views
             {
                 if (await SaveAllItemsAsync())
                 {
+                    if (_sourceSupplierOrderId.HasValue && _sourceSupplierOrderId.Value > 0)
+                    {
+                        await SupplierOrderService.UpdateOrderStatusAsync(_sourceSupplierOrderId.Value, "Received", N_Facture);
+                    }
                     DialogResult = true;
                     Close();
                 }

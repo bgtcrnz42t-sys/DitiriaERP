@@ -1,4 +1,4 @@
-﻿
+
 <root xmlns:msprop="urn:schemas-microsoft-com:xml-msprop" xmlns:ns1="urn:schemas-microsoft-com:xml-msdata" xmlns:xs="http://www.w3.org/2001/XMLSchema">
   <xs:schema id="root">
     <xs:element name="root" ns1:IsDataSet="true">
@@ -6490,4 +6490,85 @@ Message: {0}</value>
     <value>Enable Funnel in Tailscale Account</value>
   </data>
 
+  <data name="supplier_order_filter_supplier" xml:space="preserve">
+    <value>Filter by Supplier</value>
+  </data>
+  <data name="supplier_order_filter_supplier_tooltip" xml:space="preserve">
+    <value>Show only products previously purchased from selected supplier</value>
+  </data>
+  <data name="supplier_order_no_supplier_products" xml:space="preserve">
+    <value>No previous purchase history found for this supplier.</value>
+  </data>
+  <data name="supplier_order_hide_prices" xml:space="preserve">
+    <value>Hide Prices (Qty Only)</value>
+  </data>
+  <data name="supplier_order_save_btn" xml:space="preserve">
+    <value>Save Order</value>
+  </data>
+  <data name="supplier_order_update_btn" xml:space="preserve">
+    <value>Update Order</value>
+  </data>
+  <data name="supplier_order_new_btn" xml:space="preserve">
+    <value>New Order</value>
+  </data>
+  <data name="supplier_order_saved_history" xml:space="preserve">
+    <value>Saved Orders</value>
+  </data>
+  <data name="supplier_order_saved_msg" xml:space="preserve">
+    <value>Order #{0} saved successfully.</value>
+  </data>
+  <data name="supplier_order_save_select_supplier" xml:space="preserve">
+    <value>Please select a supplier first.</value>
+  </data>
+  <data name="supplier_order_transfer_purchase" xml:space="preserve">
+    <value>Transfer to Purchase</value>
+  </data>
+  <data name="supplier_order_import_from_order" xml:space="preserve">
+    <value>Import Order</value>
+  </data>
+  <data name="supplier_order_status_all" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="supplier_order_status_draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="supplier_order_status_sent" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="supplier_order_status_received" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="supplier_order_status_cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="supplier_order_col_order_no" xml:space="preserve">
+    <value>Order #</value>
+  </data>
+  <data name="supplier_order_col_status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="supplier_order_col_converted_inv" xml:space="preserve">
+    <value>Purchase Inv.</value>
+  </data>
+  <data name="supplier_order_delete_confirm" xml:space="preserve">
+    <value>Delete order #{0}?</value>
+  </data>
+  <data name="supplier_order_open_btn" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="supplier_order_history_empty" xml:space="preserve">
+    <value>No saved supplier orders found.</value>
+  </data>
+  <data name="supplier_order_history_subtitle" xml:space="preserve">
+    <value>Browse saved orders, edit, preview PDF, or transfer into a purchase invoice</value>
+  </data>
+  <data name="supplier_order_qty_only_badge" xml:space="preserve">
+    <value>Qty Only (Prices Hidden)</value>
+  </data>
+  <data name="supplier_order_browse_supplier_items" xml:space="preserve">
+    <value>Browse {0}&apos;s products</value>
+  </data>
+  <data name="supplier_order_already_received_hint" xml:space="preserve">
+    <value>This order was already linked to purchase invoice #{0}. Transfer again anyway?</value>
+  </data>
 </root>

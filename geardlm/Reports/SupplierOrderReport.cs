@@ -25,6 +25,8 @@ namespace Nexus.Reports
         public string SupplierNIS { get; set; } = "";
         public string SupplierAddress { get; set; } = "";
         public string Notes { get; set; } = "";
+        public bool HidePrices { get; set; } = false;
+        public string Language { get; set; } = "";
         public List<SupplierOrderItem> Items { get; set; } = new();
 
         public SupplierOrderReport(ShopInfo shop)
@@ -32,10 +34,16 @@ namespace Nexus.Reports
             Shop = shop;
         }
 
+        private bool EffectiveRtl =>
+            !string.IsNullOrEmpty(Language)
+                ? string.Equals(Language, "ar", StringComparison.OrdinalIgnoreCase)
+                : ReportHelper.IsRtl;
+
         public void Compose(IDocumentContainer container)
         {
-            using (ReportHelper.PushInvoiceCulture())
+            using (ReportHelper.PushInvoiceCulture(Language))
             {
+                bool isRtl = EffectiveRtl;
                 container.Page(page =>
                 {
                     page.MarginLeft(25);
@@ -45,7 +53,7 @@ namespace Nexus.Reports
                     page.Size(PageSizes.A4);
                     page.DefaultTextStyle(x => x.FontSize(9).FontFamily("Tajawal"));
 
-                    if (ReportHelper.IsRtl)
+                    if (isRtl)
                     {
                         page.Header().ContentFromRightToLeft().Element(ComposeHeader);
                         page.Content().ContentFromRightToLeft().Element(ComposeContent);
@@ -126,7 +134,7 @@ namespace Nexus.Reports
                     });
 
                     // Shop Name & Logo
-                    var logoContainer = ReportHelper.IsRtl ? row.RelativeItem(2).AlignLeft() : row.RelativeItem(2).AlignRight();
+                    var logoContainer = EffectiveRtl ? row.RelativeItem(2).AlignLeft() : row.RelativeItem(2).AlignRight();
                     logoContainer.Column(c =>
                     {
                         if (!ps.DisableLogo && Shop.LogoBytes != null && Shop.LogoBytes.Length > 0)
@@ -226,6 +234,7 @@ namespace Nexus.Reports
             bool showMarque = ps.PrintMarque;
             bool showCategory = ps.PrintCategory;
             bool showUnit = ps.PrintUnit;
+            bool showPrices = !HidePrices;
 
             container.Column(col =>
             {
@@ -241,8 +250,8 @@ namespace Nexus.Reports
                         columns.ConstantColumn(52);  // Stock Actuel
                         columns.ConstantColumn(62);  // Qté Commandée
                         if (showUnit) columns.ConstantColumn(36); // Unit
-                        columns.ConstantColumn(75);  // Prix Estimé
-                        columns.ConstantColumn(80);  // Total
+                        if (showPrices) columns.ConstantColumn(75);  // Prix Estimé
+                        if (showPrices) columns.ConstantColumn(80);  // Total
                     });
 
                     table.Header(header =>
@@ -255,8 +264,8 @@ namespace Nexus.Reports
                         header.Cell().Element(HeaderStyle).AlignCenter().Text(Strings.supplier_order_col_current_stock);
                         header.Cell().Element(HeaderStyle).AlignCenter().Text(Strings.supplier_order_qty_to_order);
                         if (showUnit) header.Cell().Element(HeaderStyle).AlignCenter().Text(Strings.stock_col_unit);
-                        header.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_purchase_price);
-                        header.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_total);
+                        if (showPrices) header.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_purchase_price);
+                        if (showPrices) header.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_total);
                     });
 
                     for (int i = 0; i < Items.Count; i++)
@@ -274,8 +283,8 @@ namespace Nexus.Reports
                         table.Cell().Element(RowStyle).AlignCenter().Text(UnitHelper.FormatQuantity(itm.CurrentStock, itm.Unit));
                         table.Cell().Element(RowStyle).AlignCenter().Text(UnitHelper.DisplayQuantWithUnit(itm.OrderQty, itm.Unit)).Bold();
                         if (showUnit) table.Cell().Element(RowStyle).AlignCenter().Text(itm.UnitDisplay);
-                        table.Cell().Element(RowStyle).AlignRight().Text(itm.UnitPrice > 0 ? itm.UnitPrice.ToString("N2") : "-");
-                        table.Cell().Element(RowStyle).AlignRight().Text(itm.TotalEstimated > 0 ? itm.TotalEstimated.ToString("N2") : "-");
+                        if (showPrices) table.Cell().Element(RowStyle).AlignRight().Text(itm.UnitPrice > 0 ? itm.UnitPrice.ToString("N2") : "-");
+                        if (showPrices) table.Cell().Element(RowStyle).AlignRight().Text(itm.TotalEstimated > 0 ? itm.TotalEstimated.ToString("N2") : "-");
                     }
                 });
 
@@ -295,7 +304,7 @@ namespace Nexus.Reports
                         summaryRow.RelativeItem();
                     }
 
-                    var totalContainer = ReportHelper.IsRtl ? summaryRow.RelativeItem().AlignLeft() : summaryRow.RelativeItem().AlignRight();
+                    var totalContainer = EffectiveRtl ? summaryRow.RelativeItem().AlignLeft() : summaryRow.RelativeItem().AlignRight();
                     totalContainer.Column(tc =>
                     {
                         tc.Item().Text(x =>
@@ -305,14 +314,21 @@ namespace Nexus.Reports
                             x.Span(Items.Sum(x => x.OrderQty).ToString("N0")).Bold().FontSize(9);
                         });
 
-                        decimal totalEstimated = Items.Sum(x => x.TotalEstimated);
-                        if (totalEstimated > 0)
+                        if (showPrices)
                         {
-                            tc.Item().PaddingTop(4).BorderTop(1).BorderColor(Colors.Grey.Lighten2).Text(x =>
+                            decimal totalEstimated = Items.Sum(x => x.TotalEstimated);
+                            if (totalEstimated > 0)
                             {
-                                x.Span(Strings.supplier_order_total_estimated + ": ").SemiBold().FontSize(11);
-                                x.Span(totalEstimated.ToString("N2") + " DA").ExtraBold().FontSize(12).FontColor("#1E3A8A");
-                            });
+                                tc.Item().PaddingTop(4).BorderTop(1).BorderColor(Colors.Grey.Lighten2).Text(x =>
+                                {
+                                    x.Span(Strings.supplier_order_total_estimated + ": ").SemiBold().FontSize(11);
+                                    x.Span(totalEstimated.ToString("N2") + " DA").ExtraBold().FontSize(12).FontColor("#1E3A8A");
+                                });
+                            }
+                        }
+                        else
+                        {
+                            tc.Item().PaddingTop(4).Text(Strings.supplier_order_qty_only_badge).FontSize(8.5f).FontColor("#64748B").Italic();
                         }
                     });
                 });
@@ -338,7 +354,7 @@ namespace Nexus.Reports
                     catch { }
                 }
 
-                var pageContainer = ReportHelper.IsRtl ? row.RelativeItem().AlignLeft() : row.RelativeItem().AlignRight();
+                var pageContainer = EffectiveRtl ? row.RelativeItem().AlignLeft() : row.RelativeItem().AlignRight();
                 pageContainer.Text(x =>
                 {
                     x.Span(Strings.rpt_summary_page);

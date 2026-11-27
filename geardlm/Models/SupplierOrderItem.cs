@@ -92,6 +92,8 @@ namespace Nexus.Models
         }
 
         public decimal TotalEstimated => OrderQty * UnitPrice;
+        public bool HidePriceInSearch { get; set; }
+        public System.Windows.Visibility SearchPriceVisibility => HidePriceInSearch ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
 
         public event PropertyChangedEventHandler? PropertyChanged;
         public void OnPropertyChanged(string propertyName) =>

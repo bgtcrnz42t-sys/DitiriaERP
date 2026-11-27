@@ -320,9 +320,33 @@
                         <TextBlock x:Name="txtOrderNo" Text="BC-0001" FontSize="11" FontWeight="Bold" Foreground="#2563EB"/>
                     </Border>
 
-                    <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
+                    <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8,2" VerticalAlignment="Center" Margin="0,0,6,0">
                         <TextBlock x:Name="txtOrderDate" Text="01/01/2026 12:00" FontSize="10.5" FontWeight="SemiBold" Foreground="#64748B"/>
                     </Border>
+
+                    <Border x:Name="brdOrderStatus" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
+                        <TextBlock x:Name="lblOrderStatus" Text="{x:Static res:Strings.supplier_order_status_draft}" FontSize="10" FontWeight="Bold" Foreground="#475569"/>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <CheckBox x:Name="chkHidePrices" Content="{x:Static res:Strings.supplier_order_hide_prices}"
+                              Checked="ChkHidePrices_Changed" Unchecked="ChkHidePrices_Changed"
+                              FontSize="10.5" FontWeight="SemiBold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,10,0" Cursor="Hand"/>
+
+                    <Button Click="BtnSavedOrders_Click" Style="{StaticResource SecondaryButton}" Height="28" Padding="10,0" Margin="0,0,6,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <fa:PackIconFontAwesome Kind="ClockRotateLeftSolid" Width="10" Height="10" Foreground="#4F46E5" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.supplier_order_saved_history}" FontSize="10.5"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Click="BtnNewOrder_Click" Style="{StaticResource SecondaryButton}" Height="28" Padding="10,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <fa:PackIconFontAwesome Kind="FileCirclePlusSolid" Width="10" Height="10" Foreground="#059669" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.supplier_order_new_btn}" FontSize="10.5"/>
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
@@ -359,10 +383,38 @@
                             </StackPanel>
                         </Grid>
 
-                        <!-- Custom Nexus ComboBox for Supplier -->
-                        <ComboBox x:Name="cmbSupplier" Style="{StaticResource DialogComboBoxStyle}"
-                                  SelectionChanged="CmbSupplier_SelectionChanged" KeyDown="CmbSupplier_KeyDown" DisplayMemberPath="Nom" SelectedValuePath="ID"
-                                  Margin="0,0,0,6"/>
+                        <!-- Custom Nexus ComboBox for Supplier + Filter-by-Supplier Toggle Button -->
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="cmbSupplier" Grid.Column="0" Style="{StaticResource DialogComboBoxStyle}"
+                                      SelectionChanged="CmbSupplier_SelectionChanged" KeyDown="CmbSupplier_KeyDown" DisplayMemberPath="Nom" SelectedValuePath="ID"
+                                      Margin="0"/>
+                            <ToggleButton x:Name="btnFilterSupplier" Grid.Column="2" Width="34" Height="32" Cursor="Hand"
+                                          Checked="BtnFilterSupplier_Changed" Unchecked="BtnFilterSupplier_Changed"
+                                          ToolTip="{x:Static res:Strings.supplier_order_filter_supplier_tooltip}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="bdFilter" Background="#F8FAFC" BorderBrush="#DDE3EC" BorderThickness="1" CornerRadius="8">
+                                            <fa:PackIconFontAwesome x:Name="icoFilter" Kind="FilterSolid" Width="12" Height="12" Foreground="#64748B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="bdFilter" Property="Background" Value="#4F46E5"/>
+                                                <Setter TargetName="bdFilter" Property="BorderBrush" Value="#4338CA"/>
+                                                <Setter TargetName="icoFilter" Property="Foreground" Value="White"/>
+                                            </Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="bdFilter" Property="BorderBrush" Value="#4F46E5"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                        </Grid>
 
                         <!-- Supplier Details Box -->
                         <Border x:Name="pnlSupplierDetails" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,0,6">
@@ -409,6 +461,7 @@
                                 <Grid>
                                     <TextBox x:Name="txtProductSearch" Style="{StaticResource FieldTextBox}"
                                              TextChanged="TxtProductSearch_TextChanged" PreviewKeyDown="TxtProductSearch_PreviewKeyDown"
+                                             GotFocus="TxtProductSearch_GotFocus"
                                              Padding="26,0,24,0"/>
                                     <fa:PackIconFontAwesome Kind="MagnifyingGlassSolid" Width="10" Height="10" Foreground="#94A3B8"
                                                             HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False"/>
@@ -475,7 +528,7 @@
 
                                                         <!-- Row 0: Designation & Price -->
                                                         <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Designation}" FontWeight="Bold" FontSize="11" Foreground="#1E293B" TextTrimming="CharacterEllipsis"/>
-                                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding UnitPrice, StringFormat='{}{0:N2} DA'}" FontWeight="Bold" FontSize="10.5" Foreground="#047857"/>
+                                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding UnitPrice, StringFormat='{}{0:N2} DA'}" FontWeight="Bold" FontSize="10.5" Foreground="#047857" Visibility="{Binding SearchPriceVisibility}"/>
 
                                                         <!-- Row 1: Barcode / Ref / Stock status -->
                                                         <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,2,0,0">
@@ -608,7 +661,7 @@
                                             </StackPanel>
 
                                             <!-- Purchase Price Input -->
-                                            <StackPanel Grid.Column="2">
+                                            <StackPanel x:Name="pnlPreviewPrice" Grid.Column="2">
                                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                                                     <TextBlock Text="{x:Static res:Strings.stock_col_purchase_price}" Style="{StaticResource FieldLabel}" Margin="0"/>
                                                     <Border Background="#EEF2FF" CornerRadius="3" Padding="3,0" Margin="5,0,0,0" VerticalAlignment="Center">
@@ -631,7 +684,7 @@
                                             </Grid.ColumnDefinitions>
 
                                             <!-- Amount Display -->
-                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <StackPanel x:Name="pnlPreviewTotal" Grid.Column="0" VerticalAlignment="Center">
                                                 <TextBlock Text="{x:Static res:Strings.purchase_col_amount}" FontSize="8.5" Foreground="#64748B"/>
                                                 <TextBlock x:Name="lblPreviewLineTotal" Text="0.00 DA" FontSize="13" FontWeight="ExtraBold" Foreground="#1E293B"/>
                                             </StackPanel>
@@ -1025,17 +1078,33 @@
                             <TextBlock x:Name="lblTotalQty" Text="0" FontSize="11" FontWeight="Bold" Foreground="#2563EB"/>
                         </StackPanel>
 
-                        <Border Width="1" Background="#E2E8F0" Margin="0,2,10,2"/>
+                        <Border x:Name="pnlFooterTotalSep" Width="1" Background="#E2E8F0" Margin="0,2,10,2"/>
 
-                        <StackPanel>
+                        <StackPanel x:Name="pnlFooterTotalBox">
                             <TextBlock Text="{x:Static res:Strings.supplier_order_total_estimated}" FontSize="8" Foreground="#64748B"/>
                             <TextBlock x:Name="lblTotalEstimated" Text="0.00 DA" FontSize="12.5" FontWeight="ExtraBold" Foreground="#16A34A"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
-                <!-- Action Buttons: Preview PDF & Unified Send Order Button -->
+                <!-- Action Buttons: Save, Transfer to Purchase, Preview PDF & Unified Send Order Button -->
                 <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Save / Update in DB -->
+                    <Button x:Name="btnSaveOrder" Click="BtnSaveOrder_Click" Style="{StaticResource PrimaryButton}" Height="30" Margin="0,0,6,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <fa:PackIconFontAwesome Kind="FloppyDiskSolid" Width="10" Height="10" Foreground="White" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="lblSaveOrderBtn" Text="{x:Static res:Strings.supplier_order_save_btn}" FontSize="10.5" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Transfer to Purchase Dialog -->
+                    <Button Click="BtnTransferToPurchase_Click" Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="0,0,6,0" BorderBrush="#A7F3D0" Background="#ECFDF5" Foreground="#047857">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <fa:PackIconFontAwesome Kind="CartPlusSolid" Width="10" Height="10" Foreground="#047857" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static res:Strings.supplier_order_transfer_purchase}" FontSize="10.5" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Button>
+
                     <!-- Preview PDF -->
                     <Button Click="BtnPreviewPdf_Click" Style="{StaticResource BlueButton}" Height="30" Margin="0,0,6,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

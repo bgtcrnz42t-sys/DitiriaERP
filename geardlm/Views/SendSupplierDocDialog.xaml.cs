@@ -43,6 +43,8 @@ namespace Nexus.Views
         private readonly string _docNo;
         private readonly SupplierDocType _docType;
         private readonly int _itemsCount;
+        private readonly int _orderId;
+        private readonly bool _hidePrices;
         private ShopInfo? _shop;
 
         public SendSupplierDocDialog(
@@ -56,18 +58,22 @@ namespace Nexus.Views
             string? pdfPath = null,
             string docNo = "",
             SupplierDocType docType = SupplierDocType.Statement,
-            int itemsCount = 0)
+            int itemsCount = 0,
+            int orderId = 0,
+            bool hidePrices = false)
         {
             InitializeComponent();
             _supplierId = supplierId;
             _supplierName = supplierName;
-            _totalCredit = totalCredit;
+            _totalCredit = hidePrices ? 0 : totalCredit;
             _versement = versement;
-            _debt = debt;
+            _debt = hidePrices ? 0 : debt;
             _pdfPath = pdfPath;
             _docNo = docNo;
             _docType = docType;
             _itemsCount = itemsCount;
+            _orderId = orderId;
+            _hidePrices = hidePrices;
 
             if (Enum.TryParse<FlowDirection>(Strings.app_flow_direction, out var dir))
                 FlowDirection = dir;
@@ -87,10 +93,12 @@ namespace Nexus.Views
                     txtTitleDisplay.Text = Strings.send_supplier_order_title;
                     lblCreditBadge.Text = $"{Strings.supplier_order_btn}: #{_docNo}";
                     lblVersementBadge.Text = $"{Strings.rpt_date}: {DateTime.Now:dd/MM/yyyy}";
-                    lblDebtBadge.Text = $"{Strings.supplier_order_total_estimated}: {_totalCredit:N0} DA";
+                    lblDebtBadge.Text = _hidePrices
+                        ? Strings.supplier_order_qty_only_badge
+                        : $"{Strings.supplier_order_total_estimated}: {_totalCredit:N0} DA";
                     brdCreditBadge.Visibility = Visibility.Visible;
                     brdVersementBadge.Visibility = Visibility.Visible;
-                    brdDebtBadge.Visibility = _totalCredit > 0 ? Visibility.Visible : Visibility.Collapsed;
+                    brdDebtBadge.Visibility = (_hidePrices || _totalCredit > 0) ? Visibility.Visible : Visibility.Collapsed;
                     break;
 
                 case SupplierDocType.PurchaseInvoice:
@@ -656,6 +664,9 @@ namespace Nexus.Views
             var (success, resultMsg) = InvoiceDeliveryService.OpenWhatsAppWithFile(phone, _pdfPath, message);
             if (success)
             {
+                if (_orderId > 0 && _docType == SupplierDocType.PurchaseOrder)
+                    await SupplierOrderService.UpdateOrderStatusAsync(_orderId, "Sent");
+
                 MessageBox.Show(resultMsg, Strings.sale_recorded, MessageBoxButton.OK, MessageBoxImage.Information);
                 DialogResult = true;
                 Close();
@@ -712,6 +723,9 @@ namespace Nexus.Views
 
                 if (success)
                 {
+                    if (_orderId > 0 && _docType == SupplierDocType.PurchaseOrder)
+                        await SupplierOrderService.UpdateOrderStatusAsync(_orderId, "Sent");
+
                     MessageBox.Show(resultMsg, Strings.sale_recorded, MessageBoxButton.OK, MessageBoxImage.Information);
                     DialogResult = true;
                     Close();

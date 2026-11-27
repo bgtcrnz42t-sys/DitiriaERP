@@ -723,6 +723,42 @@ namespace Nexus.Services
                             MapJsonPost(endpoints, "/api/auth/change-password", body => Task.FromResult(HandleChangePassword(body)));
                             MapJsonPost(endpoints, "/api/users/manage", body => Task.FromResult(HandleManageUser(body)));
                             MapJsonPost(endpoints, "/api/email/send-invoice", HandleSendInvoiceEmailAsync);
+
+                            // Supplier Orders (Bon de Commande Fournisseur)
+                            MapJsonGet(endpoints, "/api/orders/list", qs => HandleOrdersListAsync(qs));
+                            MapJsonGet(endpoints, "/api/orders/details", qs => HandleOrderDetailsAsync(qs));
+                            MapJsonGet(endpoints, "/api/orders/products", qs => HandleOrderProductsAsync(qs));
+                            MapJsonGet(endpoints, "/api/orders/low-stock", qs => HandleOrderLowStockAsync(qs));
+                            MapJsonPost(endpoints, "/api/orders/save", HandleSaveOrderApiAsync);
+                            MapJsonPost(endpoints, "/api/orders/status", HandleOrderStatusApiAsync);
+                            MapJsonPost(endpoints, "/api/orders/delete", HandleDeleteOrderApiAsync);
+                            MapJsonPost(endpoints, "/api/email/send-supplier-order", HandleSendSupplierOrderEmailAsync);
+
+                            endpoints.MapGet("/api/settings/supplier-order-template", async context =>
+                            {
+                                var (statusCode, json) = await HandleSupplierOrderTemplateAsync("GET", "");
+                                context.Response.StatusCode = statusCode;
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                await context.Response.WriteAsync(json);
+                            });
+                            MapJsonPost(endpoints, "/api/settings/supplier-order-template", body => HandleSupplierOrderTemplateAsync("POST", body));
+
+                            endpoints.MapPost("/api/reports/supplier-order-pdf", async context =>
+                            {
+                                using var reader = new StreamReader(context.Request.Body);
+                                string body = await reader.ReadToEndAsync();
+                                var pdfBytes = await HandleSupplierOrderPdfBytesAsync(body);
+                                if (pdfBytes == null || pdfBytes.Length == 0)
+                                {
+                                    context.Response.StatusCode = 404;
+                                    context.Response.ContentType = "application/json; charset=utf-8";
+                                    await context.Response.WriteAsync("{\"success\":false,\"error\":\"Order PDF could not be generated\"}");
+                                    return;
+                                }
+                                context.Response.ContentType = "application/pdf";
+                                context.Response.Headers["Content-Disposition"] = "inline; filename=\"SupplierOrder.pdf\"";
+                                await context.Response.Body.WriteAsync(pdfBytes, 0, pdfBytes.Length);
+                            });
                         });
                     });
                 })
@@ -732,6 +768,18 @@ namespace Nexus.Services
         // ─────────────────────────────────────────────
         // Helpers & Cloud Dispatcher
         // ─────────────────────────────────────────────
+
+        private static void MapJsonGet(IEndpointRouteBuilder endpoints, string route, Func<Dictionary<string, string>, Task<(int StatusCode, string Json)>> handler)
+        {
+            endpoints.MapGet(route, async context =>
+            {
+                var qs = context.Request.Query.ToDictionary(k => k.Key, v => v.Value.ToString(), StringComparer.OrdinalIgnoreCase);
+                var (statusCode, json) = await handler(qs);
+                context.Response.StatusCode = statusCode;
+                context.Response.ContentType = "application/json; charset=utf-8";
+                await context.Response.WriteAsync(json);
+            });
+        }
 
         private static void MapJsonPost(IEndpointRouteBuilder endpoints, string route, Func<string, Task<(int StatusCode, string Json)>> handler)
         {
@@ -1057,6 +1105,34 @@ namespace Nexus.Services
                 return await HandleSendInvoiceEmailAsync(body);
             }
 
+            // 11. Supplier Orders & Templates (Cloud Parity)
+            var qsMap = ParseQueryString(query);
+            if (path.Equals("/api/orders/list", StringComparison.OrdinalIgnoreCase))
+                return await HandleOrdersListAsync(qsMap);
+            if (path.Equals("/api/orders/details", StringComparison.OrdinalIgnoreCase))
+                return await HandleOrderDetailsAsync(qsMap);
+            if (path.Equals("/api/orders/products", StringComparison.OrdinalIgnoreCase))
+                return await HandleOrderProductsAsync(qsMap);
+            if (path.Equals("/api/orders/low-stock", StringComparison.OrdinalIgnoreCase))
+                return await HandleOrderLowStockAsync(qsMap);
+            if (path.Equals("/api/orders/save", StringComparison.OrdinalIgnoreCase) && method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+                return await HandleSaveOrderApiAsync(body);
+            if (path.Equals("/api/orders/status", StringComparison.OrdinalIgnoreCase) && method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+                return await HandleOrderStatusApiAsync(body);
+            if (path.Equals("/api/orders/delete", StringComparison.OrdinalIgnoreCase) && method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+                return await HandleDeleteOrderApiAsync(body);
+            if (path.Equals("/api/settings/supplier-order-template", StringComparison.OrdinalIgnoreCase))
+                return await HandleSupplierOrderTemplateAsync(method, body);
+            if (path.Equals("/api/email/send-supplier-order", StringComparison.OrdinalIgnoreCase) && method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+                return await HandleSendSupplierOrderEmailAsync(body);
+            if (path.Equals("/api/reports/supplier-order-pdf", StringComparison.OrdinalIgnoreCase) && method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+            {
+                var pdfBytes = await HandleSupplierOrderPdfBytesAsync(body);
+                if (pdfBytes == null || pdfBytes.Length == 0)
+                    return JsonError(404, "Order PDF could not be generated");
+                return (200, JsonSerializer.Serialize(new { success = true, pdfBase64 = Convert.ToBase64String(pdfBytes) }));
+            }
+
             return (404, JsonSerializer.Serialize(new { success = false, error = "Endpoint not found" }));
         }
 
@@ -1299,7 +1375,6 @@ namespace Nexus.Services
 
         private static async Task<(int StatusCode, string Json)> HandleSendInvoiceEmailAsync(string body)
         {
-            string? tempPdfPath = null;
             try
             {
                 var req = TryDeserialize<SendInvoiceEmailDto>(body);
@@ -1325,31 +1400,48 @@ namespace Nexus.Services
                 if (pdfBytes == null || pdfBytes.Length == 0)
                     return JsonError(404, "Invoice PDF generation failed or invoice not found");
 
-                string safeInv = string.Concat(req.InvoiceNo.Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_'));
-                if (string.IsNullOrEmpty(safeInv)) safeInv = "Invoice";
-                tempPdfPath = Path.Combine(Path.GetTempPath(), $"Nexus_{safeInv}_{Guid.NewGuid():N}.pdf");
-                await File.WriteAllBytesAsync(tempPdfPath, pdfBytes);
-
-                var shop = await DatabaseService.GetShopInfoAsync();
-                var (ok, msg) = await InvoiceDeliveryService.SendInvoiceEmailAsync(
+                return await SendPdfAttachmentEmailAsync(
                     req.ToEmail.Trim(),
                     req.InvoiceNo.Trim(),
-                    tempPdfPath,
                     req.CustomerName ?? "",
-                    shop,
+                    pdfBytes,
                     req.Total,
                     req.Paid,
                     req.Remaining,
                     req.CustomMessage);
-
-                return ok
-                    ? (200, JsonSerializer.Serialize(new { success = true, message = msg }))
-                    : JsonError(400, msg);
             }
             catch (Exception ex)
             {
                 AppLogger.Error("ApiEmail", "Failed sending invoice email.", ex);
                 return JsonError(500, ex.Message);
+            }
+        }
+
+        private static async Task<(int StatusCode, string Json)> SendPdfAttachmentEmailAsync(
+            string toEmail,
+            string docNo,
+            string contactName,
+            byte[] pdfBytes,
+            decimal total,
+            decimal paid,
+            decimal remaining,
+            string? customMessage)
+        {
+            string? tempPdfPath = null;
+            try
+            {
+                string safeDoc = string.Concat(docNo.Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_'));
+                if (string.IsNullOrEmpty(safeDoc)) safeDoc = "Document";
+                tempPdfPath = Path.Combine(Path.GetTempPath(), $"Nexus_{safeDoc}_{Guid.NewGuid():N}.pdf");
+                await File.WriteAllBytesAsync(tempPdfPath, pdfBytes);
+
+                var shop = await DatabaseService.GetShopInfoAsync();
+                var (ok, msg) = await InvoiceDeliveryService.SendInvoiceEmailAsync(
+                    toEmail, docNo, tempPdfPath, contactName, shop, total, paid, remaining, customMessage);
+
+                return ok
+                    ? (200, JsonSerializer.Serialize(new { success = true, message = msg }))
+                    : JsonError(400, msg);
             }
             finally
             {
@@ -1357,6 +1449,200 @@ namespace Nexus.Services
                 {
                     try { File.Delete(tempPdfPath); } catch { }
                 }
+            }
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleOrdersListAsync(Dictionary<string, string> qs)
+        {
+            try
+            {
+                string? status = qs.TryGetValue("status", out var st) ? st : null;
+                int? supplierId = qs.TryGetValue("supplierId", out var sidStr) && int.TryParse(sidStr, out int sid) && sid > 0 ? sid : null;
+                string? search = qs.TryGetValue("q", out var q) ? q : null;
+                int limit = qs.TryGetValue("limit", out var lStr) && int.TryParse(lStr, out int lim) ? lim : 150;
+
+                var list = await SupplierOrderService.GetOrdersAsync(status, supplierId, search, limit);
+                return (200, JsonSerializer.Serialize(new { success = true, orders = list }));
+            }
+            catch (Exception ex) { return JsonError(500, ex.Message); }
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleOrderDetailsAsync(Dictionary<string, string> qs)
+        {
+            try
+            {
+                if (!qs.TryGetValue("id", out var idStr) || !int.TryParse(idStr, out int orderId) || orderId <= 0)
+                    return JsonError(400, "Order id is required");
+
+                var order = await SupplierOrderService.GetOrderByIdAsync(orderId);
+                if (order == null) return JsonError(404, "Order not found");
+                return (200, JsonSerializer.Serialize(new { success = true, order }));
+            }
+            catch (Exception ex) { return JsonError(500, ex.Message); }
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleOrderProductsAsync(Dictionary<string, string> qs)
+        {
+            try
+            {
+                string? q = qs.TryGetValue("q", out var qVal) ? qVal : null;
+                int? supplierId = qs.TryGetValue("supplierId", out var sidStr) && int.TryParse(sidStr, out int sid) && sid > 0 ? sid : null;
+                int limit = qs.TryGetValue("limit", out var lStr) && int.TryParse(lStr, out int lim) ? lim : 80;
+
+                var products = await SupplierOrderService.SearchCatalogProductsAsync(q, supplierId, limit);
+                return (200, JsonSerializer.Serialize(new { success = true, items = SupplierOrderService.ToLineDtos(products) }));
+            }
+            catch (Exception ex) { return JsonError(500, ex.Message); }
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleOrderLowStockAsync(Dictionary<string, string> qs)
+        {
+            try
+            {
+                int? supplierId = qs.TryGetValue("supplierId", out var sidStr) && int.TryParse(sidStr, out int sid) && sid > 0 ? sid : null;
+                var products = await SupplierOrderService.GetLowStockCandidatesAsync(supplierId);
+                return (200, JsonSerializer.Serialize(new { success = true, items = SupplierOrderService.ToLineDtos(products) }));
+            }
+            catch (Exception ex) { return JsonError(500, ex.Message); }
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleSaveOrderApiAsync(string body)
+        {
+            try
+            {
+                var req = TryDeserialize<SupplierOrderRecordDto>(body);
+                if (req == null) return JsonError(400, "Invalid order payload");
+
+                var (ok, orderId, orderNo, err) = await SupplierOrderService.SaveOrderAsync(req, req.UserID);
+                if (!ok) return JsonError(400, err);
+                return (200, JsonSerializer.Serialize(new { success = true, orderId, orderNo, message = "Order saved" }));
+            }
+            catch (Exception ex) { return JsonError(500, ex.Message); }
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleOrderStatusApiAsync(string body)
+        {
+            try
+            {
+                var req = TryDeserialize<OrderStatusUpdateDto>(body);
+                if (req == null || req.OrderId <= 0 || string.IsNullOrWhiteSpace(req.Status))
+                    return JsonError(400, "OrderId and Status are required");
+
+                bool ok = await SupplierOrderService.UpdateOrderStatusAsync(req.OrderId, req.Status, req.ConvertedInvoiceNo);
+                return ok
+                    ? (200, JsonSerializer.Serialize(new { success = true, message = "Status updated" }))
+                    : JsonError(400, "Failed to update order status");
+            }
+            catch (Exception ex) { return JsonError(500, ex.Message); }
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleDeleteOrderApiAsync(string body)
+        {
+            try
+            {
+                var req = TryDeserialize<OrderIdDto>(body);
+                if (req == null || req.OrderId <= 0)
+                    return JsonError(400, "OrderId is required");
+
+                bool ok = await SupplierOrderService.DeleteOrderAsync(req.OrderId);
+                return ok
+                    ? (200, JsonSerializer.Serialize(new { success = true, message = "Order deleted" }))
+                    : JsonError(400, "Failed to delete order");
+            }
+            catch (Exception ex) { return JsonError(500, ex.Message); }
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleSupplierOrderTemplateAsync(string method, string body)
+        {
+            try
+            {
+                if (method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+                {
+                    var req = TryDeserialize<SupplierOrderTemplateDto>(body);
+                    if (req == null) return JsonError(400, "Invalid template payload");
+                    await DatabaseService.SaveSupplierOrderTemplateAsync(req.Template ?? "");
+                    return (200, JsonSerializer.Serialize(new { success = true, message = "Template saved" }));
+                }
+                else
+                {
+                    string tmpl = await DatabaseService.GetSupplierOrderTemplateAsync();
+                    return (200, JsonSerializer.Serialize(new { success = true, template = tmpl }));
+                }
+            }
+            catch (Exception ex) { return JsonError(500, ex.Message); }
+        }
+
+        private static async Task<byte[]?> HandleSupplierOrderPdfBytesAsync(string body)
+        {
+            var req = TryDeserialize<SupplierOrderRecordDto>(body);
+            if (req == null) return null;
+            return await SupplierOrderService.GeneratePdfBytesAsync(
+                inlineOrder: req,
+                orderId: req.OrderID,
+                hidePricesOverride: req.HidePrices,
+                langOverride: req.Language);
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleSendSupplierOrderEmailAsync(string body)
+        {
+            try
+            {
+                var req = TryDeserialize<SendSupplierOrderEmailDto>(body);
+                if (req == null || string.IsNullOrWhiteSpace(req.ToEmail))
+                    return JsonError(400, "Recipient email is required");
+
+                var orderData = req.Order;
+                if ((orderData == null || orderData.Items.Count == 0) && req.OrderId > 0)
+                    orderData = await SupplierOrderService.GetOrderByIdAsync(req.OrderId);
+
+                if (orderData == null || orderData.Items.Count == 0)
+                    return JsonError(400, "Order items are required");
+
+                bool hidePrices = req.HidePrices ?? orderData.HidePrices;
+                byte[]? pdfBytes = await SupplierOrderService.GeneratePdfBytesAsync(
+                    inlineOrder: orderData,
+                    orderId: orderData.OrderID > 0 ? orderData.OrderID : req.OrderId,
+                    hidePricesOverride: hidePrices,
+                    langOverride: req.Language);
+
+                if (pdfBytes == null || pdfBytes.Length == 0)
+                    return JsonError(500, "Failed to generate supplier order PDF");
+
+                string orderNo = string.IsNullOrWhiteSpace(orderData.OrderNo) ? SupplierOrderService.GenerateOrderNumber() : orderData.OrderNo;
+                string docTitle = orderNo.StartsWith("BC-", StringComparison.OrdinalIgnoreCase) ? orderNo : $"BC-{orderNo}";
+                string msg = req.CustomMessage ?? "";
+                if (string.IsNullOrWhiteSpace(msg))
+                {
+                    var shop = await DatabaseService.GetShopInfoAsync();
+                    string tmpl = await DatabaseService.GetSupplierOrderTemplateAsync();
+                    msg = InvoiceDeliveryService.FormatSupplierOrderTemplate(
+                        tmpl,
+                        orderData.SupplierName,
+                        orderNo,
+                        orderData.Items.Count,
+                        hidePrices ? 0 : orderData.Items.Sum(x => x.TotalEstimated),
+                        shop);
+                }
+
+                var res = await SendPdfAttachmentEmailAsync(
+                    req.ToEmail.Trim(),
+                    docTitle,
+                    orderData.SupplierName ?? "",
+                    pdfBytes,
+                    hidePrices ? 0 : orderData.Items.Sum(x => x.TotalEstimated),
+                    0,
+                    0,
+                    msg);
+
+                if (res.StatusCode == 200 && (orderData.OrderID > 0 || req.OrderId > 0))
+                    await SupplierOrderService.UpdateOrderStatusAsync(orderData.OrderID > 0 ? orderData.OrderID : req.OrderId, "Sent");
+
+                return res;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiEmail", "Failed sending supplier order email.", ex);
+                return JsonError(500, ex.Message);
             }
         }
 
@@ -1529,5 +1815,32 @@ namespace Nexus.Services
         public bool? SaleTotalTtc { get; set; }
         public int? ThermalPaperWidth { get; set; }
         public bool? DisableLogo { get; set; }
+    }
+
+    public class OrderStatusUpdateDto
+    {
+        public int OrderId { get; set; }
+        public string Status { get; set; } = "";
+        public string? ConvertedInvoiceNo { get; set; }
+    }
+
+    public class OrderIdDto
+    {
+        public int OrderId { get; set; }
+    }
+
+    public class SupplierOrderTemplateDto
+    {
+        public string Template { get; set; } = "";
+    }
+
+    public class SendSupplierOrderEmailDto
+    {
+        public string ToEmail { get; set; } = "";
+        public int OrderId { get; set; }
+        public SupplierOrderRecordDto? Order { get; set; }
+        public string? CustomMessage { get; set; }
+        public bool? HidePrices { get; set; }
+        public string? Language { get; set; }
     }
 }

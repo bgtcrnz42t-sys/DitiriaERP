@@ -644,10 +644,17 @@
                                         </StackPanel>
                                     </Button>
                                     <Button x:Name="btnImportPdf" Click="BtnImportPdf_Click" Style="{StaticResource GridToolButton}"
-                                            Height="30" MinWidth="0" Padding="10,0" Margin="0,0,8,0" IsTabStop="False">
+                                            Height="30" MinWidth="0" Padding="10,0" Margin="0,0,4,0" IsTabStop="False">
                                         <StackPanel Orientation="Horizontal">
                                             <fa:PackIconFontAwesome Kind="FilePdfSolid" Width="11" Height="11" Foreground="#DC2626" VerticalAlignment="Center"/>
                                             <TextBlock Text="{x:Static res:Strings.purchase_dialog_pdf_btn}" FontSize="11" Foreground="#DC2626" Margin="4,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="btnImportOrder" Click="BtnImportOrder_Click" Style="{StaticResource GridToolButton}"
+                                            Height="30" MinWidth="0" Padding="10,0" Margin="0,0,8,0" IsTabStop="False">
+                                        <StackPanel Orientation="Horizontal">
+                                            <fa:PackIconFontAwesome Kind="BoxesPackingSolid" Width="11" Height="11" Foreground="#059669" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{x:Static res:Strings.supplier_order_import_from_order}" FontSize="11" Foreground="#059669" Margin="4,0,0,0" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
