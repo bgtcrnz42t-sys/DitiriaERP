@@ -3,9 +3,12 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
 using Microsoft.Extensions.Hosting;
 using Nexus.Resources;
 using Nexus.Services;
@@ -24,9 +27,83 @@ namespace Nexus
         private static System.Threading.Timer? _backupTimer;
         private static readonly string BackupStatePath = System.IO.Path.Combine(
             DatabaseService.DataDir, "backup_state.json");
+        private static readonly string SoftwareRenderFlagPath = System.IO.Path.Combine(
+            DatabaseService.DataDir, "render_software.flag");
+        private static bool _renderFailureHandled;
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+        private sealed class MEMORYSTATUSEX
+        {
+            public uint dwLength;
+            public uint dwMemoryLoad;
+            public ulong ullTotalPhys;
+            public ulong ullAvailPhys;
+            public ulong ullTotalPageFile;
+            public ulong ullAvailPageFile;
+            public ulong ullTotalVirtual;
+            public ulong ullAvailVirtual;
+            public ulong ullAvailExtendedVirtual;
+            public MEMORYSTATUSEX() => dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>();
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GlobalMemoryStatusEx([In, Out] MEMORYSTATUSEX lpBuffer);
+
+        private static void ConfigureRenderMode()
+        {
+            try
+            {
+                if (File.Exists(SoftwareRenderFlagPath))
+                {
+                    RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+                    AppLogger.Info("Render", "Using SoftwareOnly render mode (flag present).");
+                    return;
+                }
+
+                // Low-RAM or low-free-commit systems (e.g. 4GB + integrated Intel GPU) frequently hit
+                // UCEERR_RENDERTHREADFAILURE (0x88980406) when allocating D3D9 WPF composition surfaces.
+                var mem = new MEMORYSTATUSEX();
+                if (GlobalMemoryStatusEx(mem))
+                {
+                    const ulong sixGb = 6UL * 1024 * 1024 * 1024;
+                    const ulong lowCommitBytes = 1024UL * 1024 * 1024;
+                    if (mem.ullTotalPhys <= sixGb || mem.ullAvailPageFile < lowCommitBytes)
+                    {
+                        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+                        AppLogger.Info("Render", $"Using SoftwareOnly render mode (TotalPhys={mem.ullTotalPhys / (1024 * 1024)}MB, AvailCommit={mem.ullAvailPageFile / (1024 * 1024)}MB).");
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private static bool IsRenderThreadFailure(Exception? ex)
+        {
+            for (var cur = ex; cur != null; cur = cur.InnerException)
+            {
+                if (cur is COMException com && (uint)com.ErrorCode == 0x88980406)
+                    return true;
+                if (cur.Message.Contains("UCEERR_RENDERTHREADFAILURE", StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+
+        private static void PersistSoftwareRenderFallback()
+        {
+            try
+            {
+                RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+                Directory.CreateDirectory(DatabaseService.DataDir);
+                File.WriteAllText(SoftwareRenderFlagPath, DateTime.UtcNow.ToString("O"));
+            }
+            catch { }
+        }
 
         protected override async void OnStartup(StartupEventArgs e)
         {
+            ConfigureRenderMode();
             base.OnStartup(e);
 
             ApplyLanguage();
@@ -333,12 +410,29 @@ namespace Nexus
         {
             Exception? ex = e.ExceptionObject as Exception;
             AppLogger.Error("Fatal", "Unhandled AppDomain exception.", ex);
+            if (IsRenderThreadFailure(ex))
+            {
+                PersistSoftwareRenderFallback();
+                return;
+            }
             MessageBox.Show(string.Format(Nexus.Resources.Strings.app_fatal_error_msg, ex?.Message, ex?.StackTrace),
                 Nexus.Resources.Strings.app_fatal_error_title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
         
         private void App_DispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
         {
+            if (IsRenderThreadFailure(e.Exception))
+            {
+                PersistSoftwareRenderFallback();
+                if (!_renderFailureHandled)
+                {
+                    _renderFailureHandled = true;
+                    AppLogger.Warn("UI", "Render thread failure detected; switched to software rendering fallback.", e.Exception);
+                }
+                e.Handled = true;
+                return;
+            }
+
             AppLogger.Error("UI", "Unhandled Dispatcher exception.", e.Exception);
             string msg = e.Exception.InnerException != null 
                 ? $"{e.Exception.Message}\n\n-> {e.Exception.InnerException.Message}" 

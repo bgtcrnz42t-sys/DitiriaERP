@@ -746,6 +746,25 @@ namespace Nexus.Services
                             MapJsonPost(endpoints, "/api/auth/change-password", body => Task.FromResult(HandleChangePassword(body)));
                             MapJsonPost(endpoints, "/api/users/manage", body => Task.FromResult(HandleManageUser(body)));
                             MapJsonPost(endpoints, "/api/email/send-invoice", HandleSendInvoiceEmailAsync);
+                            MapJsonPost(endpoints, "/api/email/send-statement", HandleSendStatementEmailAsync);
+                            MapJsonPost(endpoints, "/api/contacts/save", HandleSaveContactAsync);
+                            endpoints.MapGet("/api/settings/gmail", async context =>
+                            {
+                                var (statusCode, json) = await HandleGmailSettingsRequestAsync("GET", "");
+                                context.Response.StatusCode = statusCode;
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                await context.Response.WriteAsync(json);
+                            });
+                            MapJsonPost(endpoints, "/api/settings/gmail", body => HandleGmailSettingsRequestAsync("POST", body));
+                            MapJsonPost(endpoints, "/api/settings/gmail/test", HandleTestGmailRequestAsync);
+                            endpoints.MapGet("/api/settings/messaging-templates", async context =>
+                            {
+                                var (statusCode, json) = await HandleMessagingTemplatesRequestAsync("GET", "");
+                                context.Response.StatusCode = statusCode;
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                await context.Response.WriteAsync(json);
+                            });
+                            MapJsonPost(endpoints, "/api/settings/messaging-templates", body => HandleMessagingTemplatesRequestAsync("POST", body));
 
                             // Supplier Orders (Bon de Commande Fournisseur)
                             MapJsonGet(endpoints, "/api/orders/list", qs => HandleOrdersListAsync(qs));
@@ -1139,11 +1158,39 @@ namespace Nexus.Services
                 return HandleManageUser(body);
             }
 
-            // 10. Email Invoice Delivery (Gmail SMTP via Desktop)
+            // 10. Email Invoice & Statement Delivery + Gmail/Template Settings
             if (path.Equals("/api/email/send-invoice", StringComparison.OrdinalIgnoreCase) &&
                 method.Equals("POST", StringComparison.OrdinalIgnoreCase))
             {
                 return await HandleSendInvoiceEmailAsync(body);
+            }
+
+            if (path.Equals("/api/email/send-statement", StringComparison.OrdinalIgnoreCase) &&
+                method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+            {
+                return await HandleSendStatementEmailAsync(body);
+            }
+
+            if (path.Equals("/api/contacts/save", StringComparison.OrdinalIgnoreCase) &&
+                method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+            {
+                return await HandleSaveContactAsync(body);
+            }
+
+            if (path.Equals("/api/settings/gmail", StringComparison.OrdinalIgnoreCase))
+            {
+                return await HandleGmailSettingsRequestAsync(method, body);
+            }
+
+            if (path.Equals("/api/settings/gmail/test", StringComparison.OrdinalIgnoreCase) &&
+                method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+            {
+                return await HandleTestGmailRequestAsync(body);
+            }
+
+            if (path.Equals("/api/settings/messaging-templates", StringComparison.OrdinalIgnoreCase))
+            {
+                return await HandleMessagingTemplatesRequestAsync(method, body);
             }
 
             // 11. Supplier Orders & Templates (Cloud Parity)
@@ -1789,6 +1836,240 @@ namespace Nexus.Services
             }
         }
 
+        private static async Task<(int StatusCode, string Json)> HandleGmailSettingsRequestAsync(string method, string body)
+        {
+            try
+            {
+                if (method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+                {
+                    var req = TryDeserialize<GmailSettingsApiDto>(body);
+                    if (req == null) return JsonError(400, "Invalid Gmail settings payload");
+
+                    var existing = await DatabaseService.GetGmailSettingsAsync();
+                    string user = req.GmailUser?.Trim() ?? existing.GmailUser ?? "";
+                    string sender = req.GmailSenderName?.Trim() ?? existing.SenderName ?? "";
+                    string rawPass = req.GmailAppPassword?.Trim() ?? "";
+                    string pass = (string.IsNullOrEmpty(rawPass) || rawPass.Contains('•')) && !(req.ClearPassword ?? false)
+                        ? existing.GmailAppPassword
+                        : rawPass;
+
+                    await DatabaseService.SaveGmailSettingsAsync(user, pass, sender);
+                    var updated = await DatabaseService.GetGmailSettingsAsync();
+                    return (200, JsonSerializer.Serialize(new
+                    {
+                        success = true,
+                        gmailUser = updated.GmailUser,
+                        senderName = updated.SenderName,
+                        hasPassword = !string.IsNullOrWhiteSpace(updated.GmailAppPassword),
+                        isConfigured = updated.IsConfigured
+                    }));
+                }
+
+                var current = await DatabaseService.GetGmailSettingsAsync();
+                return (200, JsonSerializer.Serialize(new
+                {
+                    success = true,
+                    gmailUser = current.GmailUser,
+                    senderName = current.SenderName,
+                    hasPassword = !string.IsNullOrWhiteSpace(current.GmailAppPassword),
+                    isConfigured = current.IsConfigured
+                }));
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiGmailSettings", "Gmail settings request failed.", ex);
+                return JsonError(500, ex.Message);
+            }
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleTestGmailRequestAsync(string body)
+        {
+            try
+            {
+                var req = TryDeserialize<GmailSettingsApiDto>(body);
+                var existing = await DatabaseService.GetGmailSettingsAsync();
+                string user = !string.IsNullOrWhiteSpace(req?.GmailUser) ? req!.GmailUser!.Trim() : existing.GmailUser;
+                string sender = !string.IsNullOrWhiteSpace(req?.GmailSenderName) ? req!.GmailSenderName!.Trim() : existing.SenderName;
+                string rawPass = req?.GmailAppPassword?.Trim() ?? "";
+                string pass = string.IsNullOrEmpty(rawPass) || rawPass.Contains('•')
+                    ? existing.GmailAppPassword
+                    : rawPass;
+
+                var (ok, msg) = await InvoiceDeliveryService.TestGmailConnectionAsync(user, pass, sender);
+                return ok
+                    ? (200, JsonSerializer.Serialize(new { success = true, message = msg }))
+                    : JsonError(400, msg);
+            }
+            catch (Exception ex)
+            {
+                return JsonError(500, ex.Message);
+            }
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleMessagingTemplatesRequestAsync(string method, string body)
+        {
+            try
+            {
+                DatabaseService.EnsureGmailSettingsColumns();
+                DatabaseService.EnsureAlertSettingsColumns();
+                DatabaseService.EnsureSupplierSettingsColumns();
+
+                if (method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+                {
+                    var req = TryDeserialize<MessagingTemplatesApiDto>(body);
+                    if (req == null) return JsonError(400, "Invalid templates payload");
+
+                    if (req.InvoiceMsgTemplate != null)
+                        await DatabaseService.SaveInvoiceMessageTemplateAsync(req.InvoiceMsgTemplate);
+                    if (req.DebtReminderTemplate != null)
+                        await DatabaseService.SaveDebtReminderTemplateAsync(req.DebtReminderTemplate);
+                    if (req.SupplierOrderTemplate != null)
+                        await DatabaseService.SaveSupplierOrderTemplateAsync(req.SupplierOrderTemplate);
+                    if (req.SupplierStatementTemplate != null)
+                        await DatabaseService.SaveSupplierStatementTemplateAsync(req.SupplierStatementTemplate);
+
+                    return (200, JsonSerializer.Serialize(new { success = true }));
+                }
+
+                string inv = await DatabaseService.GetInvoiceMessageTemplateAsync();
+                string debt = await DatabaseService.GetDebtReminderTemplateAsync();
+                string ord = await DatabaseService.GetSupplierOrderTemplateAsync();
+                string stmt = await DatabaseService.GetSupplierStatementTemplateAsync();
+
+                return (200, JsonSerializer.Serialize(new
+                {
+                    success = true,
+                    invoiceMsgTemplate = string.IsNullOrWhiteSpace(inv) ? InvoiceDeliveryService.GetDefaultTemplate() : inv,
+                    debtReminderTemplate = string.IsNullOrWhiteSpace(debt) ? InvoiceDeliveryService.GetDefaultDebtReminderTemplate() : debt,
+                    supplierOrderTemplate = string.IsNullOrWhiteSpace(ord) ? InvoiceDeliveryService.GetDefaultSupplierOrderTemplate() : ord,
+                    supplierStatementTemplate = string.IsNullOrWhiteSpace(stmt) ? InvoiceDeliveryService.GetDefaultSupplierStatementTemplate() : stmt,
+                    defaultInvoiceTemplate = InvoiceDeliveryService.GetDefaultTemplate(),
+                    defaultDebtTemplate = InvoiceDeliveryService.GetDefaultDebtReminderTemplate(),
+                    defaultSupplierOrderTemplate = InvoiceDeliveryService.GetDefaultSupplierOrderTemplate(),
+                    defaultSupplierStatementTemplate = InvoiceDeliveryService.GetDefaultSupplierStatementTemplate()
+                }));
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiTemplates", "Messaging templates request failed.", ex);
+                return JsonError(500, ex.Message);
+            }
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleSendStatementEmailAsync(string body)
+        {
+            string? tempPdfPath = null;
+            try
+            {
+                var req = TryDeserialize<SendStatementEmailDto>(body);
+                if (req == null || req.EntityId <= 0 || string.IsNullOrWhiteSpace(req.ToEmail))
+                    return JsonError(400, "EntityId and recipient email are required");
+
+                bool isSupplier = string.Equals(req.Type?.Trim(), "Supplier", StringComparison.OrdinalIgnoreCase);
+                string entityName = req.EntityName?.Trim() ?? "";
+                decimal totalCredit = 0m, paid = 0m, debt = 0m;
+
+                if (isSupplier)
+                {
+                    var dt = await DatabaseService.QueryAsync(
+                        "SELECT FIRST 1 Nom, Credit, Versement, Remise FROM Fournisseurs WHERE ID_Fournisseurs = @id",
+                        new[] { new FbParameter("@id", req.EntityId) });
+                    if (dt.Rows.Count > 0)
+                    {
+                        var r = dt.Rows[0];
+                        if (string.IsNullOrWhiteSpace(entityName)) entityName = r["Nom"]?.ToString() ?? "";
+                        totalCredit = r["Credit"] != DBNull.Value ? Convert.ToDecimal(r["Credit"]) : 0m;
+                        paid = r["Versement"] != DBNull.Value ? Convert.ToDecimal(r["Versement"]) : 0m;
+                        debt = r["Remise"] != DBNull.Value ? Convert.ToDecimal(r["Remise"]) : Math.Max(0m, totalCredit - paid);
+                    }
+                    tempPdfPath = await InvoiceDeliveryService.GenerateSupplierStatementPdfAsync(req.EntityId, entityName);
+                }
+                else
+                {
+                    var dt = await DatabaseService.QueryAsync(
+                        "SELECT FIRST 1 Nom_Client, Credit, Versement, Remise FROM Clients WHERE ID_Client = @id",
+                        new[] { new FbParameter("@id", req.EntityId) });
+                    if (dt.Rows.Count > 0)
+                    {
+                        var r = dt.Rows[0];
+                        if (string.IsNullOrWhiteSpace(entityName)) entityName = r["Nom_Client"]?.ToString() ?? "";
+                        totalCredit = r["Credit"] != DBNull.Value ? Convert.ToDecimal(r["Credit"]) : 0m;
+                        paid = r["Versement"] != DBNull.Value ? Convert.ToDecimal(r["Versement"]) : 0m;
+                        debt = r["Remise"] != DBNull.Value ? Convert.ToDecimal(r["Remise"]) : Math.Max(0m, totalCredit - paid);
+                    }
+                    tempPdfPath = await InvoiceDeliveryService.GenerateCustomerStatementPdfAsync(req.EntityId, entityName);
+                }
+
+                if (string.IsNullOrWhiteSpace(tempPdfPath) || !File.Exists(tempPdfPath))
+                    return JsonError(500, "Statement PDF generation failed");
+
+                var shop = await DatabaseService.GetShopInfoAsync();
+                string customMsg = req.CustomMessage ?? "";
+                if (string.IsNullOrWhiteSpace(customMsg))
+                {
+                    if (isSupplier)
+                    {
+                        string tmpl = await DatabaseService.GetSupplierStatementTemplateAsync();
+                        customMsg = InvoiceDeliveryService.FormatSupplierStatementTemplate(tmpl, entityName, totalCredit, paid, debt, shop);
+                    }
+                    else
+                    {
+                        string tmpl = await DatabaseService.GetDebtReminderTemplateAsync();
+                        customMsg = InvoiceDeliveryService.FormatDebtReminderTemplate(tmpl, entityName, debt, totalCredit, paid, shop);
+                    }
+                }
+
+                var docNo = isSupplier ? $"STMT-SUP-{req.EntityId}" : $"STMT-{req.EntityId}";
+                var (ok, msg) = await InvoiceDeliveryService.SendInvoiceEmailAsync(
+                    req.ToEmail.Trim(), docNo, tempPdfPath, entityName, shop, totalCredit, paid, debt, customMsg);
+
+                if (ok && (req.SaveContact ?? true))
+                {
+                    if (isSupplier)
+                        await DatabaseService.SaveSupplierContactAsync(req.EntityId, req.Phone ?? "", req.ToEmail.Trim());
+                    else
+                        await DatabaseService.SaveCustomerContactAsync(req.EntityId, req.Phone ?? "", req.ToEmail.Trim());
+                }
+
+                return ok
+                    ? (200, JsonSerializer.Serialize(new { success = true, message = msg }))
+                    : JsonError(400, msg);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiEmail", "Failed sending statement email.", ex);
+                return JsonError(500, ex.Message);
+            }
+            finally
+            {
+                if (!string.IsNullOrEmpty(tempPdfPath) && File.Exists(tempPdfPath))
+                {
+                    try { File.Delete(tempPdfPath); } catch { }
+                }
+            }
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleSaveContactAsync(string body)
+        {
+            try
+            {
+                var req = TryDeserialize<SaveContactApiDto>(body);
+                if (req == null || req.EntityId <= 0)
+                    return JsonError(400, "EntityId is required");
+
+                if (string.Equals(req.Type?.Trim(), "Supplier", StringComparison.OrdinalIgnoreCase))
+                    await DatabaseService.SaveSupplierContactAsync(req.EntityId, req.Phone?.Trim() ?? "", req.Email?.Trim() ?? "");
+                else
+                    await DatabaseService.SaveCustomerContactAsync(req.EntityId, req.Phone?.Trim() ?? "", req.Email?.Trim() ?? "");
+
+                return (200, JsonSerializer.Serialize(new { success = true }));
+            }
+            catch (Exception ex)
+            {
+                return JsonError(500, ex.Message);
+            }
+        }
+
         private static async Task<(int StatusCode, string Json)> HandleOrdersListAsync(Dictionary<string, string> qs)
         {
             try
@@ -2211,5 +2492,40 @@ namespace Nexus.Services
         public string? CustomMessage { get; set; }
         public bool? HidePrices { get; set; }
         public string? Language { get; set; }
+    }
+
+    public class GmailSettingsApiDto
+    {
+        public string? GmailUser { get; set; }
+        public string? GmailAppPassword { get; set; }
+        public string? GmailSenderName { get; set; }
+        public bool? ClearPassword { get; set; }
+    }
+
+    public class MessagingTemplatesApiDto
+    {
+        public string? InvoiceMsgTemplate { get; set; }
+        public string? DebtReminderTemplate { get; set; }
+        public string? SupplierOrderTemplate { get; set; }
+        public string? SupplierStatementTemplate { get; set; }
+    }
+
+    public class SendStatementEmailDto
+    {
+        public string Type { get; set; } = "Customer";
+        public int EntityId { get; set; }
+        public string? EntityName { get; set; }
+        public string ToEmail { get; set; } = "";
+        public string? Phone { get; set; }
+        public string? CustomMessage { get; set; }
+        public bool? SaveContact { get; set; }
+    }
+
+    public class SaveContactApiDto
+    {
+        public string Type { get; set; } = "Customer";
+        public int EntityId { get; set; }
+        public string? Phone { get; set; }
+        public string? Email { get; set; }
     }
 }
