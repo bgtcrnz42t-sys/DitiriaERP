@@ -6529,7 +6529,7 @@ Cordialement, {shop}</value>
     <value>Statut</value>
   </data>
   <data name="supplier_order_col_converted_inv" xml:space="preserve">
-    <value>Facture d&apos;achat</value>
+    <value>Facture d'achat</value>
   </data>
   <data name="supplier_order_delete_confirm" xml:space="preserve">
     <value>Supprimer la commande #{0} ?</value>
@@ -6541,7 +6541,7 @@ Cordialement, {shop}</value>
     <value>Aucune commande fournisseur enregistrée.</value>
   </data>
   <data name="supplier_order_history_subtitle" xml:space="preserve">
-    <value>Consulter, modifier, prévisualiser ou transférer en facture d&apos;achat</value>
+    <value>Consulter, modifier, prévisualiser ou transférer en facture d'achat</value>
   </data>
   <data name="supplier_order_qty_only_badge" xml:space="preserve">
     <value>Quantités uniquement (sans prix)</value>
@@ -6550,6 +6550,48 @@ Cordialement, {shop}</value>
     <value>Produits de {0}</value>
   </data>
   <data name="supplier_order_already_received_hint" xml:space="preserve">
-    <value>Cette commande est déjà liée à la facture d&apos;achat #{0}. Transférer à nouveau ?</value>
+    <value>Cette commande est déjà liée à la facture d'achat #{0}. Transférer à nouveau ?</value>
+  </data>
+  <data name="checkout_title" xml:space="preserve">
+    <value>Confirmer paiement et facture</value>
+  </data>
+  <data name="checkout_old_debt" xml:space="preserve">
+    <value>Ancien crédit</value>
+  </data>
+  <data name="checkout_invoice_net" xml:space="preserve">
+    <value>Net facture</value>
+  </data>
+  <data name="checkout_total_due" xml:space="preserve">
+    <value>Total dû</value>
+  </data>
+  <data name="checkout_paid_amount" xml:space="preserve">
+    <value>Montant versé</value>
+  </data>
+  <data name="checkout_remaining_after" xml:space="preserve">
+    <value>Solde après enregistrement :</value>
+  </data>
+  <data name="checkout_preset_credit" xml:space="preserve">
+    <value>Crédit (0)</value>
+  </data>
+  <data name="checkout_preset_invoice" xml:space="preserve">
+    <value>Facture ({0:N0})</value>
+  </data>
+  <data name="checkout_preset_old" xml:space="preserve">
+    <value>Ancien ({0:N0})</value>
+  </data>
+  <data name="checkout_preset_all" xml:space="preserve">
+    <value>Tout ({0:N0})</value>
+  </data>
+  <data name="checkout_note_hint" xml:space="preserve">
+    <value>Note paiement (optionnel, 50 car. max)</value>
+  </data>
+  <data name="checkout_overpay_warning" xml:space="preserve">
+    <value>Attention : le montant versé ({0:N2}) dépasse le total dû ({1:N2}) de {2:N2}. Continuer ?</value>
+  </data>
+  <data name="wholesale_discount_label" xml:space="preserve">
+    <value>Remise :</value>
+  </data>
+  <data name="wholesale_subtotal_label" xml:space="preserve">
+    <value>Sous-total :</value>
   </data>
 </root>

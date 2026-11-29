@@ -595,7 +595,7 @@ namespace Nexus.Views
                         credit,
                         versement,
                         remise,
-                        credit - versement - remise);
+                        credit - versement);
                 }
 
                 string uniqueId = DateTime.Now.ToString("yyyyMMdd_HHmmss");

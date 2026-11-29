@@ -106,21 +106,64 @@ namespace Nexus.Services
             return new LoadedPurchaseInvoice(items, fournisseurId);
         }
 
-        public static async Task SaveNewInvoiceAsync(
+        public static (string[] Commands, FbParameter[][] Params) BuildPurchaseTransaction(
             string invoiceNo,
             int? fournisseurId,
             int userId,
-            IReadOnlyList<PurchaseItem> items)
+            IReadOnlyList<PurchaseItem> items,
+            decimal paidAmount = 0m,
+            string? paymentNotes = null)
         {
-            if (items.Count == 0) return;
+            if (string.IsNullOrWhiteSpace(invoiceNo))
+                throw new ArgumentException("Invoice number is required.", nameof(invoiceNo));
+            if (items == null || items.Count == 0)
+                throw new ArgumentException("At least one purchase line is required.", nameof(items));
 
             var commands = new List<string>();
             var paramsList = new List<FbParameter[]>();
 
+            // Insert supplier payment BEFORE Achats so TRG_ACHATDETAILS_SNAPSHOT_INS captures post-payment Versement.
+            if (fournisseurId.GetValueOrDefault() > 0 && paidAmount > 0m)
+            {
+                string safeNotes = (paymentNotes ?? $"Achat #{invoiceNo}").Trim();
+                if (safeNotes.Length > 50) safeNotes = safeNotes.Substring(0, 50);
+
+                commands.Add(
+                    "INSERT INTO FournisseurPayments (ID_Fournisseurs, Versement, Notes, Date_Versement, UserID) " +
+                    "VALUES (@fid, @amount, @notes, CURRENT_TIMESTAMP, @uid)");
+                paramsList.Add(new FbParameter[]
+                {
+                    new("@fid", FbDbType.Integer) { Value = fournisseurId!.Value },
+                    new("@amount", FbDbType.Decimal) { Value = paidAmount },
+                    new("@notes", FbDbType.VarChar, 50) { Value = safeNotes },
+                    new("@uid", FbDbType.Integer) { Value = userId }
+                });
+            }
+
             AddItemInsertCommands(invoiceNo, fournisseurId, userId, items, commands, paramsList);
             AddAchatLogCommand("INSERT", invoiceNo, userId, commands, paramsList);
 
-            await DatabaseService.ExecuteTransactionAsync(commands.ToArray(), paramsList.ToArray());
+            return (commands.ToArray(), paramsList.ToArray());
+        }
+
+        public static Task SaveNewInvoiceAsync(
+            string invoiceNo,
+            int? fournisseurId,
+            int userId,
+            IReadOnlyList<PurchaseItem> items)
+            => RecordPurchaseWithPaymentAsync(invoiceNo, fournisseurId, userId, items);
+
+        public static async Task RecordPurchaseWithPaymentAsync(
+            string invoiceNo,
+            int? fournisseurId,
+            int userId,
+            IReadOnlyList<PurchaseItem> items,
+            decimal paidAmount = 0m,
+            string? paymentNotes = null)
+        {
+            if (items == null || items.Count == 0) return;
+            var (commands, paramsArray) = BuildPurchaseTransaction(invoiceNo, fournisseurId, userId, items, paidAmount, paymentNotes);
+            await DatabaseService.ExecuteTransactionAsync(commands, paramsArray);
         }
 
         public static async Task SaveEditedInvoiceAsync(

@@ -796,12 +796,44 @@ namespace Nexus.Views
             FournisseurId = _selectedFournisseurId.Value;
             N_Facture = txtNFacture.Text.Trim();
 
+            decimal paidAmount = 0m;
+            string? paymentNote = null;
+
+            if (!_isEditMode)
+            {
+                decimal invoiceTotal = Items.Sum(i => i.Qty * i.Price);
+                decimal oldDebt = 0m;
+                string supplierName = _fournisseurs.FirstOrDefault(f => f.ID_Fournisseurs == FournisseurId.Value)?.Nom
+                    ?? lblSelectedSupplier.Text
+                    ?? "";
+
+                try
+                {
+                    var dtDebt = await DatabaseService.QueryAsync(
+                        "SELECT COALESCE(Remise, 0) FROM Fournisseurs WHERE ID_Fournisseurs = @id",
+                        new[] { new FirebirdSql.Data.FirebirdClient.FbParameter("@id", FournisseurId.Value) });
+                    if (dtDebt != null && dtDebt.Rows.Count > 0 && dtDebt.Rows[0][0] != DBNull.Value)
+                        oldDebt = Convert.ToDecimal(dtDebt.Rows[0][0], _inv);
+                }
+                catch { }
+
+                var payDlg = new CheckoutPaymentDialog(supplierName, N_Facture, oldDebt, invoiceTotal, invoiceTotal)
+                {
+                    Owner = this
+                };
+                if (payDlg.ShowDialog() != true)
+                    return;
+
+                paidAmount = payDlg.PaidAmount;
+                paymentNote = payDlg.PaymentNote;
+            }
+
             _isSaving = true;
             pnlLoading.Visibility = Visibility.Visible;
 
             try
             {
-                if (await SaveAllItemsAsync())
+                if (await SaveAllItemsAsync(paidAmount, paymentNote))
                 {
                     if (_sourceSupplierOrderId.HasValue && _sourceSupplierOrderId.Value > 0)
                     {
@@ -818,7 +850,7 @@ namespace Nexus.Views
             }
         }
 
-        private async Task<bool> SaveAllItemsAsync()
+        private async Task<bool> SaveAllItemsAsync(decimal paidAmount, string? paymentNote)
         {
             try
             {
@@ -827,7 +859,7 @@ namespace Nexus.Views
                 if (_isEditMode)
                     await PurchaseService.SaveEditedInvoiceAsync(N_Facture, FournisseurId, userId, _originalItems, Items);
                 else
-                    await PurchaseService.SaveNewInvoiceAsync(N_Facture, FournisseurId, userId, Items);
+                    await PurchaseService.RecordPurchaseWithPaymentAsync(N_Facture, FournisseurId, userId, Items, paidAmount, paymentNote);
 
                 return true;
             }

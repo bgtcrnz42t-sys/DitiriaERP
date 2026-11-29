@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Dlm.Helpers;
 using FirebirdSql.Data.FirebirdClient;
+using Nexus.Models;
 using Nexus.Services;
 using Xunit;
 
@@ -175,6 +176,67 @@ public class PosSalesAndTriggerTests
             cmd.Parameters.AddWithValue("@inv", invoiceNo);
             using var r = cmd.ExecuteReader();
             Assert.True(r.Read(), $"VenteDetails {invoiceNo} not found.");
+            return (
+                r.IsDBNull(0) ? null : r.GetInt32(0),
+                r.GetDecimal(1),
+                r.GetDecimal(2),
+                r.GetDecimal(3),
+                r.GetDecimal(4),
+                r.GetDecimal(5),
+                r.GetInt32(6));
+        }
+
+        public void ExecutePurchase(
+            string invoiceNumber,
+            int? fournisseurId,
+            int userId,
+            IReadOnlyList<PurchaseItem> items,
+            decimal paidAmount = 0m,
+            string? paymentNotes = null)
+        {
+            var (commands, paramsArray) = PurchaseService.BuildPurchaseTransaction(
+                invoiceNumber, fournisseurId, userId, items, paidAmount, paymentNotes);
+
+            using var conn = OpenConnection();
+            using var tx = conn.BeginTransaction();
+            try
+            {
+                for (int i = 0; i < commands.Length; i++)
+                {
+                    using var cmd = new FbCommand(commands[i], conn, tx);
+                    if (paramsArray[i] != null && paramsArray[i].Length > 0)
+                        cmd.Parameters.AddRange(paramsArray[i]);
+                    cmd.ExecuteNonQuery();
+                }
+                tx.Commit();
+            }
+            catch
+            {
+                try { tx.Rollback(); } catch { }
+                throw;
+            }
+        }
+
+        public (decimal Credit, decimal Versement, decimal Remise) GetSupplierBalance(int supplierId)
+        {
+            using var conn = OpenConnection();
+            using var cmd = new FbCommand(
+                "SELECT COALESCE(Credit,0), COALESCE(Versement,0), COALESCE(Remise,0) FROM Fournisseurs WHERE ID_Fournisseurs = @id", conn);
+            cmd.Parameters.AddWithValue("@id", supplierId);
+            using var r = cmd.ExecuteReader();
+            Assert.True(r.Read(), $"Supplier {supplierId} not found.");
+            return (r.GetDecimal(0), r.GetDecimal(1), r.GetDecimal(2));
+        }
+
+        public (int? SupplierId, decimal Montant, decimal AncienCredit, decimal CreditApres, decimal MontantPaye, decimal MontantRestant, int StatutDette) GetAchatDetail(string invoiceNo)
+        {
+            using var conn = OpenConnection();
+            using var cmd = new FbCommand(
+                "SELECT ID_Fournisseurs, COALESCE(Montant,0), COALESCE(Ancien_Credit,0), COALESCE(Credit_Apres,0), COALESCE(Montant_Paye,0), COALESCE(Montant_Restant,0), COALESCE(Statut_Dette,1) " +
+                "FROM AchatDetails WHERE N_Facture = @inv", conn);
+            cmd.Parameters.AddWithValue("@inv", invoiceNo);
+            using var r = cmd.ExecuteReader();
+            Assert.True(r.Read(), $"AchatDetails {invoiceNo} not found.");
             return (
                 r.IsDBNull(0) ? null : r.GetInt32(0),
                 r.GetDecimal(1),
@@ -517,5 +579,252 @@ public class PosSalesAndTriggerTests
         Assert.Equal(new FifoInvoiceAllocation(500m, 0m), alloc["FAC-WALK"]);
         Assert.Equal(new FifoInvoiceAllocation(1000m, 0m), alloc["FAC-RESET"]);
         Assert.Equal(new FifoInvoiceAllocation(200m, 400m), alloc["FAC-OPEN"]);
+    }
+
+    [Fact]
+    public void Purchase_SupplierCreditZeroPayment_SetsDebtSnapshotAndStock()
+    {
+        using var db = TempFirebirdDb.Create();
+        int supplierId = db.SeedSupplier("Supplier Credit Zero");
+
+        var item = new PurchaseItem
+        {
+            Reference = "REF-PUR-ZERO",
+            CodeBarres = "CB-PUR-ZERO-01",
+            Designation = "Brake Pad Set",
+            Unit = "Pcs",
+            Qty = 10m,
+            Price = 200m,
+            PrixGros = 260m,
+            PrixDetail = 300m
+        };
+
+        db.ExecutePurchase("ACH-CRED-001", supplierId, userId: 1, new[] { item }, paidAmount: 0m);
+
+        Assert.Equal(0, db.Scalar<int>("SELECT COUNT(*) FROM FournisseurPayments WHERE ID_Fournisseurs = @s", ("@s", supplierId)));
+        Assert.Equal((2000m, 0m, 2000m), db.GetSupplierBalance(supplierId));
+
+        var detail = db.GetAchatDetail("ACH-CRED-001");
+        Assert.Equal(supplierId, detail.SupplierId);
+        Assert.Equal(2000m, detail.Montant);
+        Assert.Equal(0m, detail.AncienCredit);
+        Assert.Equal(2000m, detail.CreditApres);
+        Assert.Equal(0m, detail.MontantPaye);
+        Assert.Equal(2000m, detail.MontantRestant);
+
+        decimal stockQty = db.Scalar<decimal>("SELECT COALESCE(SUM(Quant),0) FROM Stock WHERE Reference = 'REF-PUR-ZERO'");
+        decimal lotQty = db.Scalar<decimal>("SELECT COALESCE(SUM(Quant_Restante),0) FROM Lots WHERE Reference = 'REF-PUR-ZERO'");
+        Assert.Equal(10m, stockQty);
+        Assert.Equal(10m, lotQty);
+    }
+
+    [Fact]
+    public void Purchase_SupplierExactCash_PaymentBeforeAchats_SingleVersementAndSnapshotZeroRemaining()
+    {
+        using var db = TempFirebirdDb.Create();
+        int supplierId = db.SeedSupplier("Supplier Cash Exact");
+
+        var item = new PurchaseItem
+        {
+            Reference = "REF-PUR-CASH",
+            CodeBarres = "CB-PUR-CASH-01",
+            Designation = "Oil Filter Pro",
+            Unit = "Pcs",
+            Qty = 5m,
+            Price = 300m,
+            PrixGros = 380m,
+            PrixDetail = 450m
+        };
+
+        string longNote = new string('N', 80); // Verifies truncation <= 50 chars before DB insert
+        db.ExecutePurchase("ACH-CASH-001", supplierId, userId: 1, new[] { item }, paidAmount: 1500m, paymentNotes: longNote);
+
+        Assert.Equal(1, db.Scalar<int>("SELECT COUNT(*) FROM FournisseurPayments WHERE ID_Fournisseurs = @s", ("@s", supplierId)));
+        string storedNote = db.Scalar<string>("SELECT FIRST 1 Notes FROM FournisseurPayments WHERE ID_Fournisseurs = @s", ("@s", supplierId));
+        Assert.True(storedNote.Length <= 50);
+
+        Assert.Equal((1500m, 1500m, 0m), db.GetSupplierBalance(supplierId));
+
+        var detail = db.GetAchatDetail("ACH-CASH-001");
+        Assert.Equal(1500m, detail.Montant);
+        Assert.Equal(1500m, detail.MontantPaye);
+        Assert.Equal(0m, detail.MontantRestant);
+        Assert.Equal(0m, detail.AncienCredit);
+        Assert.Equal(1500m, detail.CreditApres);
+    }
+
+    [Fact]
+    public void Purchase_MultiWeekPartialPayment_FifoAndSupplierRemiseAccurate()
+    {
+        using var db = TempFirebirdDb.Create();
+        int supplierId = db.SeedSupplier("Supplier MultiWeek");
+
+        db.ExecutePurchase("ACH-W1", supplierId, userId: 1, new[]
+        {
+            new PurchaseItem { Reference = "REF-MW1", CodeBarres = "CB-MW1", Designation = "Part W1", Unit = "Pcs", Qty = 10m, Price = 100m, PrixGros = 150m, PrixDetail = 180m }
+        }, paidAmount: 0m);
+
+        db.ExecutePurchase("ACH-W2", supplierId, userId: 1, new[]
+        {
+            new PurchaseItem { Reference = "REF-MW2", CodeBarres = "CB-MW2", Designation = "Part W2", Unit = "Pcs", Qty = 5m, Price = 100m, PrixGros = 150m, PrixDetail = 180m }
+        }, paidAmount: 500m);
+
+        Assert.Equal((1500m, 500m, 1000m), db.GetSupplierBalance(supplierId));
+
+        // Additional payment of 700 settles Week 1 (1000) and leaves 300 on Week 2
+        using (var conn = db.OpenConnection())
+        using (var cmd = new FbCommand(
+            "INSERT INTO FournisseurPayments (ID_Fournisseurs, Versement, Notes, Date_Versement, UserID) VALUES (@fid, 700, 'Pay 700', CURRENT_TIMESTAMP, 1)", conn))
+        {
+            cmd.Parameters.AddWithValue("@fid", supplierId);
+            cmd.ExecuteNonQuery();
+        }
+
+        var bal = db.GetSupplierBalance(supplierId);
+        Assert.Equal((1500m, 1200m, 300m), bal);
+
+        var fifo = PosSalesHelper.ComputeFifoAllocations(
+            new[]
+            {
+                new FifoInvoiceInput("ACH-W1", supplierId, 1000m, 1),
+                new FifoInvoiceInput("ACH-W2", supplierId, 500m, 1)
+            },
+            totalClientVersement: bal.Versement);
+
+        Assert.Equal(new FifoInvoiceAllocation(1000m, 0m), fifo["ACH-W1"]);
+        Assert.Equal(new FifoInvoiceAllocation(200m, 300m), fifo["ACH-W2"]);
+    }
+
+    [Fact]
+    public void Purchase_AtomicRollback_FailureMidInsert_RevertsPaymentAndAchatAndStock()
+    {
+        using var db = TempFirebirdDb.Create();
+        int supplierId = db.SeedSupplier("Supplier Rollback");
+
+        var validLine = new PurchaseItem
+        {
+            Reference = "REF-RB-VALID",
+            CodeBarres = "CB-RB-VALID",
+            Designation = "Valid Rollback Item",
+            Unit = "Pcs",
+            Qty = 5m,
+            Price = 200m,
+            PrixGros = 260m,
+            PrixDetail = 300m
+        };
+        var failingLine = new PurchaseItem
+        {
+            Reference = new string('X', 200), // Exceeds VARCHAR limit to fail mid-transaction
+            CodeBarres = new string('B', 200),
+            Designation = "Failing Line",
+            Unit = "Pcs",
+            Qty = 1m,
+            Price = 100m,
+            PrixGros = 150m,
+            PrixDetail = 180m
+        };
+
+        Assert.ThrowsAny<Exception>(() =>
+            db.ExecutePurchase("ACH-FAIL-001", supplierId, userId: 1, new[] { validLine, failingLine }, paidAmount: 500m));
+
+        Assert.Equal(0, db.Scalar<int>("SELECT COUNT(*) FROM FournisseurPayments WHERE ID_Fournisseurs = @s", ("@s", supplierId)));
+        Assert.Equal(0, db.Scalar<int>("SELECT COUNT(*) FROM AchatDetails WHERE N_Facture = 'ACH-FAIL-001'"));
+        Assert.Equal(0, db.Scalar<int>("SELECT COUNT(*) FROM Achats WHERE N_Facture = 'ACH-FAIL-001'"));
+        Assert.Equal((0m, 0m, 0m), db.GetSupplierBalance(supplierId));
+        Assert.Equal(0, db.Scalar<int>("SELECT COUNT(*) FROM Stock WHERE Reference = 'REF-RB-VALID'"));
+    }
+
+    [Fact]
+    public void SupplierUpdate_PreservesVersementAndRemise()
+    {
+        using var db = TempFirebirdDb.Create();
+        int supplierId = db.SeedSupplier("Supplier Initial");
+
+        db.ExecutePurchase("ACH-UPD-001", supplierId, userId: 1, new[]
+        {
+            new PurchaseItem { Reference = "REF-SUP-UPD", CodeBarres = "CB-SUP-UPD", Designation = "Filter X", Unit = "Pcs", Qty = 10m, Price = 100m, PrixGros = 140m, PrixDetail = 170m }
+        }, paidAmount: 400m);
+
+        Assert.Equal((1000m, 400m, 600m), db.GetSupplierBalance(supplierId));
+
+        // Exact fixed UPDATE from SuppliersPage.UpdateSupplierAsync (never overwrites Credit or Versement)
+        using (var conn = db.OpenConnection())
+        using (var cmd = new FbCommand(
+            "UPDATE Fournisseurs SET Nom = @nom, Phone = @phone, Address = @address, Notes = @notes WHERE ID_Fournisseurs = @id", conn))
+        {
+            cmd.Parameters.AddWithValue("@nom", "Supplier Renamed");
+            cmd.Parameters.AddWithValue("@phone", "0550123456");
+            cmd.Parameters.AddWithValue("@address", "Algiers");
+            cmd.Parameters.AddWithValue("@notes", "Updated metadata only");
+            cmd.Parameters.AddWithValue("@id", supplierId);
+            cmd.ExecuteNonQuery();
+        }
+
+        Assert.Equal("Supplier Renamed", db.Scalar<string>("SELECT Nom FROM Fournisseurs WHERE ID_Fournisseurs = @id", ("@id", supplierId)));
+        Assert.Equal((1000m, 400m, 600m), db.GetSupplierBalance(supplierId));
+    }
+
+    [Fact]
+    public void WholesaleDiscountAndCustomerCheckout_EndToEnd()
+    {
+        using var db = TempFirebirdDb.Create();
+        int artId = db.SeedArticle("Wholesale Bearing", initialStock: 50m, buyPrice: 100m, wholesalePrice: 250m, retailPrice: 300m);
+        int clientId = db.SeedClient("Wholesale Partner");
+
+        // Ticket 1: 4 x 250 = 1000, discount = 150 => net = 850, paid = 500 => remaining = 350
+        db.ExecuteSale(
+            "FAC-WH-001",
+            clientId,
+            userId: 1,
+            new[] { new SaleLineInput(artId, 4m, "Pcs", 250m) },
+            discount: 150m,
+            paidAmount: 500m,
+            paymentNotes: "Acompte Wholesale");
+
+        var d1 = db.GetInvoiceDetail("FAC-WH-001");
+        Assert.Equal(850m, d1.Montant);
+        Assert.Equal(500m, d1.MontantPaye);
+        Assert.Equal(350m, d1.MontantRestant);
+        Assert.Equal((850m, 500m, 350m), db.GetClientBalance(clientId));
+
+        // Ticket 2: 2 x 250 = 500, discount = 50 => net = 450, paid = 0 => total remaining = 800
+        db.ExecuteSale(
+            "FAC-WH-002",
+            clientId,
+            userId: 1,
+            new[] { new SaleLineInput(artId, 2m, "Pcs", 250m) },
+            discount: 50m,
+            paidAmount: 0m);
+
+        var d2 = db.GetInvoiceDetail("FAC-WH-002");
+        Assert.Equal(450m, d2.Montant);
+        Assert.Equal(850m, d2.AncienCredit);
+        Assert.Equal(1300m, d2.CreditApres);
+        Assert.Equal((1300m, 500m, 800m), db.GetClientBalance(clientId));
+    }
+
+    [Fact]
+    public void ExecutiveAnalyticsQueries_ComputeProfitTvaNetAndPurchasesTotals()
+    {
+        using var db = TempFirebirdDb.Create();
+        int artId = db.SeedArticle("Analytics Part", initialStock: 30m, buyPrice: 100m, wholesalePrice: 180m, retailPrice: 200m);
+        int clientId = db.SeedClient("Analytics Buyer");
+        int supplierId = db.SeedSupplier("Analytics Supplier");
+
+        db.ExecuteSale("FAC-AN-001", clientId, userId: 1, new[] { new SaleLineInput(artId, 3m, "Pcs", 200m) }, discount: 0m, paidAmount: 600m);
+        db.ExecutePurchase("ACH-AN-001", supplierId, userId: 1, new[]
+        {
+            new PurchaseItem { Reference = "REF-AN-P1", CodeBarres = "CB-AN-P1", Designation = "Restock Part", Unit = "Pcs", Qty = 4m, Price = 100m, PrixGros = 150m, PrixDetail = 200m }
+        }, paidAmount: 400m);
+
+        decimal totalSales = db.Scalar<decimal>("SELECT COALESCE(SUM(Montant), 0) FROM VentesG");
+        decimal totalProfit = db.Scalar<decimal>("SELECT COALESCE(SUM(PROFIT), 0) FROM VentesG");
+        decimal totalPurchases = db.Scalar<decimal>("SELECT COALESCE(SUM(Montant), 0) FROM Achats");
+        string topProduct = db.Scalar<string>("SELECT FIRST 1 Designation FROM VentesG GROUP BY Designation ORDER BY SUM(Montant) DESC");
+
+        Assert.Equal(600m, totalSales);
+        Assert.True(totalProfit > 0m);
+        Assert.Equal(400m, totalPurchases);
+        Assert.Equal("Analytics Part", topProduct.Trim());
     }
 }

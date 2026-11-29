@@ -1,4 +1,4 @@
-
+<?xml version="1.0" encoding="utf-8"?>
 <root xmlns:msprop="urn:schemas-microsoft-com:xml-msprop" xmlns:ns1="urn:schemas-microsoft-com:xml-msdata" xmlns:xs="http://www.w3.org/2001/XMLSchema">
   <xs:schema id="root">
     <xs:element name="root" ns1:IsDataSet="true">
@@ -451,7 +451,7 @@
   <data name="dash_reports" xml:space="preserve">
     <value>Reports</value>
   </data>
-<data name="without_customer" xml:space="preserve">
+  <data name="without_customer" xml:space="preserve">
     <value>Without Customer</value>
 </data>
   <data name="dialog_cancel" xml:space="preserve">
@@ -1008,7 +1008,7 @@ Scan items and enter physical quantities.</value>
   <data name="login_trial_expired" xml:space="preserve">
     <value>Trial expired</value>
   </data>
-<data name="login_trial_title" xml:space="preserve">
+  <data name="login_trial_title" xml:space="preserve">
     <value>Free Trial</value>
   </data>
   <data name="login_trial_need_internet" xml:space="preserve">
@@ -1113,7 +1113,7 @@ Scan items and enter physical quantities.</value>
   <data name="nav_sales_wholesale" xml:space="preserve">
     <value>Point of Sale</value>
   </data>
-<data name="nav_settings" xml:space="preserve">
+  <data name="nav_settings" xml:space="preserve">
         <value>Settings</value>
     </data>
   <data name="nav_add_tab" xml:space="preserve">
@@ -2351,7 +2351,7 @@ Current version: {0}</value>
   <data name="settings_password_updated" xml:space="preserve">
     <value>Password updated.</value>
   </data>
-<data name="settings_passwords_not_match" xml:space="preserve">
+  <data name="settings_passwords_not_match" xml:space="preserve">
     <value>Passwords do not match.</value>
   </data>
   <data name="settings_password_update_failed" xml:space="preserve">
@@ -2381,7 +2381,7 @@ Current version: {0}</value>
   <data name="settings_print_saved" xml:space="preserve">
     <value>Print settings saved successfully.</value>
   </data>
-<data name="settings_print_title" xml:space="preserve">
+  <data name="settings_print_title" xml:space="preserve">
         <value>Print Settings</value>
     </data>
   <data name="settings_print_columns_title" xml:space="preserve">
@@ -3871,7 +3871,7 @@ Press 'Install' to apply the update.</value>
   <data name="wholesale_shortcut_f5" xml:space="preserve">
         <value>[F5: Validate]</value>
     </data>
-<data name="wholesale_shortcut_f6" xml:space="preserve">
+  <data name="wholesale_shortcut_f6" xml:space="preserve">
         <value>[F6: Filter]</value>
     </data>
   <data name="wholesale_shortcut_f7" xml:space="preserve">
@@ -5628,39 +5628,6 @@ Message: {0}</value>
   <data name="settings_show_price4_field" xml:space="preserve">
     <value>Show Price 4 in product dialog</value>
   </data>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
   <data name="register_window_title" xml:space="preserve">
     <value>Create Site Account</value>
   </data>
@@ -5802,9 +5769,9 @@ Message: {0}</value>
   <data name="settings_print_tva_col_price_ht" xml:space="preserve">
     <value>Show column: price excl. tax</value>
   </data>
-	<data name="settings_print_tva_col_rate" xml:space="preserve">
+  <data name="settings_print_tva_col_rate" xml:space="preserve">
     <value>Show column: TVA rate</value>
-	</data>  
+	</data>
   <data name="settings_print_tva_total_ttc" xml:space="preserve">
     <value>Show total including tax (TTC)</value>
   </data>
@@ -6172,7 +6139,8 @@ Message: {0}</value>
     <value>Customer {0} has exceeded the credit ceiling ({1:N2} DA). Current balance: {2:N2} DA.</value>
   </data>
   <data name="sale_confirm_credit_continue" xml:space="preserve">
-    <value>Customer debt after this invoice will be {0:N2} DA, exceeding the credit ceiling ({1:N2} DA).&#xA;Do you want to confirm continuing the sale on credit?</value>
+    <value>Customer debt after this invoice will be {0:N2} DA, exceeding the credit ceiling ({1:N2} DA).
+Do you want to confirm continuing the sale on credit?</value>
   </data>
   <data name="sale_admin_override_required" xml:space="preserve">
     <value>Credit ceiling exceeded. Completing sale requires admin authorization.</value>
@@ -6241,10 +6209,17 @@ Message: {0}</value>
     <value>Min Stock</value>
   </data>
   <data name="supplier_order_whatsapp_template" xml:space="preserve">
-    <value>Hello {fournisseur},&#xA;Please find attached our purchase order #{order_no}.&#xA;Items: {items_count}&#xA;Estimated Total: {total} DA&#xA;Thank you, {shop}</value>
+    <value>Hello {fournisseur},
+Please find attached our purchase order #{order_no}.
+Items: {items_count}
+Estimated Total: {total} DA
+Thank you, {shop}</value>
   </data>
   <data name="supplier_statement_whatsapp_template" xml:space="preserve">
-    <value>Hello {fournisseur},&#xA;Please find attached our account statement as of {date}.&#xA;Total Purchases: {credit} DA | Total Paid: {versement} DA | Remaining Balance: {reste} DA.&#xA;Regards, {shop}</value>
+    <value>Hello {fournisseur},
+Please find attached our account statement as of {date}.
+Total Purchases: {credit} DA | Total Paid: {versement} DA | Remaining Balance: {reste} DA.
+Regards, {shop}</value>
   </data>
   <data name="send_supplier_statement_title" xml:space="preserve">
     <value>Supplier Account Statement</value>
@@ -6322,7 +6297,9 @@ Message: {0}</value>
     <value>Copy Link</value>
   </data>
   <data name="qr_copy_url_success" xml:space="preserve">
-    <value>Link copied to clipboard successfully!&#x0a;&#x0a;{0}</value>
+    <value>Link copied to clipboard successfully!
+
+{0}</value>
   </data>
   <data name="whats_new_title" xml:space="preserve">
     <value>What's New in Version {0}</value>
@@ -6489,7 +6466,6 @@ Message: {0}</value>
   <data name="qr_btn_enable_funnel" xml:space="preserve">
     <value>Enable Funnel in Tailscale Account</value>
   </data>
-
   <data name="supplier_order_filter_supplier" xml:space="preserve">
     <value>Filter by Supplier</value>
   </data>
@@ -6566,9 +6542,51 @@ Message: {0}</value>
     <value>Qty Only (Prices Hidden)</value>
   </data>
   <data name="supplier_order_browse_supplier_items" xml:space="preserve">
-    <value>Browse {0}&apos;s products</value>
+    <value>Browse {0}'s products</value>
   </data>
   <data name="supplier_order_already_received_hint" xml:space="preserve">
     <value>This order was already linked to purchase invoice #{0}. Transfer again anyway?</value>
+  </data>
+  <data name="checkout_title" xml:space="preserve">
+    <value>Confirm Payment &amp; Invoice</value>
+  </data>
+  <data name="checkout_old_debt" xml:space="preserve">
+    <value>Previous Debt</value>
+  </data>
+  <data name="checkout_invoice_net" xml:space="preserve">
+    <value>Invoice Net</value>
+  </data>
+  <data name="checkout_total_due" xml:space="preserve">
+    <value>Total Due</value>
+  </data>
+  <data name="checkout_paid_amount" xml:space="preserve">
+    <value>Paid Amount (Versement)</value>
+  </data>
+  <data name="checkout_remaining_after" xml:space="preserve">
+    <value>Balance After Save:</value>
+  </data>
+  <data name="checkout_preset_credit" xml:space="preserve">
+    <value>Credit (0)</value>
+  </data>
+  <data name="checkout_preset_invoice" xml:space="preserve">
+    <value>Invoice ({0:N0})</value>
+  </data>
+  <data name="checkout_preset_old" xml:space="preserve">
+    <value>Old ({0:N0})</value>
+  </data>
+  <data name="checkout_preset_all" xml:space="preserve">
+    <value>All ({0:N0})</value>
+  </data>
+  <data name="checkout_note_hint" xml:space="preserve">
+    <value>Payment note (optional, max 50 chars)</value>
+  </data>
+  <data name="checkout_overpay_warning" xml:space="preserve">
+    <value>Warning: Paid amount ({0:N2}) exceeds total due ({1:N2}) by {2:N2}. Continue?</value>
+  </data>
+  <data name="wholesale_discount_label" xml:space="preserve">
+    <value>Discount:</value>
+  </data>
+  <data name="wholesale_subtotal_label" xml:space="preserve">
+    <value>Subtotal:</value>
   </data>
 </root>

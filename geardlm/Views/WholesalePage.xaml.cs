@@ -8,6 +8,7 @@ using System.ComponentModel;
 using System.Collections.ObjectModel;
 using System.Data;
 using System.Drawing.Printing;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Windows;
@@ -65,6 +66,7 @@ namespace Nexus.Views
         private List<CustomerItem>? _customers;
         private CustomerItem? _selectedClient;
         private bool _isSaving;
+        private decimal _discount = 0m;
 
         public WholesalePage()
         {
@@ -1408,12 +1410,33 @@ namespace Nexus.Views
         #endregion
 
         #region Cart Management
+        private void UpdateTotalLabelsOnly()
+        {
+            decimal subTotal = _selectedProducts.Sum(p => p.Montant);
+            decimal netTotal = Math.Max(0m, subTotal - _discount);
+            if (lblSubTotalAmount != null)
+                lblSubTotalAmount.Text = $"{subTotal:N2} DA";
+            lblTotalAmount.Text = $"{netTotal:N2} DA";
+        }
+
+        private void TxtDiscount_GotFocus(object sender, RoutedEventArgs e)
+        {
+            txtDiscount?.Dispatcher.BeginInvoke(new Action(() => txtDiscount.SelectAll()));
+        }
+
+        private void TxtDiscount_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            string raw = (txtDiscount?.Text ?? "").Trim().Replace(',', '.');
+            _discount = decimal.TryParse(raw, NumberStyles.Any, CultureInfo.InvariantCulture, out var d) && d >= 0m ? d : 0m;
+            UpdateTotalLabelsOnly();
+        }
+
         private void UpdateUIState()
         {
             itemsCart.ItemsSource = null;
             itemsCart.ItemsSource = _selectedProducts;
             lblSelectedCount.Text = string.Format(Strings.wholesale_cart_count, _selectedProducts.Count);
-            lblTotalAmount.Text = $"{_selectedProducts.Sum(p => p.Montant):N2} DA";
+            UpdateTotalLabelsOnly();
             btnSave.IsEnabled = true;
 
             // Update status bar counters
@@ -1621,6 +1644,8 @@ namespace Nexus.Views
             }
 
             _selectedProducts.Clear();
+            _discount = 0m;
+            if (txtDiscount != null) txtDiscount.Text = "0";
 
             foreach (var p in _allProducts)
                 p.IsSelected = false;
@@ -1728,6 +1753,45 @@ namespace Nexus.Views
             }
         }
 
+        private List<WholesaleSaleItem> BuildTicketItems(string invoiceNo, decimal discount, decimal? paidAmount = null, decimal? remainingAmount = null)
+        {
+            string clientName = _isWholesale ? Strings.sale_wholesale_default_client : Strings.sale_retail_passenger;
+            string clientNIF = "", clientICE = "", clientRC = "", clientNIS = "";
+            if (_isWholesale && _selectedClient is CustomerItem c)
+            {
+                clientName = c.Nom_Client;
+                clientNIF = c.NIF;
+                clientICE = c.ICE;
+                clientRC = c.RC;
+                clientNIS = c.NIS;
+            }
+
+            var rawLines = _selectedProducts.Select(p =>
+                new SaleLineInput(p.ID_Article, p.SelectedQuant, p.Unit ?? "", p.CurrentPrice)).ToList();
+            var scaledLines = discount > 0m ? SalesService.ApplyDiscountToLines(rawLines, discount) : rawLines;
+
+            return _selectedProducts.Select((p, idx) => new WholesaleSaleItem
+            {
+                InvoiceNo = invoiceNo,
+                Designation = p.Designation,
+                Reference = p.Reference,
+                Marque = p.Marque,
+                Category = p.Category ?? "",
+                CodeBarres = p.CodeBarres ?? "",
+                Client = clientName,
+                NIF = clientNIF,
+                ClientICE = clientICE,
+                ClientRC = clientRC,
+                ClientNIS = clientNIS,
+                Qty = p.SelectedQuant,
+                Price = scaledLines[idx].UnitPrice,
+                Unit = p.Unit,
+                Date = DateTime.Now,
+                MontantPaye = paidAmount ?? 0m,
+                MontantRestant = remainingAmount ?? 0m
+            }).ToList();
+        }
+
         private async void PreviewTicket(string transactionId)
         {
             try
@@ -1739,52 +1803,14 @@ namespace Nexus.Views
                 }
 
                 var shop = await DatabaseService.GetShopInfoAsync();
-
-                string clientName = _isWholesale ? Strings.sale_wholesale_default_client : Strings.sale_retail_passenger;
-                string clientNIF = "";
-                string clientICE = "";
-                string clientRC = "";
-                string clientNIS = "";
-                if (_isWholesale && _selectedClient is CustomerItem c)
-                {
-                    clientName = c.Nom_Client;
-                    clientNIF = c.NIF;
-                    clientICE = c.ICE;
-                    clientRC = c.RC;
-                    clientNIS = c.NIS;
-                }
-
                 string selectedPrinter = cbPrinters.SelectedItem?.ToString() ?? "";
                 float pageWidth = GetThermalPageWidth(selectedPrinter);
                 if (pageWidth < 0) pageWidth = 227f;
                 string path = Path.Combine(Path.GetTempPath(), $"Ticket_{string.Join("_", transactionId.Split(Path.GetInvalidFileNameChars()))}.pdf");
-                bool wholesale = _isWholesale;
-                var items = new List<WholesaleSaleItem>();
+                var items = BuildTicketItems(transactionId, _discount);
+
                 await Task.Run(() =>
                 {
-
-                    foreach (var product in _selectedProducts)
-                    {
-                        items.Add(new WholesaleSaleItem
-                        {
-                            InvoiceNo = transactionId,
-                            Designation = product.Designation,
-                            Reference = product.Reference,
-                            Marque = product.Marque,
-                            Category = product.Category ?? "",
-                            CodeBarres = product.CodeBarres ?? "",
-                            Client = clientName,
-                            NIF = clientNIF,
-                            ClientICE = clientICE,
-                            ClientRC = clientRC,
-                            ClientNIS = clientNIS,
-                            Qty = product.SelectedQuant,
-                            Price = product.CurrentPrice,
-                            Unit = product.Unit,
-                            Date = DateTime.Now
-                        });
-                    }
-
                     var doc = new ThermalTicketReport(items, shop,
                         () => Strings.sale_wholesale_ticket_title,
                         () => string.Format(Strings.sale_invoice_ref, transactionId),
@@ -1883,34 +1909,64 @@ namespace Nexus.Views
                 }
             }
 
-            // 2. Customer Credit Ceiling & Debt Block Policy check
+            decimal subTotal = _selectedProducts.Sum(p => p.Montant);
+            decimal discount = Math.Max(0m, _discount);
+            decimal netTotal = Math.Max(0m, subTotal - discount);
+            decimal oldDebt = 0m;
+            decimal paidAmount = netTotal;
+            string? paymentNote = null;
+
+            // 2. Customer Checkout Modal (only when a named customer is selected; walk-in saves direct cash)
             if (_selectedClient != null && _selectedClient.ID_Client > 0)
             {
-                decimal saleTotal = _selectedProducts.Sum(p => p.Montant);
-                decimal currentDebt = _selectedClient.Remise;
-                decimal projectedDebt = currentDebt + saleTotal;
-
+                oldDebt = _selectedClient.Remise;
                 try
                 {
-                    var policy = await SalesService.GetCreditPolicyAsync();
-                    if (policy is { AlertEnabled: true } p && projectedDebt > p.CreditCeiling)
-                    {
-                        if (p.BlockPolicy == 0) // Warn cashier with confirmation
-                        {
-                            var ans = MessageBox.Show(string.Format(Strings.sale_confirm_credit_continue, projectedDebt, p.CreditCeiling),
-                                Strings.sale_alert_credit_exceeded_title, MessageBoxButton.YesNo, MessageBoxImage.Warning);
-                            if (ans != MessageBoxResult.Yes) return;
-                        }
-                        else if (p.BlockPolicy == 1) // Strict Admin Password override
-                        {
-                            MessageBox.Show(Strings.sale_admin_override_required,
-                                Strings.sale_alert_credit_exceeded_title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                            bool auth = await VerifyAdminPasswordAsync();
-                            if (!auth) return;
-                        }
-                    }
+                    var dtDebt = await DatabaseService.QueryAsync(
+                        "SELECT COALESCE(Remise, 0) FROM Clients WHERE ID_Client = @id",
+                        new[] { new FbParameter("@id", _selectedClient.ID_Client) });
+                    if (dtDebt != null && dtDebt.Rows.Count > 0 && dtDebt.Rows[0][0] != DBNull.Value)
+                        oldDebt = Convert.ToDecimal(dtDebt.Rows[0][0], CultureInfo.InvariantCulture);
                 }
                 catch { }
+
+                var payDlg = new CheckoutPaymentDialog(_selectedClient.Nom_Client, nFacture, oldDebt, netTotal, netTotal)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+                if (payDlg.ShowDialog() != true)
+                    return;
+
+                paidAmount = payDlg.PaidAmount;
+                paymentNote = payDlg.PaymentNote;
+
+                // Credit Ceiling check when this invoice adds unpaid debt
+                decimal invoiceUnpaid = Math.Max(0m, netTotal - paidAmount);
+                decimal projectedDebt = oldDebt + invoiceUnpaid;
+                if (invoiceUnpaid > 0m)
+                {
+                    try
+                    {
+                        var policy = await SalesService.GetCreditPolicyAsync();
+                        if (policy is { AlertEnabled: true } p && projectedDebt > p.CreditCeiling)
+                        {
+                            if (p.BlockPolicy == 0)
+                            {
+                                var ans = MessageBox.Show(string.Format(Strings.sale_confirm_credit_continue, projectedDebt, p.CreditCeiling),
+                                    Strings.sale_alert_credit_exceeded_title, MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                                if (ans != MessageBoxResult.Yes) return;
+                            }
+                            else if (p.BlockPolicy == 1)
+                            {
+                                MessageBox.Show(Strings.sale_admin_override_required,
+                                    Strings.sale_alert_credit_exceeded_title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                                bool auth = await VerifyAdminPasswordAsync();
+                                if (!auth) return;
+                            }
+                        }
+                    }
+                    catch { }
+                }
             }
 
             _isSaving = true;
@@ -1921,7 +1977,7 @@ namespace Nexus.Views
                 var saleLines = _selectedProducts.Select(p =>
                     new SaleLineInput(p.ID_Article, p.SelectedQuant, p.Unit ?? "", p.CurrentPrice)).ToList();
 
-                await SalesService.RecordSaleAsync(nFacture, idClient, UserSession.UserID, saleLines);
+                await SalesService.RecordSaleWithPaymentAsync(nFacture, idClient, UserSession.UserID, saleLines, discount, paidAmount, paymentNote);
 
                 lblStatusText.Text = string.Format(Strings.sale_recorded, nFacture);
                 await ShowSuccessFeedback();
@@ -1929,35 +1985,8 @@ namespace Nexus.Views
                 if (chkPrintTicket.IsChecked == true)
                 {
                     string selectedPrinter = cbPrinters.SelectedItem?.ToString() ?? "";
-                    var items = _selectedProducts.Select(p =>
-                    {
-                        string clientName = _isWholesale ? Strings.sale_wholesale_default_client : Strings.sale_retail_passenger;
-                        string nif = "", ice = "", rc = "", nis = "";
-                        if (_isWholesale && _selectedClient is CustomerItem c)
-                        {
-                            clientName = c.Nom_Client;
-                            nif = c.NIF; ice = c.ICE; rc = c.RC; nis = c.NIS;
-                        }
-                        return new WholesaleSaleItem
-                        {
-                            InvoiceNo = nFacture,
-                            Designation = p.Designation,
-                            Reference = p.Reference,
-                            Marque = p.Marque,
-                            Category = p.Category ?? "",
-                            CodeBarres = p.CodeBarres ?? "",
-                            Client = clientName,
-                            NIF = nif,
-                            ClientICE = ice,
-                            ClientRC = rc,
-                            ClientNIS = nis,
-                            Qty = p.SelectedQuant,
-                            Price = p.CurrentPrice,
-                            Unit = p.Unit,
-                            Date = DateTime.Now
-                        };
-                    }).ToList();
-                    bool wholesale = _isWholesale;
+                    decimal ticketRemaining = idClient > 0 ? Math.Max(0m, oldDebt + netTotal - paidAmount) : 0m;
+                    var items = BuildTicketItems(nFacture, discount, paidAmount, ticketRemaining);
                     _ = PrintTicketAsync(items, nFacture, selectedPrinter,
                         () => Strings.sale_ticket_wholesale,
                         () => string.Format(Strings.sale_invoice_ref, nFacture));
@@ -1965,6 +1994,8 @@ namespace Nexus.Views
 
                 var soldArticleIds = _selectedProducts.Select(p => p.ID_Article).ToList();
                 _selectedProducts.Clear();
+            _discount = 0m;
+            if (txtDiscount != null) txtDiscount.Text = "0";
                 _selectedClient = null;
                 if (lblSelectedClient != null) lblSelectedClient.Text = Strings.pos_no_client;
                 if (bdClientDebt != null) bdClientDebt.Visibility = Visibility.Collapsed;
@@ -2099,20 +2130,7 @@ namespace Nexus.Views
                 string transactionId = _currentInvoiceNumber;
                 string path = Path.Combine(Path.GetTempPath(), $"Facture_{string.Join("_", transactionId.Split(Path.GetInvalidFileNameChars()))}.pdf");
 
-                var items = _selectedProducts.Select(p => new WholesaleSaleItem
-                {
-                    InvoiceNo = transactionId,
-                    Designation = p.Designation,
-                    Reference = p.Reference,
-                    Marque = p.Marque,
-                    Category = p.Category ?? "",
-                    CodeBarres = p.CodeBarres ?? "",
-                    Client = clientName,
-                    Qty = p.SelectedQuant,
-                    Price = p.CurrentPrice,
-                    Unit = p.Unit,
-                    Date = DateTime.Now
-                }).ToList();
+                var items = BuildTicketItems(transactionId, _discount);
 
                 await Task.Run(() =>
                 {
@@ -2123,7 +2141,7 @@ namespace Nexus.Views
                     doc.GeneratePdf(path);
                 });
 
-                decimal total = _selectedProducts.Sum(p => p.SelectedQuant * p.CurrentPrice);
+                decimal total = items.Sum(p => p.Qty * p.Price);
                 decimal paid = total;
                 decimal remaining = 0m;
                 decimal ancienCredit = 0m;

@@ -937,7 +937,7 @@ namespace Nexus.Views
             {
                 await DatabaseService.ExecuteAsync(
                     "UPDATE Fournisseurs SET Nom = @nom, Phone = @phone, Address = @address, " +
-                    "NIF = @nif, ICE = @ice, RC = @rc, NIS = @nis, Email = @email, Credit = @credit, Versement = @versement, Notes = @notes " +
+                    "NIF = @nif, ICE = @ice, RC = @rc, NIS = @nis, Email = @email, Notes = @notes " +
                     "WHERE ID_Fournisseurs = @id",
                     new[]
                     {
@@ -950,9 +950,6 @@ namespace Nexus.Views
                         new FbParameter("@ice", string.IsNullOrWhiteSpace(dialog.Ice) ? (object)DBNull.Value : dialog.Ice),
                         new FbParameter("@rc", string.IsNullOrWhiteSpace(dialog.Rc) ? (object)DBNull.Value : dialog.Rc),
                         new FbParameter("@nis", string.IsNullOrWhiteSpace(dialog.Nis) ? (object)DBNull.Value : dialog.Nis),
-                        new FbParameter("@credit", dialog.Credit),
-                        new FbParameter("@versement", dialog.Versement),
-                        
                         new FbParameter("@notes", string.IsNullOrWhiteSpace(dialog.Notes) ? (object)DBNull.Value : dialog.Notes)
                     });
 

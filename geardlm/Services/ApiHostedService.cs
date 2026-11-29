@@ -672,6 +672,47 @@ namespace Nexus.Services
                                 await context.Response.Body.WriteAsync(pdfBytes, 0, pdfBytes.Length);
                             });
 
+                            endpoints.MapGet("/api/reports/analytics", async context =>
+                            {
+                                var qsMap = context.Request.Query.ToDictionary(k => k.Key, v => v.Value.FirstOrDefault() ?? "", StringComparer.OrdinalIgnoreCase);
+                                var (statusCode, json) = await HandleAnalyticsApiAsync(qsMap);
+                                context.Response.StatusCode = statusCode;
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                await context.Response.WriteAsync(json);
+                            });
+
+                            endpoints.MapGet("/api/reports/sales-summary-pdf", async context =>
+                            {
+                                var qsMap = context.Request.Query.ToDictionary(k => k.Key, v => v.Value.FirstOrDefault() ?? "", StringComparer.OrdinalIgnoreCase);
+                                var pdfBytes = await HandleSummaryPdfBytesAsync(isPurchase: false, qsMap);
+                                if (pdfBytes == null || pdfBytes.Length == 0)
+                                {
+                                    context.Response.StatusCode = 404;
+                                    context.Response.ContentType = "application/json; charset=utf-8";
+                                    await context.Response.WriteAsync("{\"success\":false,\"error\":\"No sales found in range\"}");
+                                    return;
+                                }
+                                context.Response.ContentType = "application/pdf";
+                                context.Response.Headers["Content-Disposition"] = "inline; filename=\"SalesSummary.pdf\"";
+                                await context.Response.Body.WriteAsync(pdfBytes, 0, pdfBytes.Length);
+                            });
+
+                            endpoints.MapGet("/api/reports/purchase-summary-pdf", async context =>
+                            {
+                                var qsMap = context.Request.Query.ToDictionary(k => k.Key, v => v.Value.FirstOrDefault() ?? "", StringComparer.OrdinalIgnoreCase);
+                                var pdfBytes = await HandleSummaryPdfBytesAsync(isPurchase: true, qsMap);
+                                if (pdfBytes == null || pdfBytes.Length == 0)
+                                {
+                                    context.Response.StatusCode = 404;
+                                    context.Response.ContentType = "application/json; charset=utf-8";
+                                    await context.Response.WriteAsync("{\"success\":false,\"error\":\"No purchases found in range\"}");
+                                    return;
+                                }
+                                context.Response.ContentType = "application/pdf";
+                                context.Response.Headers["Content-Disposition"] = "inline; filename=\"PurchaseSummary.pdf\"";
+                                await context.Response.Body.WriteAsync(pdfBytes, 0, pdfBytes.Length);
+                            });
+
                             endpoints.MapGet("/api/settings/print", async context =>
                             {
                                 var settings = PrintSettingsManager.GetSettings();
@@ -749,6 +790,7 @@ namespace Nexus.Services
                             MapJsonPost(endpoints, "/api/email/send-statement", HandleSendStatementEmailAsync);
                             MapJsonPost(endpoints, "/api/contacts/save", HandleSaveContactAsync);
                             MapJsonPost(endpoints, "/api/sales/record", HandleRecordSaleApiAsync);
+                            MapJsonPost(endpoints, "/api/purchases/record", HandleRecordPurchaseApiAsync);
                             endpoints.MapGet("/api/settings/gmail", async context =>
                             {
                                 var (statusCode, json) = await HandleGmailSettingsRequestAsync("GET", "");
@@ -1015,6 +1057,27 @@ namespace Nexus.Services
                 return (200, JsonSerializer.Serialize(new { success = true, pdfBase64 = Convert.ToBase64String(pdfBytes) }));
             }
 
+            if (path.Equals("/api/reports/analytics", StringComparison.OrdinalIgnoreCase))
+            {
+                return await HandleAnalyticsApiAsync(ParseQueryString(query));
+            }
+
+            if (path.Equals("/api/reports/sales-summary-pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                var pdfBytes = await HandleSummaryPdfBytesAsync(isPurchase: false, ParseQueryString(query));
+                if (pdfBytes == null || pdfBytes.Length == 0)
+                    return JsonError(404, "No sales found in range");
+                return (200, JsonSerializer.Serialize(new { success = true, pdfBase64 = Convert.ToBase64String(pdfBytes) }));
+            }
+
+            if (path.Equals("/api/reports/purchase-summary-pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                var pdfBytes = await HandleSummaryPdfBytesAsync(isPurchase: true, ParseQueryString(query));
+                if (pdfBytes == null || pdfBytes.Length == 0)
+                    return JsonError(404, "No purchases found in range");
+                return (200, JsonSerializer.Serialize(new { success = true, pdfBase64 = Convert.ToBase64String(pdfBytes) }));
+            }
+
             // 4. Remote Procedure Call (RPC)
             if (path.Equals("/api/rpc", StringComparison.OrdinalIgnoreCase))
             {
@@ -1182,6 +1245,12 @@ namespace Nexus.Services
                 method.Equals("POST", StringComparison.OrdinalIgnoreCase))
             {
                 return await HandleRecordSaleApiAsync(body);
+            }
+
+            if (path.Equals("/api/purchases/record", StringComparison.OrdinalIgnoreCase) &&
+                method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+            {
+                return await HandleRecordPurchaseApiAsync(body);
             }
 
             if (path.Equals("/api/settings/gmail", StringComparison.OrdinalIgnoreCase))
@@ -2115,6 +2184,109 @@ namespace Nexus.Services
             }
         }
 
+        private static async Task<(int StatusCode, string Json)> HandleRecordPurchaseApiAsync(string body)
+        {
+            try
+            {
+                var req = TryDeserialize<RecordPurchaseApiDto>(body);
+                if (req == null || string.IsNullOrWhiteSpace(req.InvoiceNo) || req.Lines == null || req.Lines.Count == 0)
+                    return JsonError(400, "InvoiceNo and purchase lines are required");
+
+                var items = new List<Nexus.Models.PurchaseItem>(req.Lines.Count);
+                foreach (var l in req.Lines)
+                {
+                    if (l.Qty <= 0)
+                        return JsonError(400, "Each purchase line requires Qty > 0");
+
+                    DateTime? expDate = null;
+                    if (!string.IsNullOrWhiteSpace(l.DatePeremption) && DateTime.TryParse(l.DatePeremption, out var dt))
+                        expDate = dt;
+
+                    items.Add(new Nexus.Models.PurchaseItem
+                    {
+                        Reference = l.Reference ?? "",
+                        CodeBarres = l.CodeBarres ?? "",
+                        Designation = l.Designation ?? "",
+                        Marque = l.Marque ?? "",
+                        Category = l.Category ?? "",
+                        Unit = string.IsNullOrWhiteSpace(l.Unit) ? "Pcs" : l.Unit.Trim(),
+                        Qty = l.Qty,
+                        Price = Math.Max(0m, l.Price),
+                        PrixGros = Math.Max(0m, l.PrixGros),
+                        PrixDetail = Math.Max(0m, l.PrixDetail),
+                        StockMin = l.StockMin,
+                        Tva = l.Tva,
+                        DatePeremption = expDate
+                    });
+                }
+
+                int? supplierId = req.SupplierId.GetValueOrDefault() > 0 ? req.SupplierId!.Value : null;
+                decimal paidAmount = supplierId.HasValue ? Math.Max(0m, req.PaidAmount) : 0m;
+
+                await PurchaseService.RecordPurchaseWithPaymentAsync(
+                    req.InvoiceNo.Trim(),
+                    supplierId,
+                    req.UserId,
+                    items,
+                    paidAmount,
+                    req.PaymentNotes);
+
+                return (200, JsonSerializer.Serialize(new { success = true, invoiceNo = req.InvoiceNo.Trim() }));
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiPurchases", "Failed to record atomic purchase.", ex);
+                return JsonError(500, ex.Message);
+            }
+        }
+
+        private static (DateTime From, DateTime To) ParseDateRangeQuery(Dictionary<string, string> qs)
+        {
+            DateTime to = DateTime.Today;
+            DateTime from = DateTime.Today.AddDays(-7);
+            if (qs.TryGetValue("from", out var fs) && DateTime.TryParse(fs, out var parsedFrom))
+                from = parsedFrom.Date;
+            if (qs.TryGetValue("to", out var ts) && DateTime.TryParse(ts, out var parsedTo))
+                to = parsedTo.Date;
+            if (to < from) to = from;
+            return (from, to);
+        }
+
+        private static async Task<(int StatusCode, string Json)> HandleAnalyticsApiAsync(Dictionary<string, string> qs)
+        {
+            try
+            {
+                string mode = qs.TryGetValue("type", out var t) ? t : "sales";
+                var (from, to) = ParseDateRangeQuery(qs);
+                var data = await InvoiceReportApiService.GetAnalyticsReportAsync(mode, from, to);
+                return (200, JsonSerializer.Serialize(new { success = true, data }));
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiReports", "Failed loading analytics report.", ex);
+                return JsonError(500, ex.Message);
+            }
+        }
+
+        private static async Task<byte[]?> HandleSummaryPdfBytesAsync(bool isPurchase, Dictionary<string, string> qs)
+        {
+            var (from, to) = ParseDateRangeQuery(qs);
+            string? search = qs.TryGetValue("q", out var q) && !string.IsNullOrWhiteSpace(q) ? q : null;
+            string lang = qs.TryGetValue("lang", out var l) ? l : "";
+            var options = new InvoicePdfOptions
+            {
+                Language = string.IsNullOrEmpty(lang) ? null : lang,
+                DisableLogo = qs.TryGetValue("nologo", out var nl) && nl == "1" ? true : null
+            };
+
+            string idKey = isPurchase ? "supplierId" : "clientId";
+            int? entityId = qs.TryGetValue(idKey, out var idStr) && int.TryParse(idStr, out int parsedId) ? parsedId : null;
+
+            return isPurchase
+                ? await InvoiceReportApiService.GeneratePurchaseSummaryPdfAsync(from, to, entityId, search, options)
+                : await InvoiceReportApiService.GenerateSalesSummaryPdfAsync(from, to, entityId, search, options);
+        }
+
         private static async Task<(int StatusCode, string Json)> HandleOrdersListAsync(Dictionary<string, string> qs)
         {
             try
@@ -2591,5 +2763,32 @@ namespace Nexus.Services
         public decimal Quant { get; set; }
         public string Unit { get; set; } = "Pcs";
         public decimal UnitPrice { get; set; }
+    }
+
+    public class RecordPurchaseApiDto
+    {
+        public string InvoiceNo { get; set; } = "";
+        public int? SupplierId { get; set; }
+        public int UserId { get; set; }
+        public decimal PaidAmount { get; set; }
+        public string? PaymentNotes { get; set; }
+        public List<RecordPurchaseLineDto> Lines { get; set; } = new();
+    }
+
+    public class RecordPurchaseLineDto
+    {
+        public string Reference { get; set; } = "";
+        public string CodeBarres { get; set; } = "";
+        public string Designation { get; set; } = "";
+        public string Marque { get; set; } = "";
+        public string Category { get; set; } = "";
+        public string Unit { get; set; } = "Pcs";
+        public decimal Qty { get; set; }
+        public decimal Price { get; set; }
+        public decimal PrixGros { get; set; }
+        public decimal PrixDetail { get; set; }
+        public decimal? StockMin { get; set; }
+        public decimal? Tva { get; set; }
+        public string? DatePeremption { get; set; }
     }
 }

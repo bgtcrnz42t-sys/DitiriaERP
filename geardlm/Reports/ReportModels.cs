@@ -145,7 +145,7 @@ namespace Nexus.Reports
         public decimal Credit { get; set; }
         public decimal Versement { get; set; }
         public decimal Remise { get; set; }
-        public decimal Balance => Credit - Versement - Remise;
+        public decimal Balance => Credit - Versement;
         
         // For payment mode
         public DateTime Date { get; set; }

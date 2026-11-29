@@ -6182,7 +6182,8 @@
     <value>الزبون {0} تجاوز سقف الائتمان المحدد ({1:N0} دج). الرصيد المستحق الحالي: {2:N0} دج.</value>
   </data>
   <data name="sale_confirm_credit_continue" xml:space="preserve">
-    <value>رصيد الزبون بعد هذه الفاتورة سيكون ({0:N0} دج)، وهو يتجاوز سقف الائتمان ({1:N0} دج).&#xA;هل تريد تأكيد إتمام عملية البيع بالدين؟</value>
+    <value>رصيد الزبون بعد هذه الفاتورة سيكون ({0:N0} دج)، وهو يتجاوز سقف الائتمان ({1:N0} دج).
+هل تريد تأكيد إتمام عملية البيع بالدين؟</value>
   </data>
   <data name="sale_admin_override_required" xml:space="preserve">
     <value>تجاوز الزبون سقف الائتمان. يتطلب إتمام البيع بالدين موافقة المدير بكلمة المرور.</value>
@@ -6251,10 +6252,17 @@
     <value>الحد الأدنى</value>
   </data>
   <data name="supplier_order_whatsapp_template" xml:space="preserve">
-    <value>مرحبا {fournisseur}،&#xA;تجدون مرفقا طلبية الشراء رقم #{order_no}.&#xA;عدد المواد: {items_count}&#xA;المبلغ التقديري: {total} دج&#xA;شكرا، {shop}</value>
+    <value>مرحبا {fournisseur}،
+تجدون مرفقا طلبية الشراء رقم #{order_no}.
+عدد المواد: {items_count}
+المبلغ التقديري: {total} دج
+شكرا، {shop}</value>
   </data>
   <data name="supplier_statement_whatsapp_template" xml:space="preserve">
-    <value>مرحبا {fournisseur}،&#xA;تجدون مرفقا كشف الحساب بتاريخ {date}.&#xA;مجموع المشتريات: {credit} دج | المدفوع: {versement} دج | الرصيد المتبقي: {reste} دج.&#xA;تحياتنا، {shop}</value>
+    <value>مرحبا {fournisseur}،
+تجدون مرفقا كشف الحساب بتاريخ {date}.
+مجموع المشتريات: {credit} دج | المدفوع: {versement} دج | الرصيد المتبقي: {reste} دج.
+تحياتنا، {shop}</value>
   </data>
   <data name="send_supplier_statement_title" xml:space="preserve">
     <value>كشف حساب المورد</value>
@@ -6332,7 +6340,9 @@
     <value>نسخ الرابط</value>
   </data>
   <data name="qr_copy_url_success" xml:space="preserve">
-    <value>تم نسخ الرابط إلى الحافظة بنجاح!&#x0a;&#x0a;{0}</value>
+    <value>تم نسخ الرابط إلى الحافظة بنجاح!
+
+{0}</value>
   </data>
   <data name="whats_new_title" xml:space="preserve">
     <value>ما الجديد في الإصدار {0}</value>
@@ -6499,7 +6509,6 @@
   <data name="qr_btn_enable_funnel" xml:space="preserve">
     <value>تفعيل ميزة Funnel في الحساب</value>
   </data>
-
   <data name="supplier_order_filter_supplier" xml:space="preserve">
     <value>منتجات المورد فقط</value>
   </data>
@@ -6580,5 +6589,47 @@
   </data>
   <data name="supplier_order_already_received_hint" xml:space="preserve">
     <value>هذه الطلبية مرتبطة مسبقاً بفاتورة الشراء #{0}. هل تريد نقلها مرة أخرى؟</value>
+  </data>
+  <data name="checkout_title" xml:space="preserve">
+    <value>تأكيد الدفع وحفظ الفاتورة</value>
+  </data>
+  <data name="checkout_old_debt" xml:space="preserve">
+    <value>الدين القديم</value>
+  </data>
+  <data name="checkout_invoice_net" xml:space="preserve">
+    <value>صافي الفاتورة</value>
+  </data>
+  <data name="checkout_total_due" xml:space="preserve">
+    <value>المستحق الكلي</value>
+  </data>
+  <data name="checkout_paid_amount" xml:space="preserve">
+    <value>المبلغ المدفوع (Versement)</value>
+  </data>
+  <data name="checkout_remaining_after" xml:space="preserve">
+    <value>الرصيد المتبقي بعد الحفظ:</value>
+  </data>
+  <data name="checkout_preset_credit" xml:space="preserve">
+    <value>دين (0)</value>
+  </data>
+  <data name="checkout_preset_invoice" xml:space="preserve">
+    <value>الفاتورة ({0:N0})</value>
+  </data>
+  <data name="checkout_preset_old" xml:space="preserve">
+    <value>القديم ({0:N0})</value>
+  </data>
+  <data name="checkout_preset_all" xml:space="preserve">
+    <value>الكل ({0:N0})</value>
+  </data>
+  <data name="checkout_note_hint" xml:space="preserve">
+    <value>ملاحظة التسديد (اختياري، 50 حرفاً كحد أقصى)</value>
+  </data>
+  <data name="checkout_overpay_warning" xml:space="preserve">
+    <value>تنبيه: المبلغ المدفوع ({0:N2}) يتجاوز المستحق الكلي ({1:N2}) بفائض ({2:N2}). هل تريد المتابعة؟</value>
+  </data>
+  <data name="wholesale_discount_label" xml:space="preserve">
+    <value>الخصم:</value>
+  </data>
+  <data name="wholesale_subtotal_label" xml:space="preserve">
+    <value>المجموع:</value>
   </data>
 </root>

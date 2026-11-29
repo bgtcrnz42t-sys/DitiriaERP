@@ -17463,5 +17463,19 @@ public static string report_purchase {
         public static string supplier_order_qty_only_badge => ResourceManager.GetString("supplier_order_qty_only_badge", resourceCulture) ?? "Qty Only (Prices Hidden)";
         public static string supplier_order_browse_supplier_items => ResourceManager.GetString("supplier_order_browse_supplier_items", resourceCulture) ?? "Browse {0}'s products";
         public static string supplier_order_already_received_hint => ResourceManager.GetString("supplier_order_already_received_hint", resourceCulture) ?? "This order was already linked to purchase invoice #{0}. Transfer again anyway?";
+        public static string checkout_title => ResourceManager.GetString("checkout_title", resourceCulture) ?? "Confirm Payment & Invoice";
+        public static string checkout_old_debt => ResourceManager.GetString("checkout_old_debt", resourceCulture) ?? "Previous Debt";
+        public static string checkout_invoice_net => ResourceManager.GetString("checkout_invoice_net", resourceCulture) ?? "Invoice Net";
+        public static string checkout_total_due => ResourceManager.GetString("checkout_total_due", resourceCulture) ?? "Total Due";
+        public static string checkout_paid_amount => ResourceManager.GetString("checkout_paid_amount", resourceCulture) ?? "Paid Amount (Versement)";
+        public static string checkout_remaining_after => ResourceManager.GetString("checkout_remaining_after", resourceCulture) ?? "Balance After Save:";
+        public static string checkout_preset_credit => ResourceManager.GetString("checkout_preset_credit", resourceCulture) ?? "Credit (0)";
+        public static string checkout_preset_invoice => ResourceManager.GetString("checkout_preset_invoice", resourceCulture) ?? "Invoice ({0:N0})";
+        public static string checkout_preset_old => ResourceManager.GetString("checkout_preset_old", resourceCulture) ?? "Old ({0:N0})";
+        public static string checkout_preset_all => ResourceManager.GetString("checkout_preset_all", resourceCulture) ?? "All ({0:N0})";
+        public static string checkout_note_hint => ResourceManager.GetString("checkout_note_hint", resourceCulture) ?? "Payment note (optional, max 50 chars)";
+        public static string checkout_overpay_warning => ResourceManager.GetString("checkout_overpay_warning", resourceCulture) ?? "Warning: Paid amount ({0:N2}) exceeds total due ({1:N2}) by {2:N2}. Continue?";
+        public static string wholesale_discount_label => ResourceManager.GetString("wholesale_discount_label", resourceCulture) ?? "Discount:";
+        public static string wholesale_subtotal_label => ResourceManager.GetString("wholesale_subtotal_label", resourceCulture) ?? "Subtotal:";
     }
 }
