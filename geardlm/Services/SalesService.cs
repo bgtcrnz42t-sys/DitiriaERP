@@ -54,21 +54,106 @@ namespace Nexus.Services
             }
         }
 
-        public static async Task RecordSaleAsync(string invoiceNumber, int clientId, int userId, IReadOnlyList<SaleLineInput> lines)
+        /// <summary>
+        /// Scales unit prices proportionally when a positive invoice discount is applied so
+        /// Firebird's computed <c>VentesG.Montant</c> (<c>Quant * Prix_Gros</c>) sums cleanly to the net invoice total.
+        /// </summary>
+        public static List<SaleLineInput> ApplyDiscountToLines(IReadOnlyList<SaleLineInput> lines, decimal discount)
+        {
+            if (lines == null || lines.Count == 0) return new List<SaleLineInput>();
+            if (discount <= 0m) return lines.ToList();
+
+            decimal subTotal = lines.Sum(l => Math.Round(l.Quant * l.UnitPrice, 2, MidpointRounding.AwayFromZero));
+            if (subTotal <= 0m) return lines.ToList();
+
+            decimal targetNet = Math.Max(0m, subTotal - discount);
+            if (targetNet == 0m)
+                return lines.Select(l => l with { UnitPrice = 0m }).ToList();
+
+            decimal ratio = targetNet / subTotal;
+            var scaled = lines.Select(l => l with
+            {
+                UnitPrice = Math.Max(0m, Math.Round(l.UnitPrice * ratio, 2, MidpointRounding.AwayFromZero))
+            }).ToList();
+
+            decimal scaledNet = scaled.Sum(l => Math.Round(l.Quant * l.UnitPrice, 2, MidpointRounding.AwayFromZero));
+            decimal diff = Math.Round(targetNet - scaledNet, 2, MidpointRounding.AwayFromZero);
+
+            if (diff != 0m)
+            {
+                int unitIdx = scaled.FindIndex(l => l.Quant == 1m && l.UnitPrice + diff >= 0m);
+                if (unitIdx >= 0)
+                {
+                    scaled[unitIdx] = scaled[unitIdx] with { UnitPrice = scaled[unitIdx].UnitPrice + diff };
+                }
+                else
+                {
+                    for (int i = 0; i < scaled.Count; i++)
+                    {
+                        var line = scaled[i];
+                        if (line.Quant <= 0m) continue;
+                        decimal deltaUnit = Math.Round(diff / line.Quant, 2, MidpointRounding.AwayFromZero);
+                        if (deltaUnit != 0m && line.UnitPrice + deltaUnit >= 0m)
+                        {
+                            decimal candidateTotal = scaledNet + Math.Round(deltaUnit * line.Quant, 2, MidpointRounding.AwayFromZero);
+                            if (Math.Abs(targetNet - candidateTotal) < Math.Abs(diff))
+                            {
+                                scaled[i] = line with { UnitPrice = line.UnitPrice + deltaUnit };
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return scaled;
+        }
+
+        /// <summary>
+        /// Builds the ordered SQL statements and parameters for an atomic POS sale.
+        /// Any <c>CustomerPayments</c> row is inserted BEFORE <c>VentesG</c> so <c>TRG_VENTEDETAILS_SNAPSHOT_INS</c>
+        /// captures the post-payment <c>Clients.Versement</c> accurately, without redundant <c>UPDATE Clients</c> writes.
+        /// </summary>
+        public static (string[] Commands, FbParameter[][] Params) BuildSaleTransaction(
+            string invoiceNumber,
+            int clientId,
+            int userId,
+            IReadOnlyList<SaleLineInput> lines,
+            decimal discount = 0m,
+            decimal paidAmount = 0m,
+            string? paymentNotes = null)
         {
             if (string.IsNullOrWhiteSpace(invoiceNumber))
                 throw new ArgumentException("Invoice number is required.", nameof(invoiceNumber));
             if (lines == null || lines.Count == 0)
-                return;
+                throw new ArgumentException("At least one sale line is required.", nameof(lines));
 
+            var effectiveLines = ApplyDiscountToLines(lines, discount);
             var commands = new List<string>();
             var paramsList = new List<FbParameter[]>();
+
+            if (clientId > 0 && paidAmount > 0m)
+            {
+                string safeNotes = (paymentNotes ?? $"Facture #{invoiceNumber}").Trim();
+                if (safeNotes.Length > 50) safeNotes = safeNotes.Substring(0, 50);
+
+                commands.Add(
+                    "INSERT INTO CustomerPayments (ID_Client, Versement, Notes, Date_Versement, UserID) " +
+                    "VALUES (@cid, @amount, @notes, CURRENT_TIMESTAMP, @uid)");
+                paramsList.Add(new FbParameter[]
+                {
+                    new("@cid", FbDbType.Integer) { Value = clientId },
+                    new("@amount", FbDbType.Decimal) { Value = paidAmount },
+                    new("@notes", FbDbType.VarChar, 50) { Value = safeNotes },
+                    new("@uid", FbDbType.Integer) { Value = userId }
+                });
+            }
 
             const string insertSql =
                 "INSERT INTO VentesG (UserID, N_Facture, ID_Client, ID_Article, Quant, Unit, Prix_Gros) " +
                 "VALUES (@userId, @nFacture, @idClient, @artic, @quant, @unit, @prix)";
 
-            foreach (var line in lines)
+            foreach (var line in effectiveLines)
             {
                 commands.Add(insertSql);
                 paramsList.Add(new FbParameter[]
@@ -93,7 +178,31 @@ namespace Nexus.Services
                 new("@lu", FbDbType.Integer) { Value = userId }
             });
 
-            await DatabaseService.ExecuteTransactionAsync(commands.ToArray(), paramsList.ToArray());
+            return (commands.ToArray(), paramsList.ToArray());
+        }
+
+        public static async Task RecordSaleAsync(string invoiceNumber, int clientId, int userId, IReadOnlyList<SaleLineInput> lines)
+        {
+            if (lines == null || lines.Count == 0)
+                return;
+
+            await RecordSaleWithPaymentAsync(invoiceNumber, clientId, userId, lines);
+        }
+
+        public static async Task RecordSaleWithPaymentAsync(
+            string invoiceNumber,
+            int clientId,
+            int userId,
+            IReadOnlyList<SaleLineInput> lines,
+            decimal discount = 0m,
+            decimal paidAmount = 0m,
+            string? paymentNotes = null)
+        {
+            if (lines == null || lines.Count == 0)
+                return;
+
+            var (commands, paramsArray) = BuildSaleTransaction(invoiceNumber, clientId, userId, lines, discount, paidAmount, paymentNotes);
+            await DatabaseService.ExecuteTransactionAsync(commands, paramsArray);
         }
     }
 }

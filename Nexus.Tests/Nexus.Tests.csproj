@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\geardlm\Nexus.csproj" />
+    <Compile Include="..\..\Nexus Mobile\Dlm\Helpers\PosSalesHelper.cs" Link="Shared\PosSalesHelper.cs" />
   </ItemGroup>
 
 </Project>

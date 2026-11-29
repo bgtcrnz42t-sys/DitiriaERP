@@ -748,6 +748,7 @@ namespace Nexus.Services
                             MapJsonPost(endpoints, "/api/email/send-invoice", HandleSendInvoiceEmailAsync);
                             MapJsonPost(endpoints, "/api/email/send-statement", HandleSendStatementEmailAsync);
                             MapJsonPost(endpoints, "/api/contacts/save", HandleSaveContactAsync);
+                            MapJsonPost(endpoints, "/api/sales/record", HandleRecordSaleApiAsync);
                             endpoints.MapGet("/api/settings/gmail", async context =>
                             {
                                 var (statusCode, json) = await HandleGmailSettingsRequestAsync("GET", "");
@@ -1175,6 +1176,12 @@ namespace Nexus.Services
                 method.Equals("POST", StringComparison.OrdinalIgnoreCase))
             {
                 return await HandleSaveContactAsync(body);
+            }
+
+            if (path.Equals("/api/sales/record", StringComparison.OrdinalIgnoreCase) &&
+                method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+            {
+                return await HandleRecordSaleApiAsync(body);
             }
 
             if (path.Equals("/api/settings/gmail", StringComparison.OrdinalIgnoreCase))
@@ -2070,6 +2077,44 @@ namespace Nexus.Services
             }
         }
 
+        private static async Task<(int StatusCode, string Json)> HandleRecordSaleApiAsync(string body)
+        {
+            try
+            {
+                var req = TryDeserialize<RecordSaleApiDto>(body);
+                if (req == null || string.IsNullOrWhiteSpace(req.InvoiceNo) || req.Lines == null || req.Lines.Count == 0)
+                    return JsonError(400, "InvoiceNo and sale lines are required");
+
+                var lineInputs = new List<SaleLineInput>(req.Lines.Count);
+                foreach (var l in req.Lines)
+                {
+                    if (l.ArticleId <= 0 || l.Quant <= 0)
+                        return JsonError(400, "Each sale line requires ArticleId > 0 and Quant > 0");
+                    lineInputs.Add(new SaleLineInput(l.ArticleId, l.Quant, string.IsNullOrWhiteSpace(l.Unit) ? "Pcs" : l.Unit.Trim(), Math.Max(0m, l.UnitPrice)));
+                }
+
+                int clientId = req.ClientId.GetValueOrDefault() > 0 ? req.ClientId!.Value : 0;
+                decimal discount = Math.Max(0m, req.Discount);
+                decimal paidAmount = clientId > 0 ? Math.Max(0m, req.PaidAmount) : 0m;
+
+                await SalesService.RecordSaleWithPaymentAsync(
+                    req.InvoiceNo.Trim(),
+                    clientId,
+                    req.UserId,
+                    lineInputs,
+                    discount,
+                    paidAmount,
+                    req.PaymentNotes);
+
+                return (200, JsonSerializer.Serialize(new { success = true, invoiceNo = req.InvoiceNo.Trim() }));
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiSales", "Failed to record mobile POS sale.", ex);
+                return JsonError(500, ex.Message);
+            }
+        }
+
         private static async Task<(int StatusCode, string Json)> HandleOrdersListAsync(Dictionary<string, string> qs)
         {
             try
@@ -2527,5 +2572,24 @@ namespace Nexus.Services
         public int EntityId { get; set; }
         public string? Phone { get; set; }
         public string? Email { get; set; }
+    }
+
+    public class RecordSaleApiDto
+    {
+        public string InvoiceNo { get; set; } = "";
+        public int? ClientId { get; set; }
+        public int UserId { get; set; }
+        public decimal Discount { get; set; }
+        public decimal PaidAmount { get; set; }
+        public string? PaymentNotes { get; set; }
+        public List<RecordSaleLineDto> Lines { get; set; } = new();
+    }
+
+    public class RecordSaleLineDto
+    {
+        public int ArticleId { get; set; }
+        public decimal Quant { get; set; }
+        public string Unit { get; set; } = "Pcs";
+        public decimal UnitPrice { get; set; }
     }
 }
