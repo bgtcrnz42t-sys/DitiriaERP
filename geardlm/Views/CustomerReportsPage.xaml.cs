@@ -306,33 +306,12 @@ namespace Nexus.Views
                     pnlLoading.Visibility = Visibility.Visible;
                     var shop = await GetShopSettings();
 
-                    string sql = $@"
-                        SELECT cp.Date_Versement, c.Nom_Client, cp.Notes, c.Credit, cp.Versement 
-                        FROM CustomerPayments cp 
-                        LEFT JOIN Clients c ON cp.ID_Client = c.ID_Client 
-                        WHERE cp.ID_Client = @id
-                        ORDER BY cp.Date_Versement DESC";
-                    DataTable dtPayments = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@id", row.ID) });
-
-                    DataTable dtC = await DatabaseService.QueryAsync("SELECT Credit FROM Clients WHERE ID_Client = @id", new[] { new FbParameter("@id", row.ID) });
-                    decimal specificCredit = dtC.Rows.Count > 0 ? ToDec(dtC.Rows[0]["Credit"]) : 0m;
+                    var (items, _, specificCredit) = await DebtCycleService.LoadStatementAsync(isSupplier: false, row.ID);
 
                     string path = Path.Combine(Path.GetTempPath(), $"Kashf_Client_{string.Join("_", row.Name.Split(Path.GetInvalidFileNameChars()))}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
 
                     await Task.Run(() =>
                     {
-                        var items = new List<SupplierSummaryItem>();
-                        foreach (DataRow r in dtPayments.Rows)
-                        {
-                            items.Add(new SupplierSummaryItem
-                            {
-                                Date = ToDateTime(r["Date_Versement"]),
-                                Name = ToStr(r["Nom_Client"]),
-                                Notes = ToStr(r["Notes"]),
-                                GlobalCredit = ToDec(r["Credit"]),
-                                Versement = ToDec(r["Versement"])
-                            });
-                        }
                         var report = new CustomerAccountReport(shop, () => Strings.client_report_statement_client, () => string.Format(Strings.client_report_account_statement, row.Name));
                         report.CustomerName = row.Name;
                         report.SummaryItems = items;
@@ -791,27 +770,7 @@ namespace Nexus.Views
 
         private async Task<List<SupplierSummaryItem>> GetPaymentRowsAsync(int clientID)
         {
-            var rows = new List<SupplierSummaryItem>();
-            string sql = $@"
-                SELECT cp.Date_Versement, c.Nom_Client, cp.Notes, c.Credit, cp.Versement 
-                FROM CustomerPayments cp 
-                LEFT JOIN Clients c ON cp.ID_Client = c.ID_Client 
-                WHERE cp.ID_Client = @id
-                ORDER BY cp.Date_Versement DESC";
-
-            DataTable dt = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@id", clientID) });
-            foreach (DataRow r in dt.Rows)
-            {
-                var row = new SupplierSummaryItem
-                {
-                    Date = ToDateTime(r["Date_Versement"]),
-                    Name = ToStr(r["Nom_Client"]),
-                    Notes = ToStr(r["Notes"]),
-                    GlobalCredit = ToDec(r["Credit"]),
-                    Versement = ToDec(r["Versement"])
-                };
-                rows.Add(row);
-            }
+            var (rows, _, _) = await DebtCycleService.LoadStatementAsync(isSupplier: false, clientID);
             return rows;
         }
 

@@ -6589,4 +6589,13 @@ Regards, {shop}</value>
   <data name="wholesale_subtotal_label" xml:space="preserve">
     <value>Subtotal:</value>
   </data>
+  <data name="cycle_status_col" xml:space="preserve">
+    <value>Cycle</value>
+  </data>
+  <data name="cycle_status_active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="cycle_status_settled_fmt" xml:space="preserve">
+    <value>Settled #{0}</value>
+  </data>
 </root>

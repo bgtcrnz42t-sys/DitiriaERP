@@ -365,36 +365,8 @@ namespace Nexus.Services
 
                 if (clientId.HasValue && clientId.Value > 0)
                 {
-                    DataTable dtClient = await DatabaseService.QueryAsync(@"
-                        SELECT Nom_Client, COALESCE(Credit, 0) AS Credit
-                        FROM Clients
-                        WHERE ID_Client = @id", new[] { new FbParameter("@id", clientId.Value) });
-
-                    if (dtClient == null || dtClient.Rows.Count == 0) return null;
-                    specificClientName = dtClient.Rows[0]["Nom_Client"]?.ToString() ?? "";
-                    specificCredit = dtClient.Rows[0]["Credit"] != DBNull.Value ? Convert.ToDecimal(dtClient.Rows[0]["Credit"]) : 0m;
-
-                    DataTable dtPayments = await DatabaseService.QueryAsync(@"
-                        SELECT cp.Date_Versement, c.Nom_Client, cp.Notes, c.Credit, cp.Versement
-                        FROM CustomerPayments cp
-                        LEFT JOIN Clients c ON cp.ID_Client = c.ID_Client
-                        WHERE cp.ID_Client = @id
-                        ORDER BY cp.Date_Versement DESC", new[] { new FbParameter("@id", clientId.Value) });
-
-                    if (dtPayments != null)
-                    {
-                        foreach (DataRow r in dtPayments.Rows)
-                        {
-                            items.Add(new SupplierSummaryItem
-                            {
-                                Date = r["Date_Versement"] != DBNull.Value ? Convert.ToDateTime(r["Date_Versement"]) : DateTime.MinValue,
-                                Name = r["Nom_Client"]?.ToString() ?? specificClientName,
-                                Notes = r["Notes"]?.ToString() ?? "",
-                                GlobalCredit = r["Credit"] != DBNull.Value ? Convert.ToDecimal(r["Credit"]) : specificCredit,
-                                Versement = r["Versement"] != DBNull.Value ? Convert.ToDecimal(r["Versement"]) : 0m
-                            });
-                        }
-                    }
+                    (items, specificClientName, specificCredit) = await DebtCycleService.LoadStatementAsync(isSupplier: false, clientId.Value);
+                    if (string.IsNullOrEmpty(specificClientName)) return null;
                 }
                 else
                 {
@@ -475,36 +447,8 @@ namespace Nexus.Services
 
                 if (supplierId.HasValue && supplierId.Value > 0)
                 {
-                    DataTable dtSupplier = await DatabaseService.QueryAsync(@"
-                        SELECT Nom, COALESCE(Credit, 0) AS Credit
-                        FROM Fournisseurs
-                        WHERE ID_Fournisseurs = @id", new[] { new FbParameter("@id", supplierId.Value) });
-
-                    if (dtSupplier == null || dtSupplier.Rows.Count == 0) return null;
-                    specificSupplierName = dtSupplier.Rows[0]["Nom"]?.ToString() ?? "";
-                    specificCredit = dtSupplier.Rows[0]["Credit"] != DBNull.Value ? Convert.ToDecimal(dtSupplier.Rows[0]["Credit"]) : 0m;
-
-                    DataTable dtPayments = await DatabaseService.QueryAsync(@"
-                        SELECT fp.Date_Versement, f.Nom, fp.Notes, f.Credit, fp.Versement
-                        FROM FournisseurPayments fp
-                        LEFT JOIN Fournisseurs f ON fp.ID_Fournisseurs = f.ID_Fournisseurs
-                        WHERE fp.ID_Fournisseurs = @id
-                        ORDER BY fp.Date_Versement DESC", new[] { new FbParameter("@id", supplierId.Value) });
-
-                    if (dtPayments != null)
-                    {
-                        foreach (DataRow r in dtPayments.Rows)
-                        {
-                            items.Add(new SupplierSummaryItem
-                            {
-                                Date = r["Date_Versement"] != DBNull.Value ? Convert.ToDateTime(r["Date_Versement"]) : DateTime.MinValue,
-                                Name = r["Nom"]?.ToString() ?? specificSupplierName,
-                                Notes = r["Notes"]?.ToString() ?? "",
-                                GlobalCredit = r["Credit"] != DBNull.Value ? Convert.ToDecimal(r["Credit"]) : specificCredit,
-                                Versement = r["Versement"] != DBNull.Value ? Convert.ToDecimal(r["Versement"]) : 0m
-                            });
-                        }
-                    }
+                    (items, specificSupplierName, specificCredit) = await DebtCycleService.LoadStatementAsync(isSupplier: true, supplierId.Value);
+                    if (string.IsNullOrEmpty(specificSupplierName)) return null;
                 }
                 else
                 {

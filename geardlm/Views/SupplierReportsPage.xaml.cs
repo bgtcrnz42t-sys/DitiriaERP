@@ -317,33 +317,12 @@ namespace Nexus.Views
                 pnlLoading.Visibility = Visibility.Visible;
                     var shop = await GetShopSettings();
 
-                    string sql = $@"
-                        SELECT fp.Date_Versement, f.Nom, fp.Notes, f.Credit, fp.Versement 
-                        FROM FournisseurPayments fp 
-                        LEFT JOIN Fournisseurs f ON fp.ID_Fournisseurs = f.ID_Fournisseurs 
-                        WHERE fp.ID_Fournisseurs = @id
-                        ORDER BY fp.Date_Versement DESC";
-                    DataTable dtPayments = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@id", row.ID) });
-
-                    DataTable dtC = await DatabaseService.QueryAsync("SELECT Credit FROM Fournisseurs WHERE ID_Fournisseurs = @id", new[] { new FbParameter("@id", row.ID) });
-                    decimal specificCredit = dtC.Rows.Count > 0 ? ToDec(dtC.Rows[0]["Credit"]) : 0m;
+                    var (items, _, specificCredit) = await DebtCycleService.LoadStatementAsync(isSupplier: true, row.ID);
 
                     string path = Path.Combine(Path.GetTempPath(), $"Kashf_{string.Join("_", row.Name.Split(Path.GetInvalidFileNameChars()))}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
 
                     await Task.Run(() =>
                     {
-                        var items = new List<SupplierSummaryItem>();
-                        foreach (DataRow r in dtPayments.Rows)
-                        {
-                            items.Add(new SupplierSummaryItem
-                            {
-                                Date = ToDateTime(r["Date_Versement"]),
-                                Name = ToStr(r["Nom"]),
-                                Notes = ToStr(r["Notes"]),
-                                GlobalCredit = ToDec(r["Credit"]),
-                                Versement = ToDec(r["Versement"])
-                            });
-                        }
                         var report = new SupplierAccountReport(shop, () => Strings.supplier_report_supplier_statement, () => string.Format(Strings.supplier_report_account_statement, row.Name));
                         report.SupplierName = row.Name;
                         report.SummaryItems = items;
@@ -671,33 +650,54 @@ namespace Nexus.Views
 
         private async Task<List<SupplierSummaryItem>> GetPaymentRowsAsync(int supplierID)
         {
-            var rows = new List<SupplierSummaryItem>();
-            var parms = new List<FbParameter>();
-            string filter = "";
             if (supplierID > 0)
             {
-                filter = "WHERE fp.ID_Fournisseurs = @supplierID";
-                parms.Add(new FbParameter("@supplierID", supplierID));
+                var (cycleRows, _, _) = await DebtCycleService.LoadStatementAsync(isSupplier: true, supplierID);
+                return cycleRows;
             }
-            
-            string sql = $@"
-                SELECT fp.Date_Versement, f.Nom, fp.Notes, f.Credit, fp.Versement 
-                FROM FournisseurPayments fp 
-                LEFT JOIN Fournisseurs f ON fp.ID_Fournisseurs = f.ID_Fournisseurs 
-                {filter}
-                ORDER BY fp.Date_Versement DESC";
 
-            DataTable dt = await DatabaseService.QueryAsync(sql, parms.ToArray());
-            foreach (DataRow r in dt.Rows)
+            var rows = new List<SupplierSummaryItem>();
+            string sql;
+            try
             {
-                var row = new SupplierSummaryItem {
-                    Date = ToDateTime(r["Date_Versement"]),
-                    Name = ToStr(r["Nom"]),
-                    Notes = ToStr(r["Notes"]),
-                    GlobalCredit = ToDec(r["Credit"]),
-                    Versement = ToDec(r["Versement"])
-                };
-                rows.Add(row);
+                sql = @"
+                    SELECT fp.Date_Versement, f.Nom, fp.Notes, f.Credit, fp.Versement 
+                    FROM FournisseurPayments fp 
+                    LEFT JOIN Fournisseurs f ON fp.ID_Fournisseurs = f.ID_Fournisseurs 
+                    WHERE COALESCE(fp.Statut, 1) = 1
+                    ORDER BY fp.Date_Versement DESC";
+                DataTable dt = await DatabaseService.QueryAsync(sql);
+                foreach (DataRow r in dt.Rows)
+                {
+                    rows.Add(new SupplierSummaryItem
+                    {
+                        Date = ToDateTime(r["Date_Versement"]),
+                        Name = ToStr(r["Nom"]),
+                        Notes = ToStr(r["Notes"]),
+                        GlobalCredit = ToDec(r["Credit"]),
+                        Versement = ToDec(r["Versement"])
+                    });
+                }
+            }
+            catch
+            {
+                sql = @"
+                    SELECT fp.Date_Versement, f.Nom, fp.Notes, f.Credit, fp.Versement 
+                    FROM FournisseurPayments fp 
+                    LEFT JOIN Fournisseurs f ON fp.ID_Fournisseurs = f.ID_Fournisseurs 
+                    ORDER BY fp.Date_Versement DESC";
+                DataTable dt = await DatabaseService.QueryAsync(sql);
+                foreach (DataRow r in dt.Rows)
+                {
+                    rows.Add(new SupplierSummaryItem
+                    {
+                        Date = ToDateTime(r["Date_Versement"]),
+                        Name = ToStr(r["Nom"]),
+                        Notes = ToStr(r["Notes"]),
+                        GlobalCredit = ToDec(r["Credit"]),
+                        Versement = ToDec(r["Versement"])
+                    });
+                }
             }
             return rows;
         }

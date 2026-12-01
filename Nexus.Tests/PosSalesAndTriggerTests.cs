@@ -23,7 +23,7 @@ public class PosSalesAndTriggerTests
             _connStr = connStr;
         }
 
-        public static TempFirebirdDb Create()
+        public static TempFirebirdDb Create(bool applyCycleMigration = true)
         {
             string? templatePath = ResolveTemplateDbPath();
             if (templatePath == null)
@@ -37,7 +37,13 @@ public class PosSalesAndTriggerTests
                 ? $"Database={tempPath};User=SYSDBA;Password=;Charset=UTF8;ServerType=1;Pooling=false;ClientLibrary={fbClient};"
                 : $"Database={tempPath};DataSource=localhost;User=SYSDBA;Password=;Charset=UTF8;ServerType=0;Pooling=false;";
 
-            return new TempFirebirdDb(tempPath, connStr);
+            var db = new TempFirebirdDb(tempPath, connStr);
+            if (applyCycleMigration)
+            {
+                using var conn = db.OpenConnection();
+                DebtCycleService.ApplySchemaAndTriggers(conn);
+            }
+            return db;
         }
 
         private static string? ResolveTemplateDbPath()
@@ -331,9 +337,11 @@ public class PosSalesAndTriggerTests
 
         Assert.Equal(1, db.Scalar<int>("SELECT COUNT(*) FROM CustomerPayments WHERE ID_Client = @c", ("@c", clientId)));
         Assert.Equal(750m, db.Scalar<decimal>("SELECT COALESCE(Versement,0) FROM CustomerPayments WHERE ID_Client = @c", ("@c", clientId)));
+        Assert.Equal(0, db.Scalar<int>("SELECT FIRST 1 COALESCE(Statut,1) FROM CustomerPayments WHERE ID_Client = @c", ("@c", clientId)));
 
+        // Auto-cycle settlement: exact cash closes active cycle cleanly while preserving payment row & snapshot
         var bal = db.GetClientBalance(clientId);
-        Assert.Equal((750m, 750m, 0m), bal);
+        Assert.Equal((0m, 0m, 0m), bal);
 
         // Critical verification: CustomerPayments ran BEFORE VentesG, so TRG_VENTEDETAILS_SNAPSHOT_INS sees Montant_Paye = 750
         var detail = db.GetInvoiceDetail("FAC-CASH-001");
@@ -342,6 +350,7 @@ public class PosSalesAndTriggerTests
         Assert.Equal(750m, detail.CreditApres);
         Assert.Equal(750m, detail.MontantPaye);
         Assert.Equal(0m, detail.MontantRestant);
+        Assert.Equal(0, detail.StatutDette);
     }
 
     [Fact]
@@ -430,14 +439,18 @@ public class PosSalesAndTriggerTests
             cmd.ExecuteNonQuery();
         }
 
+        // Auto-cycle settlement closed active cycle cleanly once Remise hit 0, preserving all payments & snapshots
         var balFinal = db.GetClientBalance(clientId);
-        Assert.Equal((1500m, 1500m, 0m), balFinal);
+        Assert.Equal((0m, 0m, 0m), balFinal);
+        Assert.Equal(2, db.Scalar<int>("SELECT COUNT(*) FROM CustomerPayments WHERE ID_Client = @c", ("@c", clientId)));
+        Assert.Equal(0, db.GetInvoiceDetail("FAC-F1").StatutDette);
+        Assert.Equal(0, db.GetInvoiceDetail("FAC-F2").StatutDette);
 
         var fifoFinal = PosSalesHelper.ComputeFifoAllocations(
             new[]
             {
-                new FifoInvoiceInput("FAC-F1", clientId, 1000m, 1),
-                new FifoInvoiceInput("FAC-F2", clientId, 500m, 1)
+                new FifoInvoiceInput("FAC-F1", clientId, 1000m, 0),
+                new FifoInvoiceInput("FAC-F2", clientId, 500m, 0)
             },
             balFinal.Versement);
 
@@ -529,7 +542,9 @@ public class PosSalesAndTriggerTests
         Assert.Equal(877m, detail.Montant);
         Assert.Equal(877m, detail.MontantPaye);
         Assert.Equal(0m, detail.MontantRestant);
-        Assert.Equal((877m, 877m, 0m), bal);
+        Assert.Equal(0, detail.StatutDette);
+        Assert.Equal((0m, 0m, 0m), bal);
+        Assert.Equal(1, db.Scalar<int>("SELECT COUNT(*) FROM CustomerPayments WHERE ID_Client = @c AND Statut = 0", ("@c", clientId)));
     }
 
     [Fact]
@@ -640,10 +655,12 @@ public class PosSalesAndTriggerTests
         db.ExecutePurchase("ACH-CASH-001", supplierId, userId: 1, new[] { item }, paidAmount: 1500m, paymentNotes: longNote);
 
         Assert.Equal(1, db.Scalar<int>("SELECT COUNT(*) FROM FournisseurPayments WHERE ID_Fournisseurs = @s", ("@s", supplierId)));
+        Assert.Equal(0, db.Scalar<int>("SELECT FIRST 1 COALESCE(Statut,1) FROM FournisseurPayments WHERE ID_Fournisseurs = @s", ("@s", supplierId)));
         string storedNote = db.Scalar<string>("SELECT FIRST 1 Notes FROM FournisseurPayments WHERE ID_Fournisseurs = @s", ("@s", supplierId));
         Assert.True(storedNote.Length <= 50);
 
-        Assert.Equal((1500m, 1500m, 0m), db.GetSupplierBalance(supplierId));
+        // Auto-cycle settlement archives exact cash purchase while keeping snapshot & payment receipt
+        Assert.Equal((0m, 0m, 0m), db.GetSupplierBalance(supplierId));
 
         var detail = db.GetAchatDetail("ACH-CASH-001");
         Assert.Equal(1500m, detail.Montant);
@@ -651,6 +668,7 @@ public class PosSalesAndTriggerTests
         Assert.Equal(0m, detail.MontantRestant);
         Assert.Equal(0m, detail.AncienCredit);
         Assert.Equal(1500m, detail.CreditApres);
+        Assert.Equal(0, detail.StatutDette);
     }
 
     [Fact]
@@ -826,5 +844,195 @@ public class PosSalesAndTriggerTests
         Assert.True(totalProfit > 0m);
         Assert.Equal(400m, totalPurchases);
         Assert.Equal("Analytics Part", topProduct.Trim());
+    }
+
+    [Fact]
+    public void AutoCycle_MultiLinePartialPayment_Line1EqualsPaid_DoesNotFalseCloseMidInvoice()
+    {
+        using var db = TempFirebirdDb.Create();
+        int clientId = db.SeedClient("MultiLine Trap Client");
+        var lines = new List<SaleLineInput>();
+        for (int i = 1; i <= 5; i++)
+        {
+            int artId = db.SeedArticle($"MultiLine Item {i}", initialStock: 20m, buyPrice: 100m, wholesalePrice: 400m, retailPrice: 500m);
+            lines.Add(new SaleLineInput(artId, 1m, "Pcs", 500m));
+        }
+
+        // Line 1 = 500 matches Paid = 500 mid-transaction! ON TRANSACTION COMMIT must wait for all 5 lines (2500)
+        db.ExecuteSale("FAC-ML-001", clientId, 1, lines, discount: 0m, paidAmount: 500m);
+
+        var detail = db.GetInvoiceDetail("FAC-ML-001");
+        Assert.Equal(2500m, detail.Montant);
+        Assert.Equal(1, detail.StatutDette);
+        Assert.Equal((2500m, 500m, 2000m), db.GetClientBalance(clientId));
+        Assert.Equal(1, db.Scalar<int>("SELECT COUNT(*) FROM CustomerPayments WHERE ID_Client = @c AND Statut = 1", ("@c", clientId)));
+    }
+
+    [Fact]
+    public void AutoCycle_MultiLineCashPurchase_SettlesCleanlyAfterLastLineAndPreservesSnapshot()
+    {
+        using var db = TempFirebirdDb.Create();
+        int supplierId = db.SeedSupplier("MultiLine Cash Supplier");
+        var items = Enumerable.Range(1, 5).Select(i => new PurchaseItem
+        {
+            Reference = $"REF-ML-P{i}",
+            CodeBarres = $"CB-ML-P{i}",
+            Designation = $"Supp Part {i}",
+            Unit = "Pcs",
+            Qty = 1m,
+            Price = 500m,
+            PrixGros = 600m,
+            PrixDetail = 700m
+        }).ToList();
+
+        db.ExecutePurchase("ACH-ML-001", supplierId, userId: 1, items, paidAmount: 2500m);
+
+        Assert.Equal((0m, 0m, 0m), db.GetSupplierBalance(supplierId));
+        var detail = db.GetAchatDetail("ACH-ML-001");
+        Assert.Equal(2500m, detail.Montant);
+        Assert.Equal(2500m, detail.MontantPaye);
+        Assert.Equal(0m, detail.MontantRestant);
+        Assert.Equal(0, detail.StatutDette);
+
+        int payStatut = db.Scalar<int>("SELECT FIRST 1 COALESCE(Statut,1) FROM FournisseurPayments WHERE ID_Fournisseurs = @s", ("@s", supplierId));
+        int payCycle = db.Scalar<int>("SELECT FIRST 1 COALESCE(CYCLE_ID,0) FROM FournisseurPayments WHERE ID_Fournisseurs = @s", ("@s", supplierId));
+        int detCycle = db.Scalar<int>("SELECT FIRST 1 COALESCE(CYCLE_ID,0) FROM AchatDetails WHERE N_Facture = 'ACH-ML-001'");
+        Assert.Equal(0, payStatut);
+        Assert.True(payCycle > 0);
+        Assert.Equal(payCycle, detCycle);
+    }
+
+    [Fact]
+    public void AutoCycle_OverpaymentAdvanceDeposit_RemiseNegative_DoesNotWipeSurplusUntilConsumed()
+    {
+        using var db = TempFirebirdDb.Create();
+        int artId = db.SeedArticle("Advance Item", 50m, 100m, 200m, 250m);
+        int clientId = db.SeedClient("Overpay Client");
+
+        // Buy 1000, pay 1500 => Remise = -500 advance credit (MUST stay active Statut=1)
+        db.ExecuteSale("FAC-OV-1", clientId, 1, new[] { new SaleLineInput(artId, 4m, "Pcs", 250m) }, 0m, 1500m);
+
+        Assert.Equal((1000m, 1500m, -500m), db.GetClientBalance(clientId));
+        Assert.Equal(1, db.GetInvoiceDetail("FAC-OV-1").StatutDette);
+        Assert.Equal(1, db.Scalar<int>("SELECT COUNT(*) FROM CustomerPayments WHERE ID_Client = @c AND Statut = 1", ("@c", clientId)));
+
+        // Consume remaining 500 advance on second purchase => total Credit = 1500 == Versement 1500 => auto-closes!
+        db.ExecuteSale("FAC-OV-2", clientId, 1, new[] { new SaleLineInput(artId, 2m, "Pcs", 250m) }, 0m, 0m);
+
+        Assert.Equal((0m, 0m, 0m), db.GetClientBalance(clientId));
+        Assert.Equal(0, db.GetInvoiceDetail("FAC-OV-1").StatutDette);
+        Assert.Equal(0, db.GetInvoiceDetail("FAC-OV-2").StatutDette);
+        Assert.Equal(1, db.Scalar<int>("SELECT COUNT(*) FROM CustomerPayments WHERE ID_Client = @c AND Statut = 0", ("@c", clientId)));
+    }
+
+    [Fact]
+    public void AutoCycle_ReduceOrDeleteSettledPayment_AutoReopensSharedCycle()
+    {
+        using var db = TempFirebirdDb.Create();
+        int artId = db.SeedArticle("Reopen Part", 30m, 100m, 200m, 250m);
+        int clientId = db.SeedClient("Reopen Client");
+        int supplierId = db.SeedSupplier("Reopen Supplier");
+
+        // 1. Client settles 1000 => closes into Cycle #c1
+        db.ExecuteSale("FAC-RO-1", clientId, 1, new[] { new SaleLineInput(artId, 4m, "Pcs", 250m) }, 0m, 1000m);
+        Assert.Equal((0m, 0m, 0m), db.GetClientBalance(clientId));
+        int cycle1 = db.Scalar<int>("SELECT COALESCE(CYCLE_ID,0) FROM VenteDetails WHERE N_Facture = 'FAC-RO-1'");
+        Assert.True(cycle1 > 0);
+
+        // Reduce archived payment from 1000 to 600 => must auto-reopen FAC-RO-1 and show Remise = 400
+        using (var conn = db.OpenConnection())
+        using (var cmd = new FbCommand("UPDATE CustomerPayments SET Versement = 600 WHERE ID_Client = @c", conn))
+        {
+            cmd.Parameters.AddWithValue("@c", clientId);
+            cmd.ExecuteNonQuery();
+        }
+
+        Assert.Equal((1000m, 600m, 400m), db.GetClientBalance(clientId));
+        Assert.Equal(1, db.GetInvoiceDetail("FAC-RO-1").StatutDette);
+        Assert.Equal(0, db.Scalar<int>("SELECT COUNT(*) FROM VenteDetails WHERE N_Facture = 'FAC-RO-1' AND CYCLE_ID IS NOT NULL"));
+
+        // Pay final 400 => closes into a fresh CYCLE_ID > cycle1 with both payments preserved
+        using (var conn = db.OpenConnection())
+        using (var cmd = new FbCommand(
+            "INSERT INTO CustomerPayments (ID_Client, Versement, Notes, Date_Versement, UserID) VALUES (@c, 400, 'Reopen Settle', CURRENT_TIMESTAMP, 1)", conn))
+        {
+            cmd.Parameters.AddWithValue("@c", clientId);
+            cmd.ExecuteNonQuery();
+        }
+
+        Assert.Equal((0m, 0m, 0m), db.GetClientBalance(clientId));
+        Assert.Equal(2, db.Scalar<int>("SELECT COUNT(*) FROM CustomerPayments WHERE ID_Client = @c AND Statut = 0", ("@c", clientId)));
+        int cycle2 = db.Scalar<int>("SELECT COALESCE(CYCLE_ID,0) FROM VenteDetails WHERE N_Facture = 'FAC-RO-1'");
+        Assert.True(cycle2 > cycle1);
+
+        // 2. Supplier exact cash => delete payment row => must auto-reopen supplier invoice debt
+        db.ExecutePurchase("ACH-RO-1", supplierId, 1, new[]
+        {
+            new PurchaseItem { Reference = "REF-RO-S1", CodeBarres = "CB-RO-S1", Designation = "Supplier Reopen", Unit = "Pcs", Qty = 2m, Price = 500m, PrixGros = 600m, PrixDetail = 700m }
+        }, paidAmount: 1000m);
+        Assert.Equal((0m, 0m, 0m), db.GetSupplierBalance(supplierId));
+
+        using (var conn = db.OpenConnection())
+        using (var cmd = new FbCommand("DELETE FROM FournisseurPayments WHERE ID_Fournisseurs = @s", conn))
+        {
+            cmd.Parameters.AddWithValue("@s", supplierId);
+            cmd.ExecuteNonQuery();
+        }
+
+        Assert.Equal((1000m, 0m, 1000m), db.GetSupplierBalance(supplierId));
+        Assert.Equal(1, db.GetAchatDetail("ACH-RO-1").StatutDette);
+    }
+
+    [Fact]
+    public void AutoCycle_DeleteSettledInvoice_AutoReopensPaymentAsAdvanceCredit()
+    {
+        using var db = TempFirebirdDb.Create();
+        int artId = db.SeedArticle("Void Inv Part", 30m, 100m, 200m, 200m);
+        int clientId = db.SeedClient("Void Inv Client");
+
+        db.ExecuteSale("FAC-VOID-1", clientId, 1, new[] { new SaleLineInput(artId, 3m, "Pcs", 200m) }, 0m, 0m);
+        db.ExecuteSale("FAC-VOID-2", clientId, 1, new[] { new SaleLineInput(artId, 2m, "Pcs", 200m) }, 0m, 1000m);
+        Assert.Equal((0m, 0m, 0m), db.GetClientBalance(clientId));
+
+        // Delete FAC-VOID-2 (400): FAC-VOID-1 (600) + Pay-1 (1000) reopen => Remise = -400 advance credit
+        using (var conn = db.OpenConnection())
+        using (var cmd = new FbCommand("DELETE FROM VenteDetails WHERE N_Facture = 'FAC-VOID-2'", conn))
+            cmd.ExecuteNonQuery();
+
+        Assert.Equal((600m, 1000m, -400m), db.GetClientBalance(clientId));
+        Assert.Equal(1, db.GetInvoiceDetail("FAC-VOID-1").StatutDette);
+        Assert.Equal(1, db.Scalar<int>("SELECT FIRST 1 COALESCE(Statut,1) FROM CustomerPayments WHERE ID_Client = @c", ("@c", clientId)));
+    }
+
+    [Fact]
+    public void AutoCycle_PreExistingSettledAccounts_ArchivedOnMigrationWithoutDeletingPayments()
+    {
+        // Start from unmigrated template DB first
+        using var db = TempFirebirdDb.Create(applyCycleMigration: false);
+        int artId = db.SeedArticle("Legacy Item", 20m, 100m, 200m, 250m);
+        int clientId = db.SeedClient("Legacy Settled Client");
+        int supplierId = db.SeedSupplier("Legacy Settled Supplier");
+
+        db.ExecuteSale("FAC-LEG-1", clientId, 1, new[] { new SaleLineInput(artId, 2m, "Pcs", 250m) }, 0m, 500m);
+        db.ExecutePurchase("ACH-LEG-1", supplierId, 1, new[]
+        {
+            new PurchaseItem { Reference = "REF-LEG-1", CodeBarres = "CB-LEG-1", Designation = "Legacy Part", Unit = "Pcs", Qty = 4m, Price = 100m, PrixGros = 150m, PrixDetail = 200m }
+        }, paidAmount: 400m);
+
+        // Before migration: cumulative balances still sit at (500, 500, 0) and (400, 400, 0)
+        Assert.Equal((500m, 500m, 0m), db.GetClientBalance(clientId));
+        Assert.Equal((400m, 400m, 0m), db.GetSupplierBalance(supplierId));
+
+        // Apply idempotent cycle migration cleanly (called twice to verify idempotency)
+        using (var conn = db.OpenConnection())
+        {
+            DebtCycleService.ApplySchemaAndTriggers(conn);
+            DebtCycleService.ApplySchemaAndTriggers(conn);
+        }
+
+        Assert.Equal((0m, 0m, 0m), db.GetClientBalance(clientId));
+        Assert.Equal((0m, 0m, 0m), db.GetSupplierBalance(supplierId));
+        Assert.Equal(1, db.Scalar<int>("SELECT COUNT(*) FROM CustomerPayments WHERE ID_Client = @c AND Statut = 0 AND CYCLE_ID IS NOT NULL", ("@c", clientId)));
+        Assert.Equal(1, db.Scalar<int>("SELECT COUNT(*) FROM FournisseurPayments WHERE ID_Fournisseurs = @s AND Statut = 0 AND CYCLE_ID IS NOT NULL", ("@s", supplierId)));
     }
 }

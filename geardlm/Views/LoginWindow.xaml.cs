@@ -986,6 +986,7 @@ namespace Nexus.Views
                 DatabaseService.EnsureUserSchema();
                 DatabaseService.EnsureColumnVisibilityTable();
                 DatabaseService.EnsureAlertSettingsColumns();
+                DebtCycleService.EnsureSchemaAndTriggers(DatabaseService.ConnStr, createBackupIfLocal: true);
             }
             return connected;
         }

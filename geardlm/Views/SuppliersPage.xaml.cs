@@ -639,12 +639,7 @@ namespace Nexus.Views
 
             try
             {
-                await DatabaseService.ExecuteAsync(
-                    "DELETE FROM FournisseurPayments WHERE ID_Fournisseurs = @id",
-                    new[] { new FbParameter("@id", row.Id) });
-                await DatabaseService.ExecuteAsync(
-                    "UPDATE AchatDetails SET Statut_Dette = 0 WHERE ID_Fournisseurs = @id",
-                    new[] { new FbParameter("@id", row.Id) });
+                await DebtCycleService.ArchiveSettledCycleAsync(isSupplier: true, row.Id);
                 // Update local data
                 row.Credit = 0;
                 row.Versement = 0;
@@ -677,17 +672,7 @@ namespace Nexus.Views
                 pnlLoading.Visibility = Visibility.Visible;
                 var shop = await DatabaseService.GetShopInfoAsync();
 
-                string sql = @"
-                    SELECT fp.Date_Versement, f.Nom, fp.Notes, f.Credit, fp.Versement 
-                    FROM FournisseurPayments fp 
-                    LEFT JOIN Fournisseurs f ON fp.ID_Fournisseurs = f.ID_Fournisseurs 
-                    WHERE fp.ID_Fournisseurs = @id
-                    ORDER BY fp.Date_Versement DESC";
-                DataTable dtPayments = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@id", row.Id) });
-
-                DataTable dtC = await DatabaseService.QueryAsync("SELECT Credit FROM Fournisseurs WHERE ID_Fournisseurs = @id",
-                    new[] { new FbParameter("@id", row.Id) });
-                decimal specificCredit = dtC.Rows.Count > 0 ? ToDec(dtC.Rows[0]["Credit"]) : 0m;
+                var (items, _, specificCredit) = await DebtCycleService.LoadStatementAsync(isSupplier: true, row.Id);
 
                 string title = string.Format(Strings.supplier_report_account_statement, row.Nom);
                 string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(),
@@ -695,18 +680,6 @@ namespace Nexus.Views
 
                 await Task.Run(() =>
                 {
-                    var items = new List<Reports.SupplierSummaryItem>();
-                    foreach (DataRow r in dtPayments.Rows)
-                    {
-                        items.Add(new Reports.SupplierSummaryItem
-                        {
-                            Date = ToDate(r["Date_Versement"]),
-                            Name = ToStr(r["Nom"]),
-                            Notes = ToStr(r["Notes"]),
-                            GlobalCredit = ToDec(r["Credit"]),
-                            Versement = ToDec(r["Versement"])
-                        });
-                    }
                     var report = new Reports.SupplierAccountReport(shop,
                         () => Strings.supplier_report_supplier_statement, () => title);
                     report.SupplierName = row.Nom;
@@ -734,21 +707,17 @@ namespace Nexus.Views
         {
             try
             {
-                DataTable dt = await DatabaseService.QueryAsync(
-                    "SELECT PaymentID, Versement, Notes, Date_Versement FROM FournisseurPayments WHERE ID_Fournisseurs = @id ORDER BY Date_Versement DESC",
-                    new[] { new FbParameter("@id", supplierId) });
+                var entries = await DebtCycleService.LoadPaymentsAsync(isSupplier: true, supplierId);
 
-                var list = new List<SupplierPaymentRow>();
-                foreach (DataRow r in dt.Rows)
+                var list = entries.Select(entry => new SupplierPaymentRow
                 {
-                    list.Add(new SupplierPaymentRow
-                    {
-                        Id = ToInt(r["PaymentID"]),
-                        Date = ToDate(r["Date_Versement"]).ToString("dd/MM/yyyy HH:mm"),
-                        Amount = ToDec(r["Versement"]),
-                        Notes = ToStr(r["Notes"])
-                    });
-                }
+                    Id = entry.Id,
+                    Date = entry.RawDate.ToString("dd/MM/yyyy HH:mm"),
+                    Amount = entry.Amount,
+                    Notes = entry.Notes,
+                    Statut = entry.Statut,
+                    CycleId = entry.CycleId
+                }).ToList();
 
                 dgvPayments.ItemsSource = list;
                 dgvPayments.Visibility = Visibility.Visible;
@@ -1063,6 +1032,12 @@ namespace Nexus.Views
         public string Date { get; set; } = "";
         public decimal Amount { get; set; }
         public string Notes { get; set; } = "";
+        public int Statut { get; set; } = 1;
+        public int? CycleId { get; set; }
+        public string StatusDisplay => Statut == 0
+            ? string.Format(Strings.cycle_status_settled_fmt, CycleId ?? 0)
+            : Strings.cycle_status_active;
+        public string StatusColor => Statut == 0 ? "#64748B" : "#059669";
     }
 }
 

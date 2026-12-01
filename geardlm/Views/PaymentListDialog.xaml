@@ -79,6 +79,15 @@
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
                             <DataGridTextColumn Header="{x:Static res:Strings.payment_note}" Binding="{Binding Notes}" Width="*"/>
+                            <DataGridTextColumn Header="{x:Static res:Strings.cycle_status_col}" Binding="{Binding StatusDisplay}" Width="90">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="VerticalAlignment" Value="Center"/>
+                                        <Setter Property="HorizontalAlignment" Value="Center"/>
+                                        <Setter Property="Foreground" Value="{Binding StatusColor}"/>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                             <DataGridTemplateColumn Header="{x:Static res:Strings.purchase_report_col_actions}" Width="80">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>

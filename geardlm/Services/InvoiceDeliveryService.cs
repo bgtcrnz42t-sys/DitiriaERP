@@ -453,26 +453,9 @@ namespace Nexus.Services
             try
             {
                 var shop = await DatabaseService.GetShopInfoAsync();
-
-                string sql = @"
-                    SELECT cp.Date_Versement, c.Nom_Client, cp.Notes, c.Credit, cp.Versement 
-                    FROM CustomerPayments cp 
-                    LEFT JOIN Clients c ON cp.ID_Client = c.ID_Client 
-                    WHERE cp.ID_Client = @id
-                    ORDER BY cp.Date_Versement DESC";
-                DataTable dtPayments = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@id", clientId) });
-
-                DataTable dtC = await DatabaseService.QueryAsync("SELECT Nom_Client, Credit FROM Clients WHERE ID_Client = @id",
-                    new[] { new FbParameter("@id", clientId) });
-
-                decimal specificCredit = 0m;
-                if (dtC.Rows.Count > 0)
-                {
-                    if (dtC.Rows[0]["Credit"] != DBNull.Value)
-                        specificCredit = Convert.ToDecimal(dtC.Rows[0]["Credit"]);
-                    if (string.IsNullOrWhiteSpace(customerName) && dtC.Rows[0]["Nom_Client"] != DBNull.Value)
-                        customerName = dtC.Rows[0]["Nom_Client"]?.ToString() ?? "";
-                }
+                var (items, loadedName, specificCredit) = await DebtCycleService.LoadStatementAsync(isSupplier: false, clientId);
+                if (string.IsNullOrWhiteSpace(customerName) && !string.IsNullOrWhiteSpace(loadedName))
+                    customerName = loadedName;
 
                 if (string.IsNullOrWhiteSpace(customerName))
                     customerName = Strings.settings_client_label;
@@ -483,34 +466,6 @@ namespace Nexus.Services
 
                 await Task.Run(() =>
                 {
-                    var items = new List<SupplierSummaryItem>();
-                    foreach (DataRow r in dtPayments.Rows)
-                    {
-                        DateTime d = DateTime.MinValue;
-                        if (r["Date_Versement"] != DBNull.Value)
-                        {
-                            if (r["Date_Versement"] is DateTime dtVal) d = dtVal;
-                            else DateTime.TryParse(r["Date_Versement"].ToString(), out d);
-                        }
-
-                        decimal v = 0m;
-                        if (r["Versement"] != DBNull.Value)
-                            decimal.TryParse(r["Versement"].ToString(), out v);
-
-                        decimal gc = 0m;
-                        if (r["Credit"] != DBNull.Value)
-                            decimal.TryParse(r["Credit"].ToString(), out gc);
-
-                        items.Add(new SupplierSummaryItem
-                        {
-                            Date = d,
-                            Name = r["Nom_Client"]?.ToString() ?? "",
-                            Notes = r["Notes"]?.ToString() ?? "",
-                            GlobalCredit = gc,
-                            Versement = v
-                        });
-                    }
-
                     var report = new CustomerAccountReport(
                         shop,
                         () => Strings.client_report_statement_client,
@@ -535,26 +490,9 @@ namespace Nexus.Services
             try
             {
                 var shop = await DatabaseService.GetShopInfoAsync();
-
-                string sql = @"
-                    SELECT fp.Date_Versement, f.Nom, fp.Notes, f.Credit, fp.Versement 
-                    FROM FournisseurPayments fp 
-                    LEFT JOIN Fournisseurs f ON fp.ID_Fournisseurs = f.ID_Fournisseurs 
-                    WHERE fp.ID_Fournisseurs = @id
-                    ORDER BY fp.Date_Versement DESC";
-                DataTable dtPayments = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@id", supplierId) });
-
-                DataTable dtC = await DatabaseService.QueryAsync("SELECT Nom, Credit FROM Fournisseurs WHERE ID_Fournisseurs = @id",
-                    new[] { new FbParameter("@id", supplierId) });
-
-                decimal specificCredit = 0m;
-                if (dtC.Rows.Count > 0)
-                {
-                    if (dtC.Rows[0]["Credit"] != DBNull.Value)
-                        specificCredit = Convert.ToDecimal(dtC.Rows[0]["Credit"]);
-                    if (string.IsNullOrWhiteSpace(supplierName) && dtC.Rows[0]["Nom"] != DBNull.Value)
-                        supplierName = dtC.Rows[0]["Nom"]?.ToString() ?? "";
-                }
+                var (items, loadedName, specificCredit) = await DebtCycleService.LoadStatementAsync(isSupplier: true, supplierId);
+                if (string.IsNullOrWhiteSpace(supplierName) && !string.IsNullOrWhiteSpace(loadedName))
+                    supplierName = loadedName;
 
                 if (string.IsNullOrWhiteSpace(supplierName))
                     supplierName = Strings.supplier_title;
@@ -565,34 +503,6 @@ namespace Nexus.Services
 
                 await Task.Run(() =>
                 {
-                    var items = new List<SupplierSummaryItem>();
-                    foreach (DataRow r in dtPayments.Rows)
-                    {
-                        DateTime d = DateTime.MinValue;
-                        if (r["Date_Versement"] != DBNull.Value)
-                        {
-                            if (r["Date_Versement"] is DateTime dtVal) d = dtVal;
-                            else DateTime.TryParse(r["Date_Versement"].ToString(), out d);
-                        }
-
-                        decimal v = 0m;
-                        if (r["Versement"] != DBNull.Value)
-                            decimal.TryParse(r["Versement"].ToString(), out v);
-
-                        decimal gc = 0m;
-                        if (r["Credit"] != DBNull.Value)
-                            decimal.TryParse(r["Credit"].ToString(), out gc);
-
-                        items.Add(new SupplierSummaryItem
-                        {
-                            Date = d,
-                            Name = r["Nom"]?.ToString() ?? "",
-                            Notes = r["Notes"]?.ToString() ?? "",
-                            GlobalCredit = gc,
-                            Versement = v
-                        });
-                    }
-
                     var report = new SupplierAccountReport(
                         shop,
                         () => Strings.supplier_report_supplier_statement,

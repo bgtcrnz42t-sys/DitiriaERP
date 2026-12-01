@@ -1,5 +1,6 @@
 using FirebirdSql.Data.FirebirdClient;
 using Nexus.Resources;
+using Nexus.Services;
 using System.Collections.ObjectModel;
 using System.Data;
 using System.Windows;
@@ -20,6 +21,12 @@ public class PaymentRow
     public string Date { get; set; } = "";
     public decimal Amount { get; set; }
     public string Notes { get; set; } = "";
+    public int Statut { get; set; } = 1;
+    public int? CycleId { get; set; }
+    public string StatusDisplay => Statut == 0
+        ? string.Format(Strings.cycle_status_settled_fmt, CycleId ?? 0)
+        : Strings.cycle_status_active;
+    public string StatusColor => Statut == 0 ? "#64748B" : "#059669";
 }
 
 public partial class PaymentListDialog : Window
@@ -61,21 +68,21 @@ public partial class PaymentListDialog : Window
 
     private async Task LoadPaymentsAsync()
     {
-        string table = _entityType == PaymentEntityType.Supplier ? "FournisseurPayments" : "CustomerPayments";
-        string fkCol = _entityType == PaymentEntityType.Supplier ? "ID_Fournisseurs" : "ID_Client";
-
-        DataTable dt = await DatabaseService.QueryAsync(
-            $"SELECT PaymentID, {fkCol}, Versement, Notes, Date_Versement FROM {table} WHERE {fkCol} = {_entityId} ORDER BY Date_Versement DESC");
+        var entries = await DebtCycleService.LoadPaymentsAsync(
+            isSupplier: _entityType == PaymentEntityType.Supplier,
+            _entityId);
 
         _payments.Clear();
-        foreach (DataRow r in dt.Rows)
+        foreach (var entry in entries)
         {
             _payments.Add(new PaymentRow
             {
-                Id = Convert.ToInt32(r["PaymentID"]),
-                Date = ParseDate(r["Date_Versement"]).ToString("yyyy-MM-dd HH:mm"),
-                Amount = r["Versement"] == DBNull.Value ? 0m : Convert.ToDecimal(r["Versement"]),
-                Notes = r["Notes"] == DBNull.Value ? "" : r["Notes"].ToString()!.Trim()
+                Id = entry.Id,
+                Date = entry.RawDate.ToString("yyyy-MM-dd HH:mm"),
+                Amount = entry.Amount,
+                Notes = entry.Notes,
+                Statut = entry.Statut,
+                CycleId = entry.CycleId
             });
         }
 

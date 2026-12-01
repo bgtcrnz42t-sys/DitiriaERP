@@ -17477,5 +17477,8 @@ public static string report_purchase {
         public static string checkout_overpay_warning => ResourceManager.GetString("checkout_overpay_warning", resourceCulture) ?? "Warning: Paid amount ({0:N2}) exceeds total due ({1:N2}) by {2:N2}. Continue?";
         public static string wholesale_discount_label => ResourceManager.GetString("wholesale_discount_label", resourceCulture) ?? "Discount:";
         public static string wholesale_subtotal_label => ResourceManager.GetString("wholesale_subtotal_label", resourceCulture) ?? "Subtotal:";
+        public static string cycle_status_col => ResourceManager.GetString("cycle_status_col", resourceCulture) ?? "Cycle";
+        public static string cycle_status_active => ResourceManager.GetString("cycle_status_active", resourceCulture) ?? "Active";
+        public static string cycle_status_settled_fmt => ResourceManager.GetString("cycle_status_settled_fmt", resourceCulture) ?? "Settled #{0}";
     }
 }
