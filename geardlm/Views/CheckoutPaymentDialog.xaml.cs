@@ -89,6 +89,8 @@ namespace Nexus.Views
 
         private void UpdateRemainingPreview()
         {
+            if (txtPaidAmount == null || lblRemainingAfter == null) return;
+
             if (!TryParseAmount(txtPaidAmount.Text, out decimal paid))
             {
                 lblRemainingAfter.Text = "--";

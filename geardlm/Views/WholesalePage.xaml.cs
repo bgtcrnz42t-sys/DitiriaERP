@@ -1416,7 +1416,8 @@ namespace Nexus.Views
             decimal netTotal = Math.Max(0m, subTotal - _discount);
             if (lblSubTotalAmount != null)
                 lblSubTotalAmount.Text = $"{subTotal:N2} DA";
-            lblTotalAmount.Text = $"{netTotal:N2} DA";
+            if (lblTotalAmount != null)
+                lblTotalAmount.Text = $"{netTotal:N2} DA";
         }
 
         private void TxtDiscount_GotFocus(object sender, RoutedEventArgs e)
