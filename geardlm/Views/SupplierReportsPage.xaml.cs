@@ -25,6 +25,7 @@ namespace Nexus.Views
         private ObservableCollection<SupplierSummaryItemUI> _suppliers = new();
         private List<EntityPickerDialog.EntityItem> _supplierItems = new();
         private int _currentSupplierId;
+        private string _currentStatusFilter = "All";
         private string? _currentPdfPath = null;
         private PdfDocument? _currentPdfDocument = null;
         private SupplierSummaryItem? _currentPreviewSupplier = null;
@@ -158,6 +159,7 @@ namespace Nexus.Views
 
             var items = await GetSupplierSnapshotRowsAsync(supplierID > 0 ? supplierID : null);
             dgvStatement.ItemsSource = items;
+            UpdateCardsFromGrid();
 
             if (pnlEmptyState != null)
                 pnlEmptyState.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -168,6 +170,27 @@ namespace Nexus.Views
             UpdateLoadingState();
             }
             finally { _loadLock.Release(); }
+        }
+
+        private async void CbAccountStatus_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (cbAccountStatus?.SelectedItem is ComboBoxItem item)
+                _currentStatusFilter = item.Tag?.ToString() ?? "All";
+            else
+                _currentStatusFilter = "All";
+            if (!IsLoaded) return;
+            await LoadGridDataAsync();
+        }
+
+        private void BtnPaymentsJournal_Click(object sender, RoutedEventArgs e)
+        {
+            int? sid = _currentSupplierId > 0 ? _currentSupplierId : null;
+            string? sname = sid.HasValue ? lblSelectedSupplier?.Text : null;
+            var dlg = new PaymentsJournalDialog(isSupplier: true, sid, sname)
+            {
+                Owner = Window.GetWindow(this)
+            };
+            dlg.ShowDialog();
         }
 
         private Task LoadOverallStatsAsync()
@@ -524,34 +547,7 @@ namespace Nexus.Views
                 int? supplierID = null;
                 if (_currentSupplierId > 0) supplierID = _currentSupplierId;
 
-                string search = txtSearch?.Text?.Trim() ?? "";
-                var parms = new List<FbParameter>();
-                string sql = "SELECT ID_Fournisseurs, Nom, Phone, Credit, Versement, Remise FROM Fournisseurs";
-                var conditions = new List<string>();
-                conditions.Add("(IsActive IS NULL OR IsActive = 1)");
-                if (supplierID.HasValue)
-                {
-                    conditions.Add("ID_Fournisseurs = @supplierID");
-                    parms.Add(new FbParameter("@supplierID", supplierID.Value));
-                }
-                if (!string.IsNullOrEmpty(search))
-                {
-                    conditions.Add("(LOWER(Nom) LIKE @searchPattern OR LOWER(Phone) LIKE @searchPattern)");
-                    parms.Add(new FbParameter("@searchPattern", $"%{search.ToLowerInvariant()}%"));
-                }
-                if (conditions.Count > 0)
-                    sql += " WHERE " + string.Join(" AND ", conditions);
-                sql += " ORDER BY Nom";
-                DataTable dt = await DatabaseService.QueryAsync(sql, parms.ToArray());
-
-                decimal totalGlobalCredit;
-                if (supplierID.HasValue && dt.Rows.Count == 1)
-                    totalGlobalCredit = ToDec(dt.Rows[0]["Credit"]);
-                else
-                {
-                    DataTable dtG = await DatabaseService.QueryAsync("SELECT SUM(Credit) FROM Fournisseurs WHERE (IsActive IS NULL OR IsActive = 1)");
-                    totalGlobalCredit = dtG.Rows.Count > 0 && dtG.Rows[0][0] != DBNull.Value ? ToDec(dtG.Rows[0][0]) : 0m;
-                }
+                var items = await GetSupplierSnapshotRowsAsync(supplierID);
 
                 var excelDt = new DataTable();
                 excelDt.Columns.Add(Strings.settings_col_id, typeof(int));
@@ -561,20 +557,23 @@ namespace Nexus.Views
                 excelDt.Columns.Add(Strings.supplier_col_versement, typeof(decimal));
                 excelDt.Columns.Add(Strings.excel_col_discount, typeof(decimal));
                 excelDt.Columns.Add(Strings.excel_col_balance, typeof(decimal));
+                excelDt.Columns.Add(Strings.pay_col_status, typeof(string));
+                excelDt.Columns.Add(Strings.pay_col_last_payment, typeof(string));
+                excelDt.Columns.Add(Strings.pay_col_last_activity, typeof(string));
 
-                foreach (DataRow r in dt.Rows)
+                foreach (var it in items)
                 {
-                    var credit = ToDec(r["Credit"]);
-                    var versement = ToDec(r["Versement"]);
-                    var remise = ToDec(r["Remise"]);
                     excelDt.Rows.Add(
-                        ToInt(r["ID_Fournisseurs"]),
-                        ToStr(r["Nom"]),
-                        ToStr(r["Phone"]),
-                        credit,
-                        versement,
-                        remise,
-                        credit - versement);
+                        it.ID,
+                        it.Name,
+                        it.Phone,
+                        it.Credit,
+                        it.Versement,
+                        it.Remise,
+                        it.Balance,
+                        it.StatusLabel,
+                        it.LastPaymentDisplay,
+                        it.LastActivityDisplay);
                 }
 
                 string uniqueId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
@@ -613,39 +612,9 @@ namespace Nexus.Views
 
         private async Task<List<SupplierSummaryItem>> GetSupplierSnapshotRowsAsync(int? supplierID = null)
         {
-            var rows = new List<SupplierSummaryItem>();
             string search = txtSearch?.Text?.Trim() ?? "";
-            var parms = new List<FbParameter>();
-            string sql = "SELECT ID_Fournisseurs, Nom, Phone, Credit, Versement, Remise FROM Fournisseurs";
-            var conditions = new List<string>();
-            conditions.Add("(IsActive IS NULL OR IsActive = 1)");
-            if (supplierID.HasValue)
-            {
-                conditions.Add("ID_Fournisseurs = @supplierID");
-                parms.Add(new FbParameter("@supplierID", supplierID.Value));
-            }
-            if (!string.IsNullOrEmpty(search))
-            {
-                conditions.Add("(LOWER(Nom) LIKE @searchPattern OR LOWER(Phone) LIKE @searchPattern)");
-                parms.Add(new FbParameter("@searchPattern", $"%{search.ToLowerInvariant()}%"));
-            }
-            if (conditions.Count > 0)
-                sql += " WHERE " + string.Join(" AND ", conditions);
-            sql += " ORDER BY Nom";
-            
-            DataTable dt = await DatabaseService.QueryAsync(sql, parms.ToArray());
-            foreach (DataRow r in dt.Rows)
-            {
-                rows.Add(new SupplierSummaryItem {
-                    ID = ToInt(r["ID_Fournisseurs"]),
-                    Name = ToStr(r["Nom"]),
-                    Phone = ToStr(r["Phone"]),
-                    Credit = ToDec(r["Credit"]),
-                    Versement = ToDec(r["Versement"]),
-                    Remise = ToDec(r["Remise"])
-                });
-            }
-            return rows;
+            return await PaymentStatusService.LoadPartySummaryItemsAsync(
+                isSupplier: true, search: search, partyId: supplierID, statusFilter: _currentStatusFilter);
         }
 
         private async Task<List<SupplierSummaryItem>> GetPaymentRowsAsync(int supplierID)

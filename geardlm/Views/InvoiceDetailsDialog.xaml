@@ -271,6 +271,24 @@
                                             </Style>
                                         </DataGridTextColumn.ElementStyle>
                                     </DataGridTextColumn>
+                                    <DataGridTextColumn x:Name="colOrigPrice" Header="{x:Static res:Strings.rpt_orig_price}" Binding="{Binding OriginalPrice, StringFormat={}{0:N2}}" Width="80" Visibility="Collapsed">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Right"/>
+                                                <Setter Property="Foreground" Value="#94A3B8"/>
+                                                <Setter Property="TextDecorations" Value="Strikethrough"/>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn x:Name="colDiscountPct" Header="{x:Static res:Strings.rpt_discount_pct}" Binding="{Binding DiscountDisplay}" Width="65" Visibility="Collapsed">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Center"/>
+                                                <Setter Property="FontWeight" Value="Bold"/>
+                                                <Setter Property="Foreground" Value="#EA580C"/>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
                                     <DataGridTextColumn Header="{x:Static res:Strings.invoice_unit_price}" Binding="{Binding Price, StringFormat={}{0:N2}}" Width="85">
                                         <DataGridTextColumn.ElementStyle>
                                             <Style TargetType="TextBlock">

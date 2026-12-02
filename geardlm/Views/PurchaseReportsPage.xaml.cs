@@ -9,6 +9,7 @@ using System.Collections.ObjectModel;
 using System.Data;
 using System.Drawing.Printing;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -44,6 +45,8 @@ namespace Nexus.Views
         private int _loadGeneration;
         private string _currentSearch = "";
         private int _currentSupplierId;
+        private string _currentStatusFilter = "All";
+        private List<PurchaseSummaryRow> _allFilteredRows = new();
         private List<EntityPickerDialog.EntityItem> _supplierItems = new();
         private DateTime _currentFrom;
         private DateTime _currentTo;
@@ -391,6 +394,16 @@ namespace Nexus.Views
             await LoadReportDataAsync();
         }
 
+        private async void CbPaymentStatus_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (cbPaymentStatus?.SelectedItem is ComboBoxItem item)
+                _currentStatusFilter = item.Tag?.ToString() ?? "All";
+            else
+                _currentStatusFilter = "All";
+            if (!IsLoaded) return;
+            await LoadReportDataAsync();
+        }
+
         private void EnforceDateConstraints()
         {
             if (dpFrom != null && dpTo != null && dpFrom.SelectedDate.HasValue)
@@ -460,60 +473,98 @@ namespace Nexus.Views
                     _reports.Clear();
                     _currentPage = 0;
                     _allInvoiceIds.Clear();
-                }
-                int skip = page * PageSize;
+                    _allFilteredRows.Clear();
 
-                if (!append)
-                {
-                    string countSql = $@"SELECT COUNT(*), COALESCE(SUM(ad.Montant), 0)
-                        FROM AchatDetails ad
-                        LEFT JOIN Fournisseurs f ON ad.ID_Fournisseurs = f.ID_Fournisseurs
-                        WHERE {where}";
-                    DataTable countDt = await DatabaseService.QueryAsync(countSql, BuildParms());
-                    if (generation != _loadGeneration) return;
-                    if (countDt.Rows.Count > 0)
+                    DataTable allDt;
+                    try
                     {
-                        _totalCount = Convert.ToInt32(countDt.Rows[0][0]);
-                        decimal total = ToDec(countDt.Rows[0][1]);
-                        txtCount.Text = _totalCount.ToString();
-                        txtTotalAmount.Text = string.Format(Strings.currency_format, total);
-                        lblReportStatus.Text = string.Format(Strings.purchase_report_status_format, _totalCount, fromDate.ToString("dd/MM"), displayTo.ToString("dd/MM"));
+                        string allSql = $@"SELECT
+                            ad.N_Facture as ID,
+                            ad.Date_Achat as DateStr,
+                            f.Nom as Supplier,
+                            ad.Montant as Montant,
+                            COALESCE(ad.ID_Fournisseurs, 0) as SupplierID,
+                            COALESCE(ad.Statut_Dette, 1) as StatutDette,
+                            ad.CYCLE_ID as CycleId
+                            FROM AchatDetails ad
+                            LEFT JOIN Fournisseurs f ON ad.ID_Fournisseurs = f.ID_Fournisseurs
+                            WHERE {where}
+                            ORDER BY ad.Date_Achat DESC, ad.N_Facture DESC";
+                        allDt = await DatabaseService.QueryAsync(allSql, BuildParms());
+                    }
+                    catch
+                    {
+                        string allSql = $@"SELECT
+                            ad.N_Facture as ID,
+                            ad.Date_Achat as DateStr,
+                            f.Nom as Supplier,
+                            ad.Montant as Montant,
+                            COALESCE(ad.ID_Fournisseurs, 0) as SupplierID
+                            FROM AchatDetails ad
+                            LEFT JOIN Fournisseurs f ON ad.ID_Fournisseurs = f.ID_Fournisseurs
+                            WHERE {where}
+                            ORDER BY ad.Date_Achat DESC, ad.N_Facture DESC";
+                        allDt = await DatabaseService.QueryAsync(allSql, BuildParms());
+                    }
+                    if (generation != _loadGeneration) return;
+
+                    var supplierIds = new List<int>();
+                    foreach (DataRow r in allDt.Rows)
+                    {
+                        int sid = r["SupplierID"] != DBNull.Value ? Convert.ToInt32(r["SupplierID"]) : 0;
+                        if (sid > 0) supplierIds.Add(sid);
                     }
 
-                    string idsSql = $@"SELECT ad.N_Facture FROM AchatDetails ad
-                        LEFT JOIN Fournisseurs f ON ad.ID_Fournisseurs = f.ID_Fournisseurs
-                        WHERE {where} ORDER BY ad.Date_Achat DESC, ad.N_Facture DESC";
-                    DataTable idsDt = await DatabaseService.QueryAsync(idsSql, BuildParms());
+                    var openMap = await PaymentStatusService.ComputeInvoicePaymentMapAsync(isPurchase: true, supplierIds);
                     if (generation != _loadGeneration) return;
-                    _allInvoiceIds.Clear();
-                    foreach (DataRow r in idsDt.Rows)
-                        _allInvoiceIds.Add(r[0]?.ToString() ?? "");
-                }
 
-                string sql = $@"SELECT FIRST {PageSize} SKIP {skip}
-                    ad.N_Facture as ID,
-                    ad.Date_Achat as DateStr,
-                    f.Nom as Supplier,
-                    ad.Montant as Montant,
-                    ad.ID_Fournisseurs as SupplierID
-                    FROM AchatDetails ad
-                    LEFT JOIN Fournisseurs f ON ad.ID_Fournisseurs = f.ID_Fournisseurs
-                    WHERE {where}
-                    ORDER BY ad.Date_Achat DESC, ad.N_Facture DESC";
+                    bool hasStatutCol = allDt.Columns.Contains("StatutDette");
+                    bool hasCycleCol = allDt.Columns.Contains("CycleId");
 
-                DataTable dt = await DatabaseService.QueryAsync(sql, BuildParms());
-                if (generation != _loadGeneration) return;
-
-                foreach (DataRow r in dt.Rows)
-                {
-                    _reports.Add(new PurchaseSummaryRow
+                    foreach (DataRow r in allDt.Rows)
                     {
-                        ID = r["ID"]?.ToString() ?? "",
-                        Date = ToDateTime(r["DateStr"]),
-                        Supplier = r["Supplier"]?.ToString() ?? "",
-                        Montant = ToDec(r["Montant"])
-                    });
+                        string invId = r["ID"]?.ToString() ?? "";
+                        int sid = r["SupplierID"] != DBNull.Value ? Convert.ToInt32(r["SupplierID"]) : 0;
+                        decimal montant = ToDec(r["Montant"]);
+                        int statut = hasStatutCol && r["StatutDette"] != DBNull.Value ? Convert.ToInt32(r["StatutDette"]) : 1;
+                        int? cycleId = hasCycleCol && r["CycleId"] != DBNull.Value ? Convert.ToInt32(r["CycleId"]) : null;
+
+                        var info = PaymentStatusService.ResolveInvoicePaymentInfo(invId, sid, montant, statut, cycleId, openMap);
+                        bool keep = _currentStatusFilter switch
+                        {
+                            "Paid" => info.State == InvoicePaymentState.Paid,
+                            "Partial" => info.State == InvoicePaymentState.Partial,
+                            "Unpaid" => info.State == InvoicePaymentState.Unpaid,
+                            _ => true
+                        };
+                        if (!keep) continue;
+
+                        _allFilteredRows.Add(new PurchaseSummaryRow
+                        {
+                            ID = invId,
+                            Date = ToDateTime(r["DateStr"]),
+                            Supplier = r["Supplier"]?.ToString() ?? "",
+                            Montant = montant,
+                            SupplierID = sid,
+                            Paid = info.Paid,
+                            Remaining = info.Remaining,
+                            PaymentState = info.State,
+                            StatusLabel = info.StatusLabel
+                        });
+                    }
+
+                    _totalCount = _allFilteredRows.Count;
+                    _allInvoiceIds = _allFilteredRows.Select(x => x.ID).ToList();
+                    txtCount.Text = _totalCount.ToString();
+                    txtTotalAmount.Text = string.Format(Strings.currency_format, _allFilteredRows.Sum(x => x.Montant));
+                    if (txtTotalPaid != null) txtTotalPaid.Text = string.Format(Strings.currency_format, _allFilteredRows.Sum(x => x.Paid));
+                    if (txtTotalRemaining != null) txtTotalRemaining.Text = string.Format(Strings.currency_format, _allFilteredRows.Sum(x => x.Remaining));
+                    lblReportStatus.Text = string.Format(Strings.purchase_report_status_format, _totalCount, fromDate.ToString("dd/MM"), displayTo.ToString("dd/MM"));
                 }
+
+                int skip = page * PageSize;
+                foreach (var row in _allFilteredRows.Skip(skip).Take(PageSize))
+                    _reports.Add(row);
 
                 if (!append)
                 {

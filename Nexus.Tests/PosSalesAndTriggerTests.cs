@@ -129,8 +129,10 @@ public class PosSalesAndTriggerTests
             decimal paidAmount = 0m,
             string? paymentNotes = null)
         {
+            bool includeDiscCols = Scalar<int>(
+                "SELECT COUNT(*) FROM RDB$RELATION_FIELDS WHERE TRIM(RDB$RELATION_NAME)='VENTESG' AND TRIM(RDB$FIELD_NAME)='REMISE_PCT'") > 0;
             var (commands, paramsArray) = SalesService.BuildSaleTransaction(
-                invoiceNumber, clientId, userId, lines, discount, paidAmount, paymentNotes);
+                invoiceNumber, clientId, userId, lines, discount, paidAmount, paymentNotes, includeDiscCols);
 
             using var conn = OpenConnection();
             using var tx = conn.BeginTransaction();
@@ -150,6 +152,30 @@ public class PosSalesAndTriggerTests
                 try { tx.Rollback(); } catch { }
                 throw;
             }
+        }
+
+        public int ExecuteSql(string sql, params FbParameter[] parameters)
+        {
+            using var conn = OpenConnection();
+            using var cmd = new FbCommand(sql, conn);
+            foreach (var p in parameters)
+                cmd.Parameters.Add(new FbParameter(p.ParameterName, p.FbDbType, p.Size) { Value = p.Value ?? DBNull.Value });
+            return cmd.ExecuteNonQuery();
+        }
+
+        public System.Threading.Tasks.Task<System.Data.DataTable> QueryAsync(string sql, FbParameter[]? parameters = null)
+        {
+            var dt = new System.Data.DataTable();
+            using var conn = OpenConnection();
+            using var cmd = new FbCommand(sql, conn);
+            if (parameters != null)
+            {
+                foreach (var p in parameters)
+                    cmd.Parameters.Add(new FbParameter(p.ParameterName, p.FbDbType, p.Size) { Value = p.Value ?? DBNull.Value });
+            }
+            using var da = new FbDataAdapter(cmd);
+            da.Fill(dt);
+            return System.Threading.Tasks.Task.FromResult(dt);
         }
 
         public T Scalar<T>(string sql, params (string Name, object Value)[] parameters)
@@ -1034,5 +1060,150 @@ public class PosSalesAndTriggerTests
         Assert.Equal((0m, 0m, 0m), db.GetSupplierBalance(supplierId));
         Assert.Equal(1, db.Scalar<int>("SELECT COUNT(*) FROM CustomerPayments WHERE ID_Client = @c AND Statut = 0 AND CYCLE_ID IS NOT NULL", ("@c", clientId)));
         Assert.Equal(1, db.Scalar<int>("SELECT COUNT(*) FROM FournisseurPayments WHERE ID_Fournisseurs = @s AND Statut = 0 AND CYCLE_ID IS NOT NULL", ("@s", supplierId)));
+    }
+
+    [Fact]
+    public void PerProductPercentDiscount_PersistsCatalogPriceAndRemisePct_ComputesProfitAndVenteDetailsAccurately()
+    {
+        using var db = TempFirebirdDb.Create();
+        int artId = db.SeedArticle("Brake Pad Pro", 10m, 100m, 200m, 250m);
+        int clientId = db.SeedClient("Discount Client");
+
+        decimal netUnit = SalesService.ComputeDiscountedUnitPrice(200m, 25m);
+        Assert.Equal(150m, netUnit);
+
+        db.ExecuteSale(
+            "FAC-PCT-1",
+            clientId,
+            1,
+            new[] { new SaleLineInput(artId, 2m, "Pcs", netUnit, CatalogUnitPrice: 200m, DiscountPercent: 25m) },
+            discount: 0m,
+            paidAmount: 300m);
+
+        Assert.Equal(200m, db.Scalar<decimal>("SELECT COALESCE(PRIX_CATALOGUE,0) FROM VentesG WHERE N_Facture = 'FAC-PCT-1'"));
+        Assert.Equal(25m, db.Scalar<decimal>("SELECT COALESCE(REMISE_PCT,0) FROM VentesG WHERE N_Facture = 'FAC-PCT-1'"));
+        Assert.Equal(150m, db.Scalar<decimal>("SELECT COALESCE(PRIX_GROS,0) FROM VentesG WHERE N_Facture = 'FAC-PCT-1'"));
+        Assert.Equal(300m, db.Scalar<decimal>("SELECT COALESCE(MONTANT,0) FROM VentesG WHERE N_Facture = 'FAC-PCT-1'"));
+        Assert.Equal(100m, db.Scalar<decimal>("SELECT COALESCE(PROFIT,0) FROM VentesG WHERE N_Facture = 'FAC-PCT-1'"));
+
+        var det = db.GetInvoiceDetail("FAC-PCT-1");
+        Assert.Equal(300m, det.Montant);
+        Assert.Equal(0, det.StatutDette);
+        Assert.True(db.Scalar<int>("SELECT COALESCE(CYCLE_ID, 0) FROM VenteDetails WHERE N_Facture = 'FAC-PCT-1'") > 0);
+    }
+
+    [Fact]
+    public void SoldeLifecycle_IsSoldeActive_AndBulkSoldeSql_CategoryAndClearWork()
+    {
+        Assert.False(SalesService.IsSoldeActive(0m, null));
+        Assert.True(SalesService.IsSoldeActive(15m, null));
+        Assert.True(SalesService.IsSoldeActive(15m, DateTime.Today));
+        Assert.False(SalesService.IsSoldeActive(15m, DateTime.Today.AddDays(-1)));
+        Assert.Equal(200m, SalesService.ComputeDiscountedUnitPrice(250m, 20m));
+
+        using var db = TempFirebirdDb.Create();
+        int artFiltre = db.SeedArticle("Oil Filter", 20m, 50m, 100m, 120m);
+        int artHuile = db.SeedArticle("Engine Oil 5W30", 20m, 150m, 250m, 300m);
+        db.ExecuteSql("UPDATE Stock SET Category = 'Filtres', Marque = 'Bosch' WHERE ID_Article = @id", new FbParameter("@id", artFiltre));
+        db.ExecuteSql("UPDATE Stock SET Category = 'Huiles', Marque = 'Total' WHERE ID_Article = @id", new FbParameter("@id", artHuile));
+
+        var endDate = DateTime.Today.AddDays(5);
+        var (catSql, catParms) = SalesService.BuildBulkSoldeSql(SoldeScope.Category, "Filtres", null, 15m, endDate);
+        db.ExecuteSql(catSql, catParms);
+
+        Assert.Equal(15m, db.Scalar<decimal>("SELECT COALESCE(SOLDE_PCT,0) FROM Stock WHERE ID_Article = @id", ("@id", artFiltre)));
+        Assert.Equal(0m, db.Scalar<decimal>("SELECT COALESCE(SOLDE_PCT,0) FROM Stock WHERE ID_Article = @id", ("@id", artHuile)));
+
+        var (clearSql, clearParms) = SalesService.BuildBulkSoldeSql(SoldeScope.All, null, null, 0m, null);
+        db.ExecuteSql(clearSql, clearParms);
+        Assert.Equal(0m, db.Scalar<decimal>("SELECT COALESCE(SOLDE_PCT,0) FROM Stock WHERE ID_Article = @id", ("@id", artFiltre)));
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task PaymentStatusService_InvoicesAndParties_DistinguishesAllAccountAndInvoiceStates()
+    {
+        using var db = TempFirebirdDb.Create();
+        int artId = db.SeedArticle("Belt Part", 50m, 50m, 100m, 100m);
+        int cUnpaid = db.SeedClient("Unpaid Client");
+        int cPartial = db.SeedClient("Partial Client");
+        int cSettled = db.SeedClient("Settled Client");
+        int cEmpty = db.SeedClient("Idle Client");
+
+        db.ExecuteSale("INV-U1", cUnpaid, 1, new[] { new SaleLineInput(artId, 5m, "Pcs", 100m) }, 0m, 0m);
+        db.ExecuteSale("INV-P1", cPartial, 1, new[] { new SaleLineInput(artId, 4m, "Pcs", 100m) }, 0m, 0m);
+        db.ExecuteSale("INV-P2", cPartial, 1, new[] { new SaleLineInput(artId, 6m, "Pcs", 100m) }, 0m, 550m);
+        db.ExecuteSale("INV-S1", cSettled, 1, new[] { new SaleLineInput(artId, 3m, "Pcs", 100m) }, 0m, 300m);
+
+        var openMap = await PaymentStatusService.ComputeInvoicePaymentMapAsync(false, new[] { cUnpaid, cPartial, cSettled, cEmpty }, db.QueryAsync);
+
+        var u1 = PaymentStatusService.ResolveInvoicePaymentInfo("INV-U1", cUnpaid, 500m, 1, null, openMap);
+        Assert.Equal(InvoicePaymentState.Unpaid, u1.State);
+        Assert.Equal(0m, u1.Paid);
+        Assert.Equal(500m, u1.Remaining);
+
+        var p1 = PaymentStatusService.ResolveInvoicePaymentInfo("INV-P1", cPartial, 400m, 1, null, openMap);
+        Assert.Equal(InvoicePaymentState.Paid, p1.State);
+        Assert.Equal(400m, p1.Paid);
+
+        var p2 = PaymentStatusService.ResolveInvoicePaymentInfo("INV-P2", cPartial, 600m, 1, null, openMap);
+        Assert.Equal(InvoicePaymentState.Partial, p2.State);
+        Assert.Equal(150m, p2.Paid);
+        Assert.Equal(450m, p2.Remaining);
+
+        int settledCycle = db.Scalar<int>("SELECT COALESCE(CYCLE_ID,0) FROM VenteDetails WHERE N_Facture = 'INV-S1'");
+        var s1 = PaymentStatusService.ResolveInvoicePaymentInfo("INV-S1", cSettled, 300m, 0, settledCycle, openMap);
+        Assert.Equal(InvoicePaymentState.Paid, s1.State);
+        Assert.Contains($"#{settledCycle}", s1.StatusLabel);
+
+        var statuses = await PaymentStatusService.LoadPartyPaymentStatusesAsync(false, "", null, db.QueryAsync);
+        Assert.Equal(PartyAccountState.Unpaid, statuses.First(x => x.ID == cUnpaid).State);
+        Assert.Equal(PartyAccountState.Partial, statuses.First(x => x.ID == cPartial).State);
+        var settledRow = statuses.First(x => x.ID == cSettled);
+        Assert.Equal(PartyAccountState.Settled, settledRow.State);
+        Assert.Equal(300m, settledRow.TotalHistoricalPaid);
+        Assert.Equal(300m, settledRow.LastPaymentAmount);
+        Assert.True(settledRow.LastPaymentDate.HasValue);
+        Assert.True(settledRow.LastInvoiceDate.HasValue);
+        Assert.True(settledRow.ClosedCycleCount >= 1);
+        Assert.Equal(PartyAccountState.NoActivity, statuses.First(x => x.ID == cEmpty).State);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task PaymentStatusService_SuppliersAndPaymentsJournal_FiltersAndComputesFifo()
+    {
+        using var db = TempFirebirdDb.Create();
+        int sPartial = db.SeedSupplier("Atlas Auto Supply");
+        int sSettled = db.SeedSupplier("Delta Parts Co");
+
+        db.ExecutePurchase("ACH-SP-1", sPartial, 1, new[]
+        {
+            new PurchaseItem { Reference = "SP-R1", CodeBarres = "SP-C1", Designation = "Alternator", Unit = "Pcs", Qty = 2m, Price = 500m, PrixGros = 650m, PrixDetail = 800m }
+        }, paidAmount: 400m);
+
+        db.ExecutePurchase("ACH-SS-1", sSettled, 1, new[]
+        {
+            new PurchaseItem { Reference = "SS-R1", CodeBarres = "SS-C1", Designation = "Starter", Unit = "Pcs", Qty = 1m, Price = 600m, PrixGros = 750m, PrixDetail = 900m }
+        }, paidAmount: 600m);
+
+        var openMap = await PaymentStatusService.ComputeInvoicePaymentMapAsync(true, new[] { sPartial, sSettled }, db.QueryAsync);
+        var spInfo = PaymentStatusService.ResolveInvoicePaymentInfo("ACH-SP-1", sPartial, 1000m, 1, null, openMap);
+        Assert.Equal(InvoicePaymentState.Partial, spInfo.State);
+        Assert.Equal(400m, spInfo.Paid);
+        Assert.Equal(600m, spInfo.Remaining);
+
+        var supRows = await PaymentStatusService.LoadPartyPaymentStatusesAsync(true, "", null, db.QueryAsync);
+        Assert.Equal(PartyAccountState.Partial, supRows.First(x => x.ID == sPartial).State);
+        Assert.Equal(PartyAccountState.Settled, supRows.First(x => x.ID == sSettled).State);
+
+        var journal = await PaymentStatusService.LoadPaymentsJournalAsync(
+            isSupplier: true,
+            fromDate: DateTime.Today.AddDays(-1),
+            toExclusive: DateTime.Today.AddDays(2),
+            partyId: null,
+            search: "Atlas",
+            queryExecutor: db.QueryAsync);
+        Assert.Single(journal);
+        Assert.Equal(400m, journal[0].Amount);
+        Assert.Equal("Atlas Auto Supply", journal[0].PartyName);
     }
 }

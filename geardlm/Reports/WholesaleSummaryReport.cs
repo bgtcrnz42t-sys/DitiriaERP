@@ -241,6 +241,8 @@ namespace Nexus.Reports
                 bool showMarque = print.PrintMarque;
                 bool showCategory = print.PrintCategory;
                 bool showUnit = print.PrintUnit;
+                bool showDiscountCols = IsInvoiceMode && Items.Any(i => i.DiscountPercent > 0m);
+                decimal totalSavings = IsInvoiceMode ? Items.Sum(i => i.Savings) : 0m;
 
                 column.Item().Table(table =>
                 {
@@ -266,6 +268,11 @@ namespace Nexus.Reports
                         // TVA columns (invoice mode only) - printed just before the unit price.
                         if (IsInvoiceMode && ShowPriceHtColumn) cols.ConstantColumn(75);
                         if (IsInvoiceMode && ShowTvaRateColumn) cols.ConstantColumn(45);
+                        if (showDiscountCols)
+                        {
+                            cols.ConstantColumn(68);
+                            cols.ConstantColumn(46);
+                        }
                         // Always printed: Price, Qty, Total.
                         cols.ConstantColumn(80);
                         cols.ConstantColumn(60);
@@ -287,6 +294,11 @@ namespace Nexus.Reports
                         if (showCategory) h.Cell().Element(HeaderStyle).Text(Strings.stock_col_category);
                         if (IsInvoiceMode && ShowPriceHtColumn) h.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_price_ht);
                         if (IsInvoiceMode && ShowTvaRateColumn) h.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_tva_rate);
+                        if (showDiscountCols)
+                        {
+                            h.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_orig_price);
+                            h.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_discount_pct);
+                        }
                         h.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_unit_price);
                         h.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_qty);
                         h.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_total);
@@ -311,6 +323,20 @@ namespace Nexus.Reports
                         if (showCategory) table.Cell().Element(RowStyle).Text(item.Category);
                         if (IsInvoiceMode && ShowPriceHtColumn) table.Cell().Element(RowStyle).AlignRight().Text(item.PriceHT.ToString("N2"));
                         if (IsInvoiceMode && ShowTvaRateColumn) table.Cell().Element(RowStyle).AlignRight().Text(item.TvaRate.ToString("0.##"));
+                        if (showDiscountCols)
+                        {
+                            if (item.DiscountPercent > 0m)
+                            {
+                                decimal orig = item.OriginalPrice > 0m ? item.OriginalPrice : item.Price;
+                                table.Cell().Element(RowStyle).AlignRight().Text(orig.ToString("N2")).FontColor("#64748B");
+                                table.Cell().Element(RowStyle).AlignRight().Text($"-{item.DiscountPercent:0.##}%").SemiBold().FontColor("#EA580C");
+                            }
+                            else
+                            {
+                                table.Cell().Element(RowStyle).AlignRight().Text("-").FontColor("#94A3B8");
+                                table.Cell().Element(RowStyle).AlignRight().Text("-").FontColor("#94A3B8");
+                            }
+                        }
                         table.Cell().Element(RowStyle).AlignRight().Text(item.Price.ToString("N2"));
                         table.Cell().Element(RowStyle).AlignRight().Text(
                             showUnit ? UnitHelper.DisplayQuantWithUnit(item.Qty, item.Unit)
@@ -327,6 +353,11 @@ namespace Nexus.Reports
                     : column.Item().AlignRight().PaddingTop(10);
                 totalBlock.Column(block =>
                 {
+                    if (totalSavings > 0m)
+                    {
+                        block.Item().PaddingBottom(4).Text(string.Format(Strings.solde_savings_fmt, totalSavings))
+                            .SemiBold().FontSize(9.5f).FontColor("#059669");
+                    }
                     if (SaleTotalTtc)
                     {
                         // The HT / TVA amounts support the TTC total, so they follow

@@ -31,6 +31,8 @@ namespace Nexus.Views
         public decimal Prix3 { get; private set; } = 0;
         public decimal Prix4 { get; private set; } = 0;
         public decimal Tva { get; private set; } = 0;
+        public decimal SoldePct { get; private set; } = 0;
+        public DateTime? SoldeEnd { get; private set; } = null;
         public string ProductImagePath { get; private set; } = "";
         public byte[]? ProductImageData { get; private set; }
 
@@ -212,6 +214,8 @@ namespace Nexus.Views
             txtPrix3.Text = "0";
             txtPrix4.Text = "0";
             cmbTva.SelectedItem = "0";
+            if (txtSoldePct != null) txtSoldePct.Text = "0";
+            if (dpSoldeEnd != null) dpSoldeEnd.SelectedDate = null;
             if (cmbUnite.Items.Count > 0) cmbUnite.SelectedIndex = 0;
 
             // Réinitialiser l'image
@@ -236,7 +240,8 @@ namespace Nexus.Views
             decimal quantite, decimal stockMin,
             decimal prixAchat, decimal prixGros, decimal prixDetail,
             decimal prix3, decimal prix4, decimal tva,
-            byte[]? imageData) : this()
+            byte[]? imageData,
+            decimal soldePct = 0m, DateTime? soldeEnd = null) : this()
         {
             ProductId = id;
             ProductReference = reference;
@@ -258,6 +263,8 @@ namespace Nexus.Views
             txtPrix3.Text = prix3.ToString("0.00");
             txtPrix4.Text = prix4.ToString("0.00");
             cmbTva.Text = tva.ToString("0.##");
+            if (txtSoldePct != null) txtSoldePct.Text = soldePct.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            if (dpSoldeEnd != null) dpSoldeEnd.SelectedDate = soldeEnd;
 
             var units = cmbUnite.ItemsSource as System.Collections.Generic.List<string>;
             int idx = units?.IndexOf(UnitHelper.GetLocalizedName(unite)) ?? -1;
@@ -403,6 +410,13 @@ namespace Nexus.Views
             ParseDecimal(txtPrix3.Text, out decimal prix3);
             ParseDecimal(txtPrix4.Text, out decimal prix4);
             ParseDecimal(cmbTva.Text, out decimal tva);
+            decimal soldePct = 0m;
+            if (txtSoldePct != null) ParseDecimal(txtSoldePct.Text, out soldePct);
+            if (soldePct < 0m || soldePct > 100m)
+            {
+                ShowFieldError(txtSoldePct!, Strings.solde_pct_range_err);
+                txtSoldePct?.Focus(); return;
+            }
 
             // Vérifier les valeurs
             if (quantite < 0)
@@ -465,6 +479,8 @@ namespace Nexus.Views
             Prix3 = prix3;
             Prix4 = prix4;
             Tva = tva;
+            SoldePct = Math.Round(soldePct, 2);
+            SoldeEnd = soldePct > 0m ? dpSoldeEnd?.SelectedDate : null;
 
             DialogResult = true;
             Close();

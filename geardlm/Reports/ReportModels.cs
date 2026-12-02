@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using Nexus.Helpers;
+using Nexus.Services;
 using System.ComponentModel;
 
 namespace Nexus.Reports
@@ -63,6 +64,9 @@ namespace Nexus.Reports
         public string ClientNIS { get; set; } = "";
         public decimal Qty { get; set; }
         public decimal Price { get; set; }
+        public decimal OriginalPrice { get; set; }
+        public decimal DiscountPercent { get; set; }
+        public decimal Savings => OriginalPrice > Price ? Math.Round((OriginalPrice - Price) * Qty, 2) : 0m;
         // TVA fields (unit price without tax + tax rate in %). When the source
         // data has no TVA columns these default so that: HT amount == Total, TVA == 0,
         // and TTC == Total (backwards compatible).
@@ -116,6 +120,10 @@ namespace Nexus.Reports
         public string Supplier { get; set; } = "";
         public decimal Montant { get; set; }
         public int SupplierID { get; set; }
+        public decimal Paid { get; set; }
+        public decimal Remaining { get; set; }
+        public InvoicePaymentState PaymentState { get; set; }
+        public string StatusLabel { get; set; } = "";
     }
 
     public class WholesaleSummaryRow
@@ -151,6 +159,12 @@ namespace Nexus.Reports
         public DateTime Date { get; set; }
         public string Notes { get; set; } = "";
         public decimal GlobalCredit { get; set; }
+
+        // Enriched payment tracking
+        public PartyAccountState AccountState { get; set; } = PartyAccountState.NoActivity;
+        public string StatusLabel { get; set; } = "";
+        public string LastPaymentDisplay { get; set; } = "-";
+        public string LastActivityDisplay { get; set; } = "-";
     }
 
     public class StockReportItem : INotifyPropertyChanged

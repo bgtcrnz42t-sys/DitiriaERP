@@ -55,12 +55,14 @@ namespace Nexus.Services
                 string trimmedInv = cleanInv.TrimStart('0');
                 if (string.IsNullOrEmpty(trimmedInv)) trimmedInv = cleanInv;
 
-                string sql = @"SELECT 
+                bool hasDiscCols = await SalesService.HasVentesGDiscountColumnsAsync();
+                string discColsSql = hasDiscCols ? ", vg.Prix_Catalogue, vg.Remise_Pct" : "";
+                string sql = $@"SELECT 
                     vg.N_Facture, vg.ID_Client, vg.ID_Article, vg.Reference, vg.Marque, vg.Designation, 
                     vg.Quant, vg.Prix_Gros, vg.Montant, vg.Unit, vg.Date_Vente,
                     c.Nom_Client as ClientName, c.NIF as ClientNIF, c.ICE as ClientICE, c.RC as ClientRC, c.NIS as ClientNIS,
                     s.Code_barres, s.Category,
-                    vg.Prix_HT, vg.TVA_TAUX
+                    vg.Prix_HT, vg.TVA_TAUX{discColsSql}
                 FROM VentesG vg
                 LEFT JOIN Clients c ON c.ID_Client = vg.ID_Client
                 LEFT JOIN Stock s ON s.ID_Article = COALESCE(vg.ID_Article, 0) OR s.Reference = vg.Reference
@@ -104,6 +106,12 @@ namespace Nexus.Services
                         ClientNIS = r["ClientNIS"]?.ToString()?.Trim() ?? "",
                         Qty = r["Quant"] != DBNull.Value ? Convert.ToDecimal(r["Quant"]) : 0m,
                         Price = r["Prix_Gros"] != DBNull.Value ? Convert.ToDecimal(r["Prix_Gros"]) : 0m,
+                        OriginalPrice = dt.Columns.Contains("Prix_Catalogue") && r["Prix_Catalogue"] != DBNull.Value
+                            ? Convert.ToDecimal(r["Prix_Catalogue"])
+                            : (r["Prix_Gros"] != DBNull.Value ? Convert.ToDecimal(r["Prix_Gros"]) : 0m),
+                        DiscountPercent = dt.Columns.Contains("Remise_Pct") && r["Remise_Pct"] != DBNull.Value
+                            ? Convert.ToDecimal(r["Remise_Pct"])
+                            : 0m,
                         PriceHT = dt.Columns.Contains("Prix_HT") && r["Prix_HT"] != DBNull.Value ? Convert.ToDecimal(r["Prix_HT"]) : (r["Prix_Gros"] != DBNull.Value ? Convert.ToDecimal(r["Prix_Gros"]) : 0m),
                         TvaRate = dt.Columns.Contains("TVA_TAUX") && r["TVA_TAUX"] != DBNull.Value ? Convert.ToDecimal(r["TVA_TAUX"]) : 0m,
                         Unit = r["Unit"]?.ToString()?.Trim() ?? "",

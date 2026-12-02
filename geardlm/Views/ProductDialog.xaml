@@ -5,7 +5,7 @@
         xmlns:helpers="clr-namespace:Nexus.Helpers"
         xmlns:res="clr-namespace:Nexus.Resources"
         Title="{x:Static res:Strings.stock_dialog_title_product}" 
-        Height="585" Width="800"
+        Height="645" Width="800"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         Background="Transparent"
@@ -460,6 +460,33 @@
                                     </StackPanel>
                                 </Grid>
                             </ScrollViewer>
+
+                            <!-- Solde % + End Date Row -->
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="{x:Static res:Strings.solde_col_header}" Style="{StaticResource FieldLabel}"/>
+                                    <Border Style="{StaticResource FieldBorder}" Margin="0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox x:Name="txtSoldePct" Text="0" Style="{StaticResource FieldTextBox}" Foreground="#DC2626" TabIndex="15" PreviewTextInput="TvaOnly_PreviewTextInput" GotFocus="NumericField_GotFocus"/>
+                                            <TextBlock Grid.Column="1" Text="%" FontSize="11" FontWeight="ExtraBold" Foreground="#DC2626" VerticalAlignment="Center" Margin="2,0,8,0"/>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{x:Static res:Strings.solde_end_date}" Style="{StaticResource FieldLabel}"/>
+                                    <DatePicker x:Name="dpSoldeEnd" Height="32" FontSize="11" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </Border>
                 </StackPanel>

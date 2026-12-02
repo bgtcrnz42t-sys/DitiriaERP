@@ -2159,7 +2159,16 @@ namespace Nexus.Services
                 {
                     if (l.ArticleId <= 0 || l.Quant <= 0)
                         return JsonError(400, "Each sale line requires ArticleId > 0 and Quant > 0");
-                    lineInputs.Add(new SaleLineInput(l.ArticleId, l.Quant, string.IsNullOrWhiteSpace(l.Unit) ? "Pcs" : l.Unit.Trim(), Math.Max(0m, l.UnitPrice)));
+                    decimal netUnitPrice = Math.Max(0m, l.UnitPrice);
+                    decimal catalogPrice = l.CatalogUnitPrice > 0m ? l.CatalogUnitPrice : netUnitPrice;
+                    decimal discPct = Math.Clamp(l.DiscountPercent, 0m, 100m);
+                    lineInputs.Add(new SaleLineInput(
+                        l.ArticleId,
+                        l.Quant,
+                        string.IsNullOrWhiteSpace(l.Unit) ? "Pcs" : l.Unit.Trim(),
+                        netUnitPrice,
+                        catalogPrice,
+                        discPct));
                 }
 
                 int clientId = req.ClientId.GetValueOrDefault() > 0 ? req.ClientId!.Value : 0;
@@ -2763,6 +2772,8 @@ namespace Nexus.Services
         public decimal Quant { get; set; }
         public string Unit { get; set; } = "Pcs";
         public decimal UnitPrice { get; set; }
+        public decimal CatalogUnitPrice { get; set; }
+        public decimal DiscountPercent { get; set; }
     }
 
     public class RecordPurchaseApiDto

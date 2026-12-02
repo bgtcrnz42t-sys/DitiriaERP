@@ -244,6 +244,17 @@
                         <TextBlock x:Name="lblSelectedClient"/>
                     </Button>
                 </StackPanel>
+
+                <!-- Payment Status Filter -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,4,0,4">
+                    <TextBlock Text="{x:Static res:Strings.pay_col_status}" Foreground="#64748B" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="cbPaymentStatus" Width="130" Height="32" VerticalContentAlignment="Center" SelectionChanged="CbPaymentStatus_SelectionChanged">
+                        <ComboBoxItem Tag="All" Content="{x:Static res:Strings.pay_status_all}" IsSelected="True"/>
+                        <ComboBoxItem Tag="Paid" Content="{x:Static res:Strings.pay_status_paid}"/>
+                        <ComboBoxItem Tag="Partial" Content="{x:Static res:Strings.pay_status_partial}"/>
+                        <ComboBoxItem Tag="Unpaid" Content="{x:Static res:Strings.pay_status_unpaid}"/>
+                    </ComboBox>
+                </StackPanel>
             </WrapPanel>
         </Border>
 
@@ -323,7 +334,17 @@
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="{x:Static res:Strings.purchase_col_amount}" Binding="{Binding Montant, StringFormat=\{0:N2\} DA}" Width="140" FontSize="11" FontWeight="Bold">
+                        <DataGridTextColumn Header="{x:Static res:Strings.purchase_col_amount}" Binding="{Binding Montant, StringFormat=\{0:N2\} DA}" Width="125" FontSize="11" FontWeight="Bold">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                                    <Setter Property="Padding" Value="8,0"/>
+                                    <Setter Property="Foreground" Value="#1E293B"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="{x:Static res:Strings.pay_col_paid}" Binding="{Binding Paid, StringFormat=\{0:N2\} DA}" Width="115" FontSize="11" FontWeight="SemiBold">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="VerticalAlignment" Value="Center"/>
@@ -333,6 +354,52 @@
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
+                        <DataGridTextColumn Header="{x:Static res:Strings.pay_col_remaining}" Binding="{Binding Remaining, StringFormat=\{0:N2\} DA}" Width="115" FontSize="11" FontWeight="SemiBold">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                                    <Setter Property="Padding" Value="8,0"/>
+                                    <Setter Property="Foreground" Value="#DC2626"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTemplateColumn Header="{x:Static res:Strings.pay_col_status}" Width="120">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="10" Padding="8,3" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="#FEE2E2"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding PaymentState}" Value="Paid">
+                                                        <Setter Property="Background" Value="#DCFCE7"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding PaymentState}" Value="Partial">
+                                                        <Setter Property="Background" Value="#FEF3C7"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding StatusLabel}" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="#DC2626"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding PaymentState}" Value="Paid">
+                                                            <Setter Property="Foreground" Value="#047857"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding PaymentState}" Value="Partial">
+                                                            <Setter Property="Foreground" Value="#B45309"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
 
@@ -359,6 +426,8 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 
                 <StackPanel Grid.Column="0" Orientation="Horizontal">
@@ -366,9 +435,19 @@
                     <TextBlock x:Name="txtCount" Text="0" Foreground="#1E293B" FontSize="18" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="40,0">
-                    <TextBlock Text="{x:Static res:Strings.purchase_report_amount_label}" Foreground="#64748B" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="txtTotalAmount" Text="0.00 DA" Foreground="#10B981" FontSize="20" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="20,0">
+                    <TextBlock Text="{x:Static res:Strings.purchase_report_amount_label}" Foreground="#64748B" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="txtTotalAmount" Text="0.00 DA" Foreground="#1E293B" FontSize="18" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="20,0">
+                    <TextBlock Text="{x:Static res:Strings.pay_col_paid}" Foreground="#64748B" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="txtTotalPaid" Text="0.00 DA" Foreground="#059669" FontSize="18" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="20,0,0,0">
+                    <TextBlock Text="{x:Static res:Strings.pay_col_remaining}" Foreground="#64748B" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="txtTotalRemaining" Text="0.00 DA" Foreground="#DC2626" FontSize="18" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
             </Grid>
         </Border>

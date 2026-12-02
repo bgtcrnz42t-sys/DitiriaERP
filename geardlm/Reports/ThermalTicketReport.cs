@@ -21,6 +21,8 @@ namespace Nexus.Reports
         private readonly float _pageHeight;
         private readonly bool _hasQr;
         private readonly int _itemCount;
+        private readonly int _discountedCount;
+        private readonly decimal _totalSavings;
         private readonly float _baseFont;
         private readonly float _nameFont;
         private readonly float _titleFont;
@@ -51,6 +53,8 @@ namespace Nexus.Reports
             _paymentTypeFactory = paymentTypeFactory ?? (() => Strings.purchase_entry_payment_cash);
             _pageWidth = pageWidth;
             _itemCount = items.Count;
+            _discountedCount = items.Count(i => i.DiscountPercent > 0m);
+            _totalSavings = items.Sum(i => i.Savings);
             _hasQr = !string.IsNullOrEmpty(shop?.Website);
 
             float scale = Math.Clamp(pageWidth / 227f, 0.45f, 1.2f);
@@ -74,7 +78,7 @@ namespace Nexus.Reports
             float headerH = _nameFont + 6f + 3 * (lineH + 1f);
             float infoH = 6f * lineH;
             float footH = 4f * lineH + (_hasQr ? _qrSize + 20f : 0f) + _baseFont + 16f;
-            float itemsH = _itemCount * (lineH + 2f);
+            float itemsH = _itemCount * (lineH + 2f) + _discountedCount * lineH + (_totalSavings > 0m ? lineH + 4f : 0f);
             float totalH = headerH + infoH + itemsH + footH + _margin * 3f + 30f;
             return Math.Max(totalH, 200f);
         }
@@ -186,9 +190,24 @@ namespace Nexus.Reports
                     r.ConstantItem(_colPrice).AlignRight().Text(item.Price.ToString("N2")).FontSize(_baseFont);
                     r.ConstantItem(_colTotal).AlignRight().Text(item.Total.ToString("N2")).FontSize(_baseFont);
                 });
+                if (item.DiscountPercent > 0m)
+                {
+                    decimal orig = item.OriginalPrice > 0m ? item.OriginalPrice : item.Price;
+                    col.Item().PaddingBottom(1)
+                        .Text($"  {orig:N2} (-{item.DiscountPercent:0.##}%)")
+                        .FontSize(Math.Max(4.5f, _baseFont - 1f))
+                        .FontColor(Colors.Grey.Darken1);
+                }
             }
 
             col.Item().PaddingVertical(2).LineHorizontal(0.5f);
+
+            if (_totalSavings > 0m)
+            {
+                col.Item().PaddingBottom(2).AlignRight()
+                    .Text(string.Format(Strings.solde_savings_fmt, _totalSavings))
+                    .SemiBold().FontSize(_baseFont).FontColor("#059669");
+            }
 
             col.Item().PaddingBottom(2).Row(r =>
             {

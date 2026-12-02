@@ -77,47 +77,67 @@ namespace Nexus.Services
         }
 
         /// <summary>
-        /// Applies the debt-cycle schema, indexes, triggers, and initial settled-cycle archival
-        /// on an already-open Firebird connection (ideal for isolated tests).
+        /// Applies the debt-cycle schema, POS Solde/discount columns, composite indexes,
+        /// triggers, and initial settled-cycle archival on an open Firebird connection.
         /// </summary>
         public static void ApplySchemaAndTriggers(FbConnection conn)
         {
             if (conn == null) throw new ArgumentNullException(nameof(conn));
             if (conn.State != ConnectionState.Open) conn.Open();
 
-            if (IsFullyMigrated(conn)) return;
+            bool cycleDone = IsCycleMigrated(conn);
+            bool soldeDone = IsPosSoldeMigrated(conn);
+            if (cycleDone && soldeDone) return;
 
-            // 1. Sequence & columns (idempotent)
-            ExecIgnore(conn, "CREATE SEQUENCE SEQ_DEBT_CYCLE_ID");
-            ExecIgnore(conn, "ALTER TABLE CUSTOMERPAYMENTS ADD STATUT SMALLINT DEFAULT 1");
-            ExecIgnore(conn, "ALTER TABLE CUSTOMERPAYMENTS ADD CYCLE_ID INTEGER");
-            ExecIgnore(conn, "ALTER TABLE FOURNISSEURPAYMENTS ADD STATUT SMALLINT DEFAULT 1");
-            ExecIgnore(conn, "ALTER TABLE FOURNISSEURPAYMENTS ADD CYCLE_ID INTEGER");
-            ExecIgnore(conn, "ALTER TABLE VENTEDETAILS ADD CYCLE_ID INTEGER");
-            ExecIgnore(conn, "ALTER TABLE ACHATDETAILS ADD CYCLE_ID INTEGER");
+            if (!cycleDone)
+            {
+                // 1. Sequence & debt-cycle columns (idempotent)
+                ExecIgnore(conn, "CREATE SEQUENCE SEQ_DEBT_CYCLE_ID");
+                ExecIgnore(conn, "ALTER TABLE CUSTOMERPAYMENTS ADD STATUT SMALLINT DEFAULT 1");
+                ExecIgnore(conn, "ALTER TABLE CUSTOMERPAYMENTS ADD CYCLE_ID INTEGER");
+                ExecIgnore(conn, "ALTER TABLE FOURNISSEURPAYMENTS ADD STATUT SMALLINT DEFAULT 1");
+                ExecIgnore(conn, "ALTER TABLE FOURNISSEURPAYMENTS ADD CYCLE_ID INTEGER");
+                ExecIgnore(conn, "ALTER TABLE VENTEDETAILS ADD CYCLE_ID INTEGER");
+                ExecIgnore(conn, "ALTER TABLE ACHATDETAILS ADD CYCLE_ID INTEGER");
 
-            ExecNonQuery(conn, "UPDATE CUSTOMERPAYMENTS SET STATUT = 1 WHERE STATUT IS NULL");
-            ExecNonQuery(conn, "UPDATE FOURNISSEURPAYMENTS SET STATUT = 1 WHERE STATUT IS NULL");
+                ExecNonQuery(conn, "UPDATE CUSTOMERPAYMENTS SET STATUT = 1 WHERE STATUT IS NULL");
+                ExecNonQuery(conn, "UPDATE FOURNISSEURPAYMENTS SET STATUT = 1 WHERE STATUT IS NULL");
 
-            // 2. Composite performance indexes so sum triggers & FIFO inspect active rows only
-            ExecIgnore(conn, "CREATE INDEX IX_VD_CLIENT_STATUT ON VENTEDETAILS (ID_CLIENT, STATUT_DETTE)");
-            ExecIgnore(conn, "CREATE INDEX IX_VD_CYCLE ON VENTEDETAILS (CYCLE_ID)");
-            ExecIgnore(conn, "CREATE INDEX IX_CP_CLIENT_STATUT ON CUSTOMERPAYMENTS (ID_CLIENT, STATUT)");
-            ExecIgnore(conn, "CREATE INDEX IX_CP_CYCLE ON CUSTOMERPAYMENTS (CYCLE_ID)");
-            ExecIgnore(conn, "CREATE INDEX IX_AD_SUPP_STATUT ON ACHATDETAILS (ID_FOURNISSEURS, STATUT_DETTE)");
-            ExecIgnore(conn, "CREATE INDEX IX_AD_CYCLE ON ACHATDETAILS (CYCLE_ID)");
-            ExecIgnore(conn, "CREATE INDEX IX_FP_SUPP_STATUT ON FOURNISSEURPAYMENTS (ID_FOURNISSEURS, STATUT)");
-            ExecIgnore(conn, "CREATE INDEX IX_FP_CYCLE ON FOURNISSEURPAYMENTS (CYCLE_ID)");
+                // 2. Composite performance indexes so sum triggers & FIFO inspect active rows only
+                ExecIgnore(conn, "CREATE INDEX IX_VD_CLIENT_STATUT ON VENTEDETAILS (ID_CLIENT, STATUT_DETTE)");
+                ExecIgnore(conn, "CREATE INDEX IX_VD_CYCLE ON VENTEDETAILS (CYCLE_ID)");
+                ExecIgnore(conn, "CREATE INDEX IX_CP_CLIENT_STATUT ON CUSTOMERPAYMENTS (ID_CLIENT, STATUT)");
+                ExecIgnore(conn, "CREATE INDEX IX_CP_CYCLE ON CUSTOMERPAYMENTS (CYCLE_ID)");
+                ExecIgnore(conn, "CREATE INDEX IX_AD_SUPP_STATUT ON ACHATDETAILS (ID_FOURNISSEURS, STATUT_DETTE)");
+                ExecIgnore(conn, "CREATE INDEX IX_AD_CYCLE ON ACHATDETAILS (CYCLE_ID)");
+                ExecIgnore(conn, "CREATE INDEX IX_FP_SUPP_STATUT ON FOURNISSEURPAYMENTS (ID_FOURNISSEURS, STATUT)");
+                ExecIgnore(conn, "CREATE INDEX IX_FP_CYCLE ON FOURNISSEURPAYMENTS (CYCLE_ID)");
 
-            // 3. Reopen-before-update & sync triggers for Customers and Suppliers
-            foreach (string ddl in BuildAllTriggerStatements())
-                ExecNonQuery(conn, ddl);
+                // 3. Reopen-before-update & sync triggers for Customers and Suppliers
+                foreach (string ddl in BuildAllTriggerStatements())
+                    ExecNonQuery(conn, ddl);
 
-            // 4. One-time archival of pre-existing already-settled cycles (Credit > 0 AND Credit == Versement)
-            ArchiveExistingSettledParties(conn);
+                // 4. One-time archival of pre-existing already-settled cycles (Credit > 0 AND Credit == Versement)
+                ArchiveExistingSettledParties(conn);
+            }
+
+            if (!soldeDone)
+            {
+                ExecIgnore(conn, "ALTER TABLE STOCK ADD SOLDE_PCT DECIMAL(5, 2) DEFAULT 0");
+                ExecIgnore(conn, "ALTER TABLE STOCK ADD SOLDE_END DATE");
+                ExecIgnore(conn, "UPDATE STOCK SET SOLDE_PCT = 0 WHERE SOLDE_PCT IS NULL");
+                ExecIgnore(conn, "CREATE INDEX IX_STOCK_SOLDE ON STOCK (SOLDE_PCT)");
+
+                ExecIgnore(conn, "ALTER TABLE VENTESG ADD PRIX_CATALOGUE DECIMAL(18, 2)");
+                ExecIgnore(conn, "ALTER TABLE VENTESG ADD REMISE_PCT DECIMAL(5, 2) DEFAULT 0");
+                ExecIgnore(conn, "UPDATE VENTESG SET REMISE_PCT = 0 WHERE REMISE_PCT IS NULL");
+            }
         }
 
         private static bool IsFullyMigrated(FbConnection conn)
+            => IsCycleMigrated(conn) && IsPosSoldeMigrated(conn);
+
+        private static bool IsCycleMigrated(FbConnection conn)
         {
             return HasColumn(conn, "CUSTOMERPAYMENTS", "STATUT")
                 && HasColumn(conn, "CUSTOMERPAYMENTS", "CYCLE_ID")
@@ -131,6 +151,14 @@ namespace Nexus.Services
                 && HasTrigger(conn, "TR_VD_REOPEN_CYCLE_BU")
                 && HasTrigger(conn, "TR_AD_REOPEN_CYCLE_BU")
                 && HasIndex(conn, "IX_VD_CLIENT_STATUT");
+        }
+
+        private static bool IsPosSoldeMigrated(FbConnection conn)
+        {
+            return HasColumn(conn, "STOCK", "SOLDE_PCT")
+                && HasColumn(conn, "STOCK", "SOLDE_END")
+                && HasColumn(conn, "VENTESG", "PRIX_CATALOGUE")
+                && HasColumn(conn, "VENTESG", "REMISE_PCT");
         }
 
         private static void ArchiveExistingSettledParties(FbConnection conn)

@@ -6603,4 +6603,112 @@ Cordialement, {shop}</value>
   <data name="cycle_status_settled_fmt" xml:space="preserve">
     <value>Regle #{0}</value>
   </data>
+  <data name="solde_badge_fmt" xml:space="preserve">
+    <value>SOLDE -{0:0.##}%</value>
+  </data>
+  <data name="solde_filter_tooltip" xml:space="preserve">
+    <value>Filtrer par Solde</value>
+  </data>
+  <data name="solde_filter_only" xml:space="preserve">
+    <value>Solde uniquement</value>
+  </data>
+  <data name="solde_savings_fmt" xml:space="preserve">
+    <value>Économie totale : -{0:N2} DA</value>
+  </data>
+  <data name="solde_below_cost_warn" xml:space="preserve">
+    <value>Sous le prix d'achat !</value>
+  </data>
+  <data name="solde_pin_tooltip" xml:space="preserve">
+    <value>Fixer comme Solde permanent en stock</value>
+  </data>
+  <data name="solde_pinned_success_fmt" xml:space="preserve">
+    <value>Solde {0:0.##}% enregistré en stock.</value>
+  </data>
+  <data name="solde_dialog_title" xml:space="preserve">
+    <value>Gestion des Soldes (%)</value>
+  </data>
+  <data name="solde_col_header" xml:space="preserve">
+    <value>Solde %</value>
+  </data>
+  <data name="solde_end_date" xml:space="preserve">
+    <value>Fin du Solde (optionnel)</value>
+  </data>
+  <data name="solde_scope_category" xml:space="preserve">
+    <value>Par catégorie</value>
+  </data>
+  <data name="solde_scope_brand" xml:space="preserve">
+    <value>Par marque</value>
+  </data>
+  <data name="solde_scope_all" xml:space="preserve">
+    <value>Tout le stock</value>
+  </data>
+  <data name="solde_scope_selected" xml:space="preserve">
+    <value>Article sélectionné</value>
+  </data>
+  <data name="solde_apply_btn" xml:space="preserve">
+    <value>Appliquer Solde</value>
+  </data>
+  <data name="solde_clear_btn" xml:space="preserve">
+    <value>Retirer Solde</value>
+  </data>
+  <data name="solde_updated_count_fmt" xml:space="preserve">
+    <value>Solde mis à jour sur {0} article(s).</value>
+  </data>
+  <data name="solde_pct_range_err" xml:space="preserve">
+    <value>Le pourcentage doit être entre 0 et 100.</value>
+  </data>
+  <data name="pay_col_paid" xml:space="preserve">
+    <value>Payé</value>
+  </data>
+  <data name="pay_col_remaining" xml:space="preserve">
+    <value>Reste</value>
+  </data>
+  <data name="pay_col_status" xml:space="preserve">
+    <value>Statut paiement</value>
+  </data>
+  <data name="pay_col_last_payment" xml:space="preserve">
+    <value>Dernier versement</value>
+  </data>
+  <data name="pay_col_last_activity" xml:space="preserve">
+    <value>Dernière facture</value>
+  </data>
+  <data name="pay_status_all" xml:space="preserve">
+    <value>Tous les statuts</value>
+  </data>
+  <data name="pay_status_paid" xml:space="preserve">
+    <value>Payé</value>
+  </data>
+  <data name="pay_status_partial" xml:space="preserve">
+    <value>Partiel</value>
+  </data>
+  <data name="pay_status_unpaid" xml:space="preserve">
+    <value>Impayé</value>
+  </data>
+  <data name="pay_status_settled" xml:space="preserve">
+    <value>Soldé</value>
+  </data>
+  <data name="pay_status_has_debt" xml:space="preserve">
+    <value>Endettés (Tous)</value>
+  </data>
+  <data name="pay_status_advance" xml:space="preserve">
+    <value>Avance crédit</value>
+  </data>
+  <data name="pay_status_no_activity" xml:space="preserve">
+    <value>Sans mouvement</value>
+  </data>
+  <data name="pay_journal_btn" xml:space="preserve">
+    <value>Journal versements</value>
+  </data>
+  <data name="pay_journal_title" xml:space="preserve">
+    <value>Journal des versements par période</value>
+  </data>
+  <data name="pay_journal_total_fmt" xml:space="preserve">
+    <value>Total encaissé : {0:N2} DA ({1} versements)</value>
+  </data>
+  <data name="rpt_orig_price" xml:space="preserve">
+    <value>Prix init.</value>
+  </data>
+  <data name="rpt_discount_pct" xml:space="preserve">
+    <value>Remise %</value>
+  </data>
 </root>

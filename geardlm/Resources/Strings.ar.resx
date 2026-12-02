@@ -6641,4 +6641,112 @@
   <data name="cycle_status_settled_fmt" xml:space="preserve">
     <value>مسدد #{0}</value>
   </data>
+  <data name="solde_badge_fmt" xml:space="preserve">
+    <value>تخفيض -{0:0.##}%</value>
+  </data>
+  <data name="solde_filter_tooltip" xml:space="preserve">
+    <value>تصفية منتجات التخفيض (Solde)</value>
+  </data>
+  <data name="solde_filter_only" xml:space="preserve">
+    <value>Solde فقط</value>
+  </data>
+  <data name="solde_savings_fmt" xml:space="preserve">
+    <value>إجمالي التوفير: -{0:N2} DA</value>
+  </data>
+  <data name="solde_below_cost_warn" xml:space="preserve">
+    <value>أقل من سعر الشراء!</value>
+  </data>
+  <data name="solde_pin_tooltip" xml:space="preserve">
+    <value>تثبيت هذه النسبة كـ Solde دائم على المنتج</value>
+  </data>
+  <data name="solde_pinned_success_fmt" xml:space="preserve">
+    <value>تم حفظ تخفيض {0:0.##}% على المنتج في المخزون.</value>
+  </data>
+  <data name="solde_dialog_title" xml:space="preserve">
+    <value>إدارة التخفيضات (Solde %)</value>
+  </data>
+  <data name="solde_col_header" xml:space="preserve">
+    <value>Solde %</value>
+  </data>
+  <data name="solde_end_date" xml:space="preserve">
+    <value>تاريخ انتهاء التخفيض (اختياري)</value>
+  </data>
+  <data name="solde_scope_category" xml:space="preserve">
+    <value>حسب التصنيف (الفئة)</value>
+  </data>
+  <data name="solde_scope_brand" xml:space="preserve">
+    <value>حسب الماركة</value>
+  </data>
+  <data name="solde_scope_all" xml:space="preserve">
+    <value>كل المخزون</value>
+  </data>
+  <data name="solde_scope_selected" xml:space="preserve">
+    <value>المنتج المحدد</value>
+  </data>
+  <data name="solde_apply_btn" xml:space="preserve">
+    <value>تطبيق Solde</value>
+  </data>
+  <data name="solde_clear_btn" xml:space="preserve">
+    <value>إلغاء Solde</value>
+  </data>
+  <data name="solde_updated_count_fmt" xml:space="preserve">
+    <value>تم تحديث الـ Solde على {0} منتج بنجاح.</value>
+  </data>
+  <data name="solde_pct_range_err" xml:space="preserve">
+    <value>نسبة الـ Solde يجب أن تكون بين 0 و 100.</value>
+  </data>
+  <data name="pay_col_paid" xml:space="preserve">
+    <value>المدفوع</value>
+  </data>
+  <data name="pay_col_remaining" xml:space="preserve">
+    <value>المتبقي</value>
+  </data>
+  <data name="pay_col_status" xml:space="preserve">
+    <value>حالة السداد</value>
+  </data>
+  <data name="pay_col_last_payment" xml:space="preserve">
+    <value>آخر دفعة</value>
+  </data>
+  <data name="pay_col_last_activity" xml:space="preserve">
+    <value>آخر فاتورة</value>
+  </data>
+  <data name="pay_status_all" xml:space="preserve">
+    <value>كل الحالات</value>
+  </data>
+  <data name="pay_status_paid" xml:space="preserve">
+    <value>مسدد</value>
+  </data>
+  <data name="pay_status_partial" xml:space="preserve">
+    <value>دفع جزئي</value>
+  </data>
+  <data name="pay_status_unpaid" xml:space="preserve">
+    <value>غير مدفوع</value>
+  </data>
+  <data name="pay_status_settled" xml:space="preserve">
+    <value>خالص / مسدد</value>
+  </data>
+  <data name="pay_status_has_debt" xml:space="preserve">
+    <value>عليه دين (الكل)</value>
+  </data>
+  <data name="pay_status_advance" xml:space="preserve">
+    <value>رصيد مقدم</value>
+  </data>
+  <data name="pay_status_no_activity" xml:space="preserve">
+    <value>بدون حركة</value>
+  </data>
+  <data name="pay_journal_btn" xml:space="preserve">
+    <value>سجل الدفعات المحصّلة</value>
+  </data>
+  <data name="pay_journal_title" xml:space="preserve">
+    <value>تقرير الدفعات المحصّلة حسب الفترة</value>
+  </data>
+  <data name="pay_journal_total_fmt" xml:space="preserve">
+    <value>إجمالي المحصّل في الفترة: {0:N2} DA ({1} دفعة)</value>
+  </data>
+  <data name="rpt_orig_price" xml:space="preserve">
+    <value>السعر الأصلي</value>
+  </data>
+  <data name="rpt_discount_pct" xml:space="preserve">
+    <value>الخصم %</value>
+  </data>
 </root>

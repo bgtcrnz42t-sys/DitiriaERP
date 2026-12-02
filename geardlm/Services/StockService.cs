@@ -31,6 +31,8 @@ namespace Nexus.Services
         public decimal Prix3 { get; init; }
         public decimal Prix4 { get; init; }
         public decimal Tva { get; init; }
+        public decimal SoldePct { get; init; }
+        public DateTime? SoldeEnd { get; init; }
         public byte[]? ImageData { get; init; }
     }
 
@@ -43,11 +45,19 @@ namespace Nexus.Services
     public static class StockService
     {
         private static bool? _hasTvaColumn;
+        private static bool? _hasSoldeColumns;
 
         public static async Task<bool> HasTvaColumnAsync()
         {
             _hasTvaColumn ??= await DatabaseService.TableHasColumnAsync("STOCK", "TVA");
             return _hasTvaColumn.Value;
+        }
+
+        public static async Task<bool> HasSoldeColumnsAsync()
+        {
+            _hasSoldeColumns ??= await DatabaseService.TableHasColumnAsync("STOCK", "SOLDE_PCT")
+                                 && await DatabaseService.TableHasColumnAsync("STOCK", "SOLDE_END");
+            return _hasSoldeColumns.Value;
         }
 
         public static async Task<SaveStockResult> SaveOrIncrementProductAsync(StockProductInput product, int userId)
@@ -88,8 +98,9 @@ namespace Nexus.Services
                 return new(SaveStockOutcome.TrialProductLimitExceeded, 0);
 
             bool hasTva = await HasTvaColumnAsync();
-            string tvaCols = hasTva ? ", TVA" : "";
-            string tvaParams = hasTva ? ", @tva" : "";
+            bool hasSolde = await HasSoldeColumnsAsync();
+            string extraCols = (hasTva ? ", TVA" : "") + (hasSolde ? ", SOLDE_PCT, SOLDE_END" : "");
+            string extraParams = (hasTva ? ", @tva" : "") + (hasSolde ? ", @spct, @send" : "");
 
             var insertParms = new List<FbParameter>
             {
@@ -108,12 +119,18 @@ namespace Nexus.Services
                 new("@p4", product.Prix4)
             };
             if (hasTva) insertParms.Add(new FbParameter("@tva", product.Tva));
+            if (hasSolde)
+            {
+                decimal safeSolde = Math.Round(Math.Clamp(product.SoldePct, 0m, 100m), 2, MidpointRounding.AwayFromZero);
+                insertParms.Add(new FbParameter("@spct", safeSolde));
+                insertParms.Add(new FbParameter("@send", FbDbType.Date) { Value = safeSolde > 0m && product.SoldeEnd.HasValue ? product.SoldeEnd.Value.Date : DBNull.Value });
+            }
             insertParms.Add(new FbParameter("@img",
                 (object?)(product.ImageData != null ? Convert.ToBase64String(product.ImageData) : null) ?? DBNull.Value));
 
             int newId = await DatabaseService.ExecuteScalarAsync<int>(
-                "INSERT INTO Stock (Reference, Designation, Marque, Category, Code_barres, Unit, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4" + tvaCols + ", Imag) " +
-                "VALUES (@ref, @des, @marque, @category, @cb, @unite, @quant, @smin, @pa, @pg, @pd, @p3, @p4" + tvaParams + ", @img) RETURNING ID_Article",
+                "INSERT INTO Stock (Reference, Designation, Marque, Category, Code_barres, Unit, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4" + extraCols + ", Imag) " +
+                "VALUES (@ref, @des, @marque, @category, @cb, @unite, @quant, @smin, @pa, @pg, @pd, @p3, @p4" + extraParams + ", @img) RETURNING ID_Article",
                 insertParms.ToArray());
 
             await DatabaseService.ExecuteAsync(
@@ -133,10 +150,12 @@ namespace Nexus.Services
         public static async Task<bool> UpdateProductAsync(StockProductInput product, int userId)
         {
             bool hasTva = await HasTvaColumnAsync();
+            bool hasSolde = await HasSoldeColumnsAsync();
             string sql = "UPDATE Stock SET Reference=@ref, Designation=@des, Marque=@marque, Category=@category, " +
                          "Code_barres=@cb, Unit=@unite, Quant=@quant, Stock_Min=@smin, " +
                          "Prix_Achat=@pa, Prix_Gros=@pg, Prix_Detail=@pd, Prix_3=@p3, Prix_4=@p4" +
                          (hasTva ? ", TVA=@tva" : "") +
+                         (hasSolde ? ", SOLDE_PCT=@spct, SOLDE_END=@send" : "") +
                          " WHERE ID_Article=@id";
 
             var parms = new List<FbParameter>
@@ -157,6 +176,12 @@ namespace Nexus.Services
                 new("@p4", product.Prix4)
             };
             if (hasTva) parms.Add(new FbParameter("@tva", product.Tva));
+            if (hasSolde)
+            {
+                decimal safeSolde = Math.Round(Math.Clamp(product.SoldePct, 0m, 100m), 2, MidpointRounding.AwayFromZero);
+                parms.Add(new FbParameter("@spct", safeSolde));
+                parms.Add(new FbParameter("@send", FbDbType.Date) { Value = safeSolde > 0m && product.SoldeEnd.HasValue ? product.SoldeEnd.Value.Date : DBNull.Value });
+            }
 
             int result = await DatabaseService.ExecuteOrThrowAsync(sql, parms.ToArray());
             if (result <= 0) return false;

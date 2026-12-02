@@ -229,17 +229,18 @@ namespace Nexus.Views
                     pars[i] = new FbParameter($"@id{i}", visibleIds[i]);
                 }
                 bool hasTva = await StockHasTvaColumnAsync();
-                string tvaCol = hasTva ? ", TVA" : "";
+                bool hasSolde = await StockService.HasSoldeColumnsAsync();
+                string extraCols = (hasTva ? ", TVA" : "") + (hasSolde ? ", COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END" : "");
                 string sql = $"""
                     SELECT ID_Article, Code_barres, Reference, Designation, Marque, Category,
                            Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4,
-                           COALESCE((SELECT MIN(l.DATE_PEREMPTION) FROM LOTS l WHERE l.ID_ARTICLE = Stock.ID_Article AND l.QUANT_RESTANTE > 0 AND l.DATE_PEREMPTION IS NOT NULL), Stock.DATE_PEREMPTION) AS DATE_PEREMPTION{tvaCol}
+                           COALESCE((SELECT MIN(l.DATE_PEREMPTION) FROM LOTS l WHERE l.ID_ARTICLE = Stock.ID_Article AND l.QUANT_RESTANTE > 0 AND l.DATE_PEREMPTION IS NOT NULL), Stock.DATE_PEREMPTION) AS DATE_PEREMPTION{extraCols}
                     FROM Stock WHERE ID_Article IN ({string.Join(",", idParams)})
                     """;
                 DataTable dt = await DatabaseService.QueryAsync(sql, pars);
                 var freshById = new Dictionary<int, StockRow>(dt.Rows.Count);
                 foreach (DataRow r in dt.Rows)
-                    freshById[ToInt(r["ID_Article"])] = BuildStockRow(r, hasTva);
+                    freshById[ToInt(r["ID_Article"])] = BuildStockRow(r, hasTva, hasSolde);
 
                 foreach (var row in _rows)
                 {
@@ -258,9 +259,15 @@ namespace Nexus.Views
                     row.Prix3 = fresh.Prix3;
                     row.Prix4 = fresh.Prix4;
                     row.Tva = fresh.Tva;
+                    row.SoldePct = fresh.SoldePct;
+                    row.SoldeEnd = fresh.SoldeEnd;
                     row.DatePeremption = fresh.DatePeremption;
                     row.ExpiryStatus = fresh.ExpiryStatus;
                     row.StatusBrush = fresh.StatusBrush;
+                    row.OnPropertyChanged(nameof(StockRow.SoldePct));
+                    row.OnPropertyChanged(nameof(StockRow.SoldeEnd));
+                    row.OnPropertyChanged(nameof(StockRow.SoldeDisplay));
+                    row.OnPropertyChanged(nameof(StockRow.SoldeColor));
                     row.OnPropertyChanged(nameof(StockRow.CodeBarres));
                     row.OnPropertyChanged(nameof(StockRow.Reference));
                     row.OnPropertyChanged(nameof(StockRow.Designation));
@@ -448,11 +455,12 @@ namespace Nexus.Views
                     }
 
                     bool hasTva = await StockHasTvaColumnAsync();
-                    string tvaCol = hasTva ? ", TVA" : "";
+                    bool hasSolde = await StockService.HasSoldeColumnsAsync();
+                    string extraCols = (hasTva ? ", TVA" : "") + (hasSolde ? ", COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END" : "");
                     string sql = $"""
                         SELECT ID_Article, Code_barres, Reference, Designation, Marque, Category,
                                Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4,
-                           COALESCE((SELECT MIN(l.DATE_PEREMPTION) FROM LOTS l WHERE l.ID_ARTICLE = Stock.ID_Article AND l.QUANT_RESTANTE > 0 AND l.DATE_PEREMPTION IS NOT NULL), Stock.DATE_PEREMPTION) AS DATE_PEREMPTION{tvaCol}
+                           COALESCE((SELECT MIN(l.DATE_PEREMPTION) FROM LOTS l WHERE l.ID_ARTICLE = Stock.ID_Article AND l.QUANT_RESTANTE > 0 AND l.DATE_PEREMPTION IS NOT NULL), Stock.DATE_PEREMPTION) AS DATE_PEREMPTION{extraCols}
                         FROM Stock WHERE ID_Article IN ({string.Join(",", idParams)})
                         """;
                     DataTable dt = await DatabaseService.QueryAsync(sql, pars);
@@ -462,7 +470,7 @@ namespace Nexus.Views
                     var byId = new Dictionary<int, StockRow>(pageIds.Count);
                     foreach (DataRow r in dt.Rows)
                     {
-                        var row = BuildStockRow(r, hasTva);
+                        var row = BuildStockRow(r, hasTva, hasSolde);
                         byId[row.IdArticle] = row;
                     }
                     foreach (int id in pageIds)
@@ -725,12 +733,13 @@ namespace Nexus.Views
 
                 int skip = page * PageSize;
                 bool hasTva = await StockHasTvaColumnAsync();
-                string tvaCol = hasTva ? ", TVA" : "";
+                bool hasSolde = await StockService.HasSoldeColumnsAsync();
+                string extraCols = (hasTva ? ", TVA" : "") + (hasSolde ? ", COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END" : "");
                 string sql = $"""
                     SELECT FIRST {PageSize} SKIP {skip}
                            ID_Article, Code_barres, Reference, Designation, Marque, Category,
                            Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4,
-                           COALESCE((SELECT MIN(l.DATE_PEREMPTION) FROM LOTS l WHERE l.ID_ARTICLE = Stock.ID_Article AND l.QUANT_RESTANTE > 0 AND l.DATE_PEREMPTION IS NOT NULL), Stock.DATE_PEREMPTION) AS DATE_PEREMPTION{tvaCol}
+                           COALESCE((SELECT MIN(l.DATE_PEREMPTION) FROM LOTS l WHERE l.ID_ARTICLE = Stock.ID_Article AND l.QUANT_RESTANTE > 0 AND l.DATE_PEREMPTION IS NOT NULL), Stock.DATE_PEREMPTION) AS DATE_PEREMPTION{extraCols}
                     FROM Stock WHERE {where}
                     ORDER BY ID_Article DESC
                     """;
@@ -776,6 +785,14 @@ namespace Nexus.Views
                     {
                         decimal quant = Dec(reader, 6);
                         decimal stockMin = Dec(reader, 7);
+                        int nextIdx = 15;
+                        decimal tvaVal = hasTva ? Dec(reader, nextIdx++) : 0m;
+                        decimal soldePctVal = hasSolde ? Dec(reader, nextIdx++) : 0m;
+                        DateTime? soldeEndVal = null;
+                        if (hasSolde && !reader.IsDBNull(nextIdx))
+                        {
+                            try { soldeEndVal = Convert.ToDateTime(reader.GetValue(nextIdx)); } catch { }
+                        }
                         var row = new StockRow
                         {
                             IdArticle = ToInt(reader.GetValue(0)),
@@ -792,7 +809,9 @@ namespace Nexus.Views
                             PrixDetail = Dec(reader, 11),
                             Prix3 = Dec(reader, 12),
                             Prix4 = Dec(reader, 13),
-                            Tva = hasTva ? Dec(reader, 14) : 0m,
+                            Tva = tvaVal,
+                            SoldePct = soldePctVal,
+                            SoldeEnd = soldeEndVal,
                             StatusBrush = quant <= 0 ? Brushes.IndianRed
                                 : quant < stockMin ? Brushes.Goldenrod
                                 : Brushes.SeaGreen
@@ -951,7 +970,7 @@ namespace Nexus.Views
         private static string ToStr(object? v) => v is null || v == DBNull.Value ? string.Empty : Convert.ToString(v) ?? string.Empty;
         private static decimal ToDec(object? v) => v is null || v == DBNull.Value ? 0m : Convert.ToDecimal(v);
 
-        private static StockRow BuildStockRow(DataRow r, bool hasTva)
+        private static StockRow BuildStockRow(DataRow r, bool hasTva, bool hasSolde = false)
         {
             decimal quant = ToDec(r["Quant"]);
             decimal stockMin = ToDec(r["Stock_Min"]);
@@ -968,6 +987,10 @@ namespace Nexus.Views
                 if (expDate.Value.Date < today) expStatus = 2;
                 else if (expDate.Value.Date <= today.AddDays(7)) expStatus = 1;
             }
+            decimal soldePct = hasSolde && r.Table.Columns.Contains("SOLDE_PCT") ? ToDec(r["SOLDE_PCT"]) : 0m;
+            DateTime? soldeEnd = hasSolde && r.Table.Columns.Contains("SOLDE_END") && r["SOLDE_END"] != DBNull.Value
+                ? Convert.ToDateTime(r["SOLDE_END"]) : null;
+
             return new StockRow
             {
                 IdArticle = ToInt(r["ID_Article"]),
@@ -985,6 +1008,8 @@ namespace Nexus.Views
                 Prix3 = ToDec(r["Prix_3"]),
                 Prix4 = ToDec(r["Prix_4"]),
                 Tva = hasTva ? ToDec(r["TVA"]) : 0m,
+                SoldePct = soldePct,
+                SoldeEnd = soldeEnd,
                 DatePeremption = expDate,
                 ExpiryStatus = expStatus,
                 StatusBrush = quant <= 0 ? Brushes.IndianRed
@@ -1314,7 +1339,8 @@ namespace Nexus.Views
                 row.IdArticle, row.Reference, row.CodeBarres, row.Designation,
                 row.Marque, row.Category, row.Unit, row.Quant, (decimal)row.StockMin,
                 row.PrixAchat, row.PrixGros, row.PrixDetail,
-                row.Prix3, row.Prix4, row.Tva, imageData);
+                row.Prix3, row.Prix4, row.Tva, imageData,
+                row.SoldePct, row.SoldeEnd);
             dialog.Owner = Window.GetWindow(this);
 
             if (dialog.ShowDialog() == true)
@@ -1415,6 +1441,8 @@ namespace Nexus.Views
                     Prix3 = dialog.Prix3,
                     Prix4 = dialog.Prix4,
                     Tva = dialog.Tva,
+                    SoldePct = dialog.SoldePct,
+                    SoldeEnd = dialog.SoldeEnd,
                     ImageData = dialog.ProductImageData
                 };
 
@@ -1450,9 +1478,15 @@ namespace Nexus.Views
                     existing.PrixDetail = dialog.PrixDetail;
                     existing.Prix3 = dialog.Prix3;
                     existing.Prix4 = dialog.Prix4;
+                    existing.SoldePct = dialog.SoldePct;
+                    existing.SoldeEnd = dialog.SoldeEnd;
                     existing.Quant = dialog.Quantite;
                     if (dialog.ProductImageData != null)
                         existing.ImageData = dialog.ProductImageData;
+                    existing.OnPropertyChanged(nameof(StockRow.SoldePct));
+                    existing.OnPropertyChanged(nameof(StockRow.SoldeEnd));
+                    existing.OnPropertyChanged(nameof(StockRow.SoldeDisplay));
+                    existing.OnPropertyChanged(nameof(StockRow.SoldeColor));
                     existing.OnPropertyChanged(nameof(StockRow.Reference));
                     existing.OnPropertyChanged(nameof(StockRow.CodeBarres));
                     existing.OnPropertyChanged(nameof(StockRow.Designation));
@@ -1555,6 +1589,20 @@ namespace Nexus.Views
         }
 
         private async void BtnRefresh_Click(object sender, RoutedEventArgs e) => await LoadStockAsync(replace: true, refreshBrands: true);
+
+        private async void BtnManageSolde_Click(object sender, RoutedEventArgs e)
+        {
+            var sel = dgvStock?.SelectedItem as StockRow;
+            var dlg = new BulkSoldeDialog(sel?.IdArticle, sel?.Designation, sel?.SoldePct ?? 0m)
+            {
+                Owner = Window.GetWindow(this)
+            };
+            if (dlg.ShowDialog() == true)
+            {
+                _indexDirty = true;
+                await LoadStockAsync(replace: true, refreshBrands: false);
+            }
+        }
 
         private void BtnEditProduct_Click(object sender, RoutedEventArgs e)
         {
@@ -1945,6 +1993,11 @@ namespace Nexus.Views
         public decimal Prix3 { get; set; }
         public decimal Prix4 { get; set; }
         public decimal Tva { get; set; }
+        public decimal SoldePct { get; set; }
+        public DateTime? SoldeEnd { get; set; }
+        public bool HasActiveSolde => SalesService.IsSoldeActive(SoldePct, SoldeEnd);
+        public string SoldeDisplay => HasActiveSolde ? $"-{SoldePct:0.##}%" : "-";
+        public string SoldeColor => HasActiveSolde ? "#DC2626" : "#94A3B8";
         public byte[]? ImageData { get; set; }
 
         public DateTime? DatePeremption { get; set; }

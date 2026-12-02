@@ -52,12 +52,15 @@ namespace Nexus.Views
             public string Category = "";
             public decimal Quant;
             public decimal StockMin;
+            public decimal SoldePct;
+            public DateTime? SoldeEnd;
         }
 
         private string _searchTerm = "";
         private string _brandFilter = "";
         private string _categoryFilter = "";
         private bool _lowStockOnly = false;
+        private bool _soldeOnly = false;
 
         private bool _isLoading;
         private readonly SemaphoreSlim _loadLock = new(1, 1);
@@ -66,7 +69,6 @@ namespace Nexus.Views
         private List<CustomerItem>? _customers;
         private CustomerItem? _selectedClient;
         private bool _isSaving;
-        private decimal _discount = 0m;
 
         public WholesalePage()
         {
@@ -173,6 +175,8 @@ namespace Nexus.Views
             public decimal PrixDetail { get; set; }
             public decimal Prix3 { get; set; }
             public decimal Prix4 { get; set; }
+            public decimal SoldePct { get; set; }
+            public DateTime? SoldeEnd { get; set; }
             public bool IsSelected { get; set; }
             public byte[]? ImageData { get; set; }
 
@@ -186,24 +190,29 @@ namespace Nexus.Views
                     {
                         _priceType = value;
                         OnPropertyChanged(nameof(PriceType));
+                        OnPropertyChanged(nameof(CatalogPrice));
                         OnPropertyChanged(nameof(CurrentPrice));
+                        OnPropertyChanged(nameof(ShowCatalogStrikethrough));
                     }
                 }
             }
 
-            public decimal CurrentPrice
+            public bool HasActiveSolde => SalesService.IsSoldeActive(SoldePct, SoldeEnd);
+            public string SoldeBadgeText => HasActiveSolde ? string.Format(Strings.solde_badge_fmt, SoldePct) : "";
+
+            public decimal CatalogPrice => PriceType switch
             {
-                get
-                {
-                    return PriceType switch
-                    {
-                        "PrixDetail" => PrixDetail,
-                        "Prix3" => Prix3,
-                        "Prix4" => Prix4,
-                        _ => PrixGros
-                    };
-                }
-            }
+                "PrixDetail" => PrixDetail,
+                "Prix3" => Prix3,
+                "Prix4" => Prix4,
+                _ => PrixGros
+            };
+
+            public decimal CurrentPrice => HasActiveSolde
+                ? SalesService.ComputeDiscountedUnitPrice(CatalogPrice, SoldePct)
+                : CatalogPrice;
+
+            public bool ShowCatalogStrikethrough => HasActiveSolde && CurrentPrice < CatalogPrice;
 
             private System.Windows.Media.ImageSource? _cachedImage;
 
@@ -254,25 +263,84 @@ namespace Nexus.Views
                     return _cachedImage;
                 }
             }
+            public decimal PrixAchat { get; set; }
             public decimal PrixGros { get; set; }
             public decimal PrixDetail { get; set; }
             public decimal Prix3 { get; set; }
             public decimal Prix4 { get; set; }
             private string _priceType = "PrixGros";
-        public string PriceType
-        {
-            get => _priceType;
-            set
+            public string PriceType
             {
-                if (_priceType != value)
+                get => _priceType;
+                set
                 {
-                    _priceType = value;
-                    OnPropertyChanged(nameof(PriceType));
-                    OnPropertyChanged(nameof(CurrentPrice));
-                    OnPropertyChanged(nameof(Montant));
+                    if (_priceType != value)
+                    {
+                        _priceType = value;
+                        OnPropertyChanged(nameof(PriceType));
+                        OnPropertyChanged(nameof(CatalogUnitPrice));
+                        OnPropertyChanged(nameof(CurrentPrice));
+                        OnPropertyChanged(nameof(Montant));
+                        OnPropertyChanged(nameof(IsBelowCost));
+                    }
                 }
             }
-        }
+
+            public Action? OnCartPricingChanged { get; set; }
+
+            private decimal _discountPercent;
+            private string _discountPercentInput = "0";
+
+            public decimal DiscountPercent
+            {
+                get => _discountPercent;
+                set
+                {
+                    decimal clamped = Math.Round(Math.Clamp(value, 0m, 100m), 2, MidpointRounding.AwayFromZero);
+                    if (_discountPercent != clamped || _discountPercentInput != clamped.ToString("0.##", CultureInfo.InvariantCulture))
+                    {
+                        _discountPercent = clamped;
+                        _discountPercentInput = clamped.ToString("0.##", CultureInfo.InvariantCulture);
+                        NotifyPricingChanged();
+                    }
+                }
+            }
+
+            public string DiscountPercentInput
+            {
+                get => _discountPercentInput;
+                set
+                {
+                    string clean = (value ?? "").Trim();
+                    if (_discountPercentInput == clean) return;
+                    _discountPercentInput = clean;
+                    OnPropertyChanged(nameof(DiscountPercentInput));
+
+                    string norm = clean.Replace(',', '.');
+                    decimal parsed = string.IsNullOrEmpty(norm)
+                        ? 0m
+                        : (decimal.TryParse(norm, NumberStyles.Any, CultureInfo.InvariantCulture, out var d) ? Math.Clamp(d, 0m, 100m) : _discountPercent);
+                    parsed = Math.Round(parsed, 2, MidpointRounding.AwayFromZero);
+                    if (_discountPercent != parsed)
+                    {
+                        _discountPercent = parsed;
+                        NotifyPricingChanged(skipInputNotify: true);
+                    }
+                }
+            }
+
+            private void NotifyPricingChanged(bool skipInputNotify = false)
+            {
+                OnPropertyChanged(nameof(DiscountPercent));
+                if (!skipInputNotify) OnPropertyChanged(nameof(DiscountPercentInput));
+                OnPropertyChanged(nameof(HasDiscount));
+                OnPropertyChanged(nameof(CurrentPrice));
+                OnPropertyChanged(nameof(Montant));
+                OnPropertyChanged(nameof(LineSavings));
+                OnPropertyChanged(nameof(IsBelowCost));
+                OnCartPricingChanged?.Invoke();
+            }
+
             public decimal MaxStock { get; set; }
 
             private decimal _selectedQuant = 1;
@@ -301,24 +369,25 @@ namespace Nexus.Views
                     _selectedQuant = val;
                     OnPropertyChanged(nameof(SelectedQuant));
                     OnPropertyChanged(nameof(Montant));
+                    OnPropertyChanged(nameof(LineSavings));
                     OnPropertyChanged(nameof(DisplayQuantWithUnit));
+                    OnCartPricingChanged?.Invoke();
                 }
             }
 
-            public decimal CurrentPrice
+            public decimal CatalogUnitPrice => PriceType switch
             {
-                get
-                {
-                    return PriceType switch
-                    {
-                        "PrixDetail" => PrixDetail,
-                        "Prix3" => Prix3,
-                        "Prix4" => Prix4,
-                        _ => PrixGros
-                    };
-                }
-            }
+                "PrixDetail" => PrixDetail,
+                "Prix3" => Prix3,
+                "Prix4" => Prix4,
+                _ => PrixGros
+            };
+
+            public decimal CurrentPrice => SalesService.ComputeDiscountedUnitPrice(CatalogUnitPrice, DiscountPercent);
+            public bool HasDiscount => DiscountPercent > 0m && CurrentPrice < CatalogUnitPrice;
+            public bool IsBelowCost => PrixAchat > 0m && CurrentPrice < PrixAchat;
             public decimal Montant => CurrentPrice * SelectedQuant;
+            public decimal LineSavings => Math.Max(0m, (CatalogUnitPrice - CurrentPrice) * SelectedQuant);
             public string DisplayQuantWithUnit => UnitHelper.DisplayQuantWithUnit(SelectedQuant, Unit);
 
             public bool IsPieceUnit => UnitHelper.IsPieceUnit(Unit);
@@ -508,17 +577,20 @@ namespace Nexus.Views
                 {
                     var idParams = pageIds.Select((_, i) => $"@id{i}").ToArray();
                     var pars = pageIds.Select((id, i) => new FbParameter($"@id{i}", id)).ToArray();
+                    bool hasSolde = await StockService.HasSoldeColumnsAsync();
+                    string soldeCols = hasSolde ? ", COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END" : "";
                     string query = $@"SELECT ID_Article, Code_barres, Reference, Designation, Marque, Category,
-                                        Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4, Imag
+                                        Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4, Imag{soldeCols}
                                         FROM Stock WHERE ID_Article IN ({string.Join(",", idParams)})";
                     DataTable dt = await DatabaseService.QueryAsync(query, pars);
 
                     if (generation != _loadGeneration) return;
 
                     var lookup = new Dictionary<int, ProductItem>(pageIds.Count);
+                    string activeTier = cmbPriceType?.SelectedValue?.ToString() ?? "PrixDetail";
                     foreach (DataRow row in dt.Rows)
                     {
-                        var item = BuildProduct(row);
+                        var item = BuildProduct(row, activeTier);
                         lookup[item.ID_Article] = item;
                     }
                     foreach (int id in pageIds)
@@ -581,49 +653,31 @@ namespace Nexus.Views
             {
                 where += " AND Quant < Stock_Min";
             }
+            bool hasSolde = await StockService.HasSoldeColumnsAsync();
+            if (_soldeOnly && hasSolde)
+            {
+                where += " AND COALESCE(SOLDE_PCT, 0) > 0 AND (SOLDE_END IS NULL OR SOLDE_END >= CURRENT_DATE)";
+            }
             if (!string.IsNullOrEmpty(_searchTerm))
             {
                 where += @" AND (LOWER(Reference) LIKE @search OR LOWER(Designation) LIKE @search OR LOWER(Marque) LIKE @search OR LOWER(Category) LIKE @search OR LOWER(Code_barres) LIKE @search)";
                 pars.Add(new FbParameter("@search", "%" + _searchTerm.ToLowerInvariant() + "%"));
             }
 
+            string soldeCols = hasSolde ? ", COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END" : "";
             string query = $@"SELECT FIRST {PageSize} SKIP {skip} ID_Article, Code_barres, Reference, Designation, Marque, Category, 
-                                Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4, Imag 
+                                Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4, Imag{soldeCols}
                                 FROM Stock WHERE {where} ORDER BY Reference, ID_Article";
             DataTable dt = await DatabaseService.QueryAsync(query, pars.ToArray());
 
             if (generation != _loadGeneration) return;
 
+            string activeTier = cmbPriceType?.SelectedValue?.ToString() ?? "PrixDetail";
             var products = await Task.Run(() =>
             {
                 var list = new List<ProductItem>(dt.Rows.Count);
                 foreach (DataRow row in dt.Rows)
-                {
-                    byte[]? imageData = null;
-                    if (row["Imag"] is byte[] imgBytes && imgBytes.Length > 0)
-                        imageData = imgBytes;
-                    else if (row["Imag"] is string imgStr && !string.IsNullOrEmpty(imgStr))
-                    { try { imageData = Convert.FromBase64String(imgStr); } catch { } }
-
-                    list.Add(new ProductItem
-                    {
-                        ID_Article = Convert.ToInt32(row["ID_Article"]),
-                        CodeBarres = row["Code_barres"]?.ToString() ?? "",
-                        Reference = row["Reference"]?.ToString() ?? "",
-                        Designation = row["Designation"]?.ToString() ?? "",
-                        Marque = row["Marque"]?.ToString() ?? "",
-                        Category = row.Table.Columns.Contains("Category") && row["Category"] != DBNull.Value ? row["Category"].ToString() ?? "" : "",
-                        Quant = row["Quant"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Quant"]),
-                        StockMin = row["Stock_Min"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Stock_Min"]),
-                        Unit = row["Unit"]?.ToString() ?? "",
-                        PrixAchat = row["Prix_Achat"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Prix_Achat"]),
-                        PrixGros = row["Prix_Gros"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Prix_Gros"]),
-                        PrixDetail = row["Prix_Detail"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Prix_Detail"]),
-                        Prix3 = row.Table.Columns.Contains("Prix_3") && row["Prix_3"] != DBNull.Value ? Convert.ToDecimal(row["Prix_3"]) : 0,
-                        Prix4 = row.Table.Columns.Contains("Prix_4") && row["Prix_4"] != DBNull.Value ? Convert.ToDecimal(row["Prix_4"]) : 0,
-                        ImageData = imageData
-                    });
-                }
+                    list.Add(BuildProduct(row, activeTier));
                 return list;
             });
 
@@ -657,6 +711,8 @@ namespace Nexus.Views
                 return false;
             if (_lowStockOnly && !(p.Quant < p.StockMin))
                 return false;
+            if (_soldeOnly && !SalesService.IsSoldeActive(p.SoldePct, p.SoldeEnd))
+                return false;
             if (!string.IsNullOrEmpty(_searchTerm))
             {
                 string s = _searchTerm;
@@ -674,13 +730,17 @@ namespace Nexus.Views
         private static string ToStr(object? v) => v is null || v == DBNull.Value ? string.Empty : Convert.ToString(v) ?? string.Empty;
         private static decimal ToDec(object? v) => v is null || v == DBNull.Value ? 0m : Convert.ToDecimal(v);
 
-        private static ProductItem BuildProduct(DataRow row)
+        private static ProductItem BuildProduct(DataRow row, string priceType = "PrixDetail")
         {
             byte[]? imageData = null;
             if (row["Imag"] is byte[] imgBytes && imgBytes.Length > 0)
                 imageData = imgBytes;
             else if (row["Imag"] is string imgStr && !string.IsNullOrEmpty(imgStr))
             { try { imageData = Convert.FromBase64String(imgStr); } catch { } }
+
+            decimal soldePct = row.Table.Columns.Contains("SOLDE_PCT") ? ToDec(row["SOLDE_PCT"]) : 0m;
+            DateTime? soldeEnd = row.Table.Columns.Contains("SOLDE_END") && row["SOLDE_END"] != DBNull.Value
+                ? Convert.ToDateTime(row["SOLDE_END"]) : null;
 
             return new ProductItem
             {
@@ -698,6 +758,9 @@ namespace Nexus.Views
                 PrixDetail = row["Prix_Detail"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Prix_Detail"]),
                 Prix3 = row.Table.Columns.Contains("Prix_3") && row["Prix_3"] != DBNull.Value ? Convert.ToDecimal(row["Prix_3"]) : 0,
                 Prix4 = row.Table.Columns.Contains("Prix_4") && row["Prix_4"] != DBNull.Value ? Convert.ToDecimal(row["Prix_4"]) : 0,
+                SoldePct = soldePct,
+                SoldeEnd = soldeEnd,
+                PriceType = priceType,
                 ImageData = imageData
             };
         }
@@ -706,7 +769,10 @@ namespace Nexus.Views
         {
             try
             {
-                const string cols = "ID_Article, Code_barres, Reference, Designation, Marque, Category, Quant, Stock_Min";
+                bool hasSolde = await StockService.HasSoldeColumnsAsync();
+                string cols = hasSolde
+                    ? "ID_Article, Code_barres, Reference, Designation, Marque, Category, Quant, Stock_Min, COALESCE(SOLDE_PCT, 0), SOLDE_END"
+                    : "ID_Article, Code_barres, Reference, Designation, Marque, Category, Quant, Stock_Min";
                 DataTable probe = await DatabaseService.QueryAsync(
                     "SELECT MIN(ID_Article) AS Mn, MAX(ID_Article) AS Mx, COUNT(*) AS C FROM Stock WHERE Quant > 0");
                 int count = probe.Rows.Count > 0 && probe.Rows[0]["C"] != DBNull.Value
@@ -725,6 +791,12 @@ namespace Nexus.Views
                     _knownCheckCount = 0;
                     _knownCheckSum = 0m;
                     return;
+                }
+
+                static DateTime? ReadNullableDate(FbDataReader rd, int colIdx)
+                {
+                    if (rd.FieldCount <= colIdx || rd.IsDBNull(colIdx)) return null;
+                    try { return Convert.ToDateTime(rd.GetValue(colIdx)); } catch { return null; }
                 }
 
                 int chunkCount = Math.Clamp((int)Math.Ceiling(count / 30000.0), 1, 12);
@@ -756,7 +828,9 @@ namespace Nexus.Views
                                 Marque = ToStr(reader.GetValue(4)),
                                 Category = ToStr(reader.GetValue(5)),
                                 Quant = ToDec(reader.GetValue(6)),
-                                StockMin = ToDec(reader.GetValue(7))
+                                StockMin = ToDec(reader.GetValue(7)),
+                                SoldePct = hasSolde && reader.FieldCount > 8 ? ToDec(reader.GetValue(8)) : 0m,
+                                SoldeEnd = hasSolde ? ReadNullableDate(reader, 9) : null
                             });
                         }));
                 }
@@ -786,7 +860,9 @@ namespace Nexus.Views
                                     Marque = ToStr(reader.GetValue(4)),
                                     Category = ToStr(reader.GetValue(5)),
                                     Quant = ToDec(reader.GetValue(6)),
-                                    StockMin = ToDec(reader.GetValue(7))
+                                    StockMin = ToDec(reader.GetValue(7)),
+                                    SoldePct = hasSolde && reader.FieldCount > 8 ? ToDec(reader.GetValue(8)) : 0m,
+                                    SoldeEnd = hasSolde ? ReadNullableDate(reader, 9) : null
                                 });
                             });
                         if (full.Count > built.Count)
@@ -858,17 +934,21 @@ namespace Nexus.Views
                     idParams[i] = $"@id{i}";
                     pars[i] = new FbParameter($"@id{i}", visibleIds[i]);
                 }
+                bool hasSolde = await StockService.HasSoldeColumnsAsync();
+                string soldeCols = hasSolde ? ", COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END" : "";
                 string sql = $"""
-                    SELECT ID_Article, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4
+                    SELECT ID_Article, Quant, Stock_Min, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4{soldeCols}
                     FROM Stock WHERE ID_Article IN ({string.Join(",", idParams)})
                     """;
                 DataTable dt = await DatabaseService.QueryAsync(sql, pars);
-                var freshById = new Dictionary<int, (decimal q, decimal sm, decimal pa, decimal pg, decimal pd, decimal p3, decimal p4)>(dt.Rows.Count);
+                var freshById = new Dictionary<int, (decimal q, decimal sm, decimal pa, decimal pg, decimal pd, decimal p3, decimal p4, decimal spct, DateTime? send)>(dt.Rows.Count);
                 foreach (DataRow r in dt.Rows)
                 {
                     int id = ToInt(r["ID_Article"]);
+                    decimal spct = hasSolde && dt.Columns.Contains("SOLDE_PCT") ? ToDec(r["SOLDE_PCT"]) : 0m;
+                    DateTime? send = hasSolde && dt.Columns.Contains("SOLDE_END") && r["SOLDE_END"] != DBNull.Value ? Convert.ToDateTime(r["SOLDE_END"]) : null;
                     freshById[id] = (ToDec(r["Quant"]), ToDec(r["Stock_Min"]), ToDec(r["Prix_Achat"]),
-                        ToDec(r["Prix_Gros"]), ToDec(r["Prix_Detail"]), ToDec(r["Prix_3"]), ToDec(r["Prix_4"]));
+                        ToDec(r["Prix_Gros"]), ToDec(r["Prix_Detail"]), ToDec(r["Prix_3"]), ToDec(r["Prix_4"]), spct, send);
                 }
 
                 foreach (var card in cards)
@@ -881,6 +961,8 @@ namespace Nexus.Views
                     card.PrixDetail = fresh.pd;
                     card.Prix3 = fresh.p3;
                     card.Prix4 = fresh.p4;
+                    card.SoldePct = fresh.spct;
+                    card.SoldeEnd = fresh.send;
                     card.OnPropertyChanged(nameof(ProductItem.Quant));
                     card.OnPropertyChanged(nameof(ProductItem.StockMin));
                     card.OnPropertyChanged(nameof(ProductItem.PrixAchat));
@@ -888,7 +970,13 @@ namespace Nexus.Views
                     card.OnPropertyChanged(nameof(ProductItem.PrixDetail));
                     card.OnPropertyChanged(nameof(ProductItem.Prix3));
                     card.OnPropertyChanged(nameof(ProductItem.Prix4));
+                    card.OnPropertyChanged(nameof(ProductItem.SoldePct));
+                    card.OnPropertyChanged(nameof(ProductItem.SoldeEnd));
+                    card.OnPropertyChanged(nameof(ProductItem.HasActiveSolde));
+                    card.OnPropertyChanged(nameof(ProductItem.SoldeBadgeText));
+                    card.OnPropertyChanged(nameof(ProductItem.CatalogPrice));
                     card.OnPropertyChanged(nameof(ProductItem.CurrentPrice));
+                    card.OnPropertyChanged(nameof(ProductItem.ShowCatalogStrikethrough));
                 }
             }
             catch
@@ -958,6 +1046,10 @@ namespace Nexus.Views
                 if (_lowStockOnly)
                 {
                     where += " AND Quant < Stock_Min";
+                }
+                if (_soldeOnly && await StockService.HasSoldeColumnsAsync())
+                {
+                    where += " AND COALESCE(SOLDE_PCT, 0) > 0 AND (SOLDE_END IS NULL OR SOLDE_END >= CURRENT_DATE)";
                 }
                 if (!string.IsNullOrEmpty(_searchTerm))
                 {
@@ -1144,35 +1236,15 @@ namespace Nexus.Views
         {
             try
             {
-                string query = @"SELECT FIRST 1 ID_Article, Code_barres, Reference, Designation, Marque, 
-                                    Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4, Imag 
+                bool hasSolde = await StockService.HasSoldeColumnsAsync();
+                string soldeCols = hasSolde ? ", COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END" : "";
+                string query = $@"SELECT FIRST 1 ID_Article, Code_barres, Reference, Designation, Marque, Category,
+                                    Quant, Stock_Min, Unit, Prix_Achat, Prix_Gros, Prix_Detail, Prix_3, Prix_4, Imag{soldeCols}
                                     FROM Stock WHERE Quant > 0 AND (Code_barres = @c OR Reference = @c)";
                 DataTable dt = await DatabaseService.QueryAsync(query, new[] { new FbParameter("@c", code) });
                 if (dt.Rows.Count == 0) return null;
-                var row = dt.Rows[0];
-                byte[]? imageData = null;
-                if (row["Imag"] is byte[] imgBytes && imgBytes.Length > 0)
-                    imageData = imgBytes;
-                else if (row["Imag"] is string imgStr && !string.IsNullOrEmpty(imgStr))
-                { try { imageData = Convert.FromBase64String(imgStr); } catch { } }
-
-                return new ProductItem
-                {
-                    ID_Article = Convert.ToInt32(row["ID_Article"]),
-                    CodeBarres = row["Code_barres"]?.ToString() ?? "",
-                    Reference = row["Reference"]?.ToString() ?? "",
-                    Designation = row["Designation"]?.ToString() ?? "",
-                    Marque = row["Marque"]?.ToString() ?? "",
-                    Quant = row["Quant"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Quant"]),
-                    StockMin = row["Stock_Min"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Stock_Min"]),
-                    Unit = row["Unit"]?.ToString() ?? "",
-                    PrixAchat = row["Prix_Achat"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Prix_Achat"]),
-                    PrixGros = row["Prix_Gros"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Prix_Gros"]),
-                    PrixDetail = row["Prix_Detail"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Prix_Detail"]),
-                    Prix3 = row.Table.Columns.Contains("Prix_3") && row["Prix_3"] != DBNull.Value ? Convert.ToDecimal(row["Prix_3"]) : 0,
-                    Prix4 = row.Table.Columns.Contains("Prix_4") && row["Prix_4"] != DBNull.Value ? Convert.ToDecimal(row["Prix_4"]) : 0,
-                    ImageData = imageData
-                };
+                string activeTier = cmbPriceType?.SelectedValue?.ToString() ?? "PrixDetail";
+                return BuildProduct(dt.Rows[0], activeTier);
             }
             catch (Exception ex)
             {
@@ -1239,6 +1311,8 @@ namespace Nexus.Views
                 _brandFilter = "";
                 _categoryFilter = "";
                 _lowStockOnly = false;
+                _soldeOnly = false;
+                UpdateSoldeFilterButtonVisual();
                 txtSearchProduct.Text = "";
                 _searchTerm = "";
                 lblStatusText.Text = Strings.stock_ready;
@@ -1254,6 +1328,8 @@ namespace Nexus.Views
                 _brandFilter = "";
                 _categoryFilter = "";
                 _lowStockOnly = true;
+                _soldeOnly = false;
+                UpdateSoldeFilterButtonVisual();
                 lblStatusText.Text = Strings.settings_filter_low_stock;
                 _ = LoadPageAsync(0);
             };
@@ -1311,6 +1387,8 @@ namespace Nexus.Views
             miAll.Click += (s, ex) =>
             {
                 _categoryFilter = "";
+                _soldeOnly = false;
+                UpdateSoldeFilterButtonVisual();
                 txtSearchProduct.Text = "";
                 _searchTerm = "";
                 lblStatusText.Text = Strings.stock_ready;
@@ -1358,6 +1436,22 @@ namespace Nexus.Views
                 MessageBox.Show(string.Format(Strings.wholesale_load_error, ex.Message), Strings.inv_error_title, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
+
+        private void BtnFilterSolde_Click(object sender, RoutedEventArgs e)
+        {
+            _soldeOnly = !_soldeOnly;
+            UpdateSoldeFilterButtonVisual();
+            lblStatusText.Text = _soldeOnly ? Strings.solde_filter_only : Strings.stock_ready;
+            _ = LoadPageAsync(0);
+        }
+
+        private void UpdateSoldeFilterButtonVisual()
+        {
+            if (btnFilterSolde == null) return;
+            btnFilterSolde.Background = _soldeOnly
+                ? new SolidColorBrush(Color.FromRgb(0xDC, 0x26, 0x26))
+                : new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55));
+        }
         #endregion
 
         #region Product Selection
@@ -1381,6 +1475,7 @@ namespace Nexus.Views
             }
 
             string priceType = cmbPriceType.SelectedValue?.ToString() ?? "PrixGros";
+            decimal initialDiscount = selected.HasActiveSolde ? selected.SoldePct : 0m;
             _selectedProducts.Add(new SelectedProductItem
             {
                 ID_Article = selected.ID_Article,
@@ -1391,13 +1486,16 @@ namespace Nexus.Views
                 Category = selected.Category ?? "",
                 Unit = selected.Unit,
                 ImageData = selected.ImageData,
+                PrixAchat = selected.PrixAchat,
                 PrixGros = selected.PrixGros,
                 PrixDetail = selected.PrixDetail,
                 Prix3 = selected.Prix3,
                 Prix4 = selected.Prix4,
                 PriceType = priceType,
                 MaxStock = selected.Quant,
-                SelectedQuant = 1
+                SelectedQuant = 1,
+                DiscountPercent = initialDiscount,
+                OnCartPricingChanged = UpdateTotalLabelsOnly
             });
             selected.IsSelected = true;
             UpdateUIState();
@@ -1412,24 +1510,78 @@ namespace Nexus.Views
         #region Cart Management
         private void UpdateTotalLabelsOnly()
         {
-            decimal subTotal = _selectedProducts.Sum(p => p.Montant);
-            decimal netTotal = Math.Max(0m, subTotal - _discount);
-            if (lblSubTotalAmount != null)
-                lblSubTotalAmount.Text = $"{subTotal:N2} DA";
+            decimal netTotal = _selectedProducts.Sum(p => p.Montant);
+            decimal totalSavings = _selectedProducts.Sum(p => p.LineSavings);
+            if (pnlTotalSavings != null && lblTotalSavings != null)
+            {
+                if (totalSavings > 0.005m)
+                {
+                    pnlTotalSavings.Visibility = Visibility.Visible;
+                    lblTotalSavings.Text = string.Format(Strings.solde_savings_fmt, totalSavings);
+                }
+                else
+                {
+                    pnlTotalSavings.Visibility = Visibility.Collapsed;
+                    lblTotalSavings.Text = "";
+                }
+            }
             if (lblTotalAmount != null)
                 lblTotalAmount.Text = $"{netTotal:N2} DA";
         }
 
-        private void TxtDiscount_GotFocus(object sender, RoutedEventArgs e)
+        private void BtnQuickDiscountChip_Click(object sender, RoutedEventArgs e)
         {
-            txtDiscount?.Dispatcher.BeginInvoke(new Action(() => txtDiscount.SelectAll()));
+            if (sender is Button btn && btn.Tag is SelectedProductItem item &&
+                decimal.TryParse(btn.CommandParameter?.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal pct))
+            {
+                item.DiscountPercent = pct;
+            }
         }
 
-        private void TxtDiscount_TextChanged(object sender, TextChangedEventArgs e)
+        private void DiscountPct_PreviewTextInput(object sender, TextCompositionEventArgs e)
         {
-            string raw = (txtDiscount?.Text ?? "").Trim().Replace(',', '.');
-            _discount = decimal.TryParse(raw, NumberStyles.Any, CultureInfo.InvariantCulture, out var d) && d >= 0m ? d : 0m;
-            UpdateTotalLabelsOnly();
+            foreach (char c in e.Text)
+            {
+                if (!char.IsDigit(c) && c != '.' && c != ',')
+                {
+                    e.Handled = true;
+                    return;
+                }
+            }
+        }
+
+        private async void BtnPinSolde_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button btn || btn.Tag is not SelectedProductItem item) return;
+            try
+            {
+                decimal pct = Math.Round(Math.Clamp(item.DiscountPercent, 0m, 100m), 2);
+                await SalesService.SetProductSoldeAsync(item.ID_Article, pct, null);
+
+                var catCard = _allProducts.FirstOrDefault(p => p.ID_Article == item.ID_Article);
+                if (catCard != null)
+                {
+                    catCard.SoldePct = pct;
+                    catCard.SoldeEnd = null;
+                    catCard.OnPropertyChanged(nameof(ProductItem.SoldePct));
+                    catCard.OnPropertyChanged(nameof(ProductItem.SoldeEnd));
+                    catCard.OnPropertyChanged(nameof(ProductItem.HasActiveSolde));
+                    catCard.OnPropertyChanged(nameof(ProductItem.SoldeBadgeText));
+                    catCard.OnPropertyChanged(nameof(ProductItem.CurrentPrice));
+                    catCard.OnPropertyChanged(nameof(ProductItem.ShowCatalogStrikethrough));
+                }
+                if (_indexById.TryGetValue(item.ID_Article, out var idxP))
+                {
+                    idxP.SoldePct = pct;
+                    idxP.SoldeEnd = null;
+                }
+
+                lblStatusText.Text = string.Format(Strings.solde_pinned_success_fmt, pct);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(Strings.wholesale_save_error, ex.Message), Strings.error_generic, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void UpdateUIState()
@@ -1645,8 +1797,6 @@ namespace Nexus.Views
             }
 
             _selectedProducts.Clear();
-            _discount = 0m;
-            if (txtDiscount != null) txtDiscount.Text = "0";
 
             foreach (var p in _allProducts)
                 p.IsSelected = false;
@@ -1754,7 +1904,7 @@ namespace Nexus.Views
             }
         }
 
-        private List<WholesaleSaleItem> BuildTicketItems(string invoiceNo, decimal discount, decimal? paidAmount = null, decimal? remainingAmount = null)
+        private List<WholesaleSaleItem> BuildTicketItems(string invoiceNo, decimal? paidAmount = null, decimal? remainingAmount = null)
         {
             string clientName = _isWholesale ? Strings.sale_wholesale_default_client : Strings.sale_retail_passenger;
             string clientNIF = "", clientICE = "", clientRC = "", clientNIS = "";
@@ -1767,11 +1917,7 @@ namespace Nexus.Views
                 clientNIS = c.NIS;
             }
 
-            var rawLines = _selectedProducts.Select(p =>
-                new SaleLineInput(p.ID_Article, p.SelectedQuant, p.Unit ?? "", p.CurrentPrice)).ToList();
-            var scaledLines = discount > 0m ? SalesService.ApplyDiscountToLines(rawLines, discount) : rawLines;
-
-            return _selectedProducts.Select((p, idx) => new WholesaleSaleItem
+            return _selectedProducts.Select(p => new WholesaleSaleItem
             {
                 InvoiceNo = invoiceNo,
                 Designation = p.Designation,
@@ -1785,7 +1931,9 @@ namespace Nexus.Views
                 ClientRC = clientRC,
                 ClientNIS = clientNIS,
                 Qty = p.SelectedQuant,
-                Price = scaledLines[idx].UnitPrice,
+                Price = p.CurrentPrice,
+                OriginalPrice = p.CatalogUnitPrice,
+                DiscountPercent = p.DiscountPercent,
                 Unit = p.Unit,
                 Date = DateTime.Now,
                 MontantPaye = paidAmount ?? 0m,
@@ -1808,7 +1956,7 @@ namespace Nexus.Views
                 float pageWidth = GetThermalPageWidth(selectedPrinter);
                 if (pageWidth < 0) pageWidth = 227f;
                 string path = Path.Combine(Path.GetTempPath(), $"Ticket_{string.Join("_", transactionId.Split(Path.GetInvalidFileNameChars()))}.pdf");
-                var items = BuildTicketItems(transactionId, _discount);
+                var items = BuildTicketItems(transactionId);
 
                 await Task.Run(() =>
                 {
@@ -1910,9 +2058,7 @@ namespace Nexus.Views
                 }
             }
 
-            decimal subTotal = _selectedProducts.Sum(p => p.Montant);
-            decimal discount = Math.Max(0m, _discount);
-            decimal netTotal = Math.Max(0m, subTotal - discount);
+            decimal netTotal = _selectedProducts.Sum(p => p.Montant);
             decimal oldDebt = 0m;
             decimal paidAmount = netTotal;
             string? paymentNote = null;
@@ -1976,9 +2122,9 @@ namespace Nexus.Views
             try
             {
                 var saleLines = _selectedProducts.Select(p =>
-                    new SaleLineInput(p.ID_Article, p.SelectedQuant, p.Unit ?? "", p.CurrentPrice)).ToList();
+                    new SaleLineInput(p.ID_Article, p.SelectedQuant, p.Unit ?? "", p.CurrentPrice, p.CatalogUnitPrice, p.DiscountPercent)).ToList();
 
-                await SalesService.RecordSaleWithPaymentAsync(nFacture, idClient, UserSession.UserID, saleLines, discount, paidAmount, paymentNote);
+                await SalesService.RecordSaleWithPaymentAsync(nFacture, idClient, UserSession.UserID, saleLines, 0m, paidAmount, paymentNote);
 
                 lblStatusText.Text = string.Format(Strings.sale_recorded, nFacture);
                 await ShowSuccessFeedback();
@@ -1987,7 +2133,7 @@ namespace Nexus.Views
                 {
                     string selectedPrinter = cbPrinters.SelectedItem?.ToString() ?? "";
                     decimal ticketRemaining = idClient > 0 ? Math.Max(0m, oldDebt + netTotal - paidAmount) : 0m;
-                    var items = BuildTicketItems(nFacture, discount, paidAmount, ticketRemaining);
+                    var items = BuildTicketItems(nFacture, paidAmount, ticketRemaining);
                     _ = PrintTicketAsync(items, nFacture, selectedPrinter,
                         () => Strings.sale_ticket_wholesale,
                         () => string.Format(Strings.sale_invoice_ref, nFacture));
@@ -1995,8 +2141,6 @@ namespace Nexus.Views
 
                 var soldArticleIds = _selectedProducts.Select(p => p.ID_Article).ToList();
                 _selectedProducts.Clear();
-            _discount = 0m;
-            if (txtDiscount != null) txtDiscount.Text = "0";
                 _selectedClient = null;
                 if (lblSelectedClient != null) lblSelectedClient.Text = Strings.pos_no_client;
                 if (bdClientDebt != null) bdClientDebt.Visibility = Visibility.Collapsed;
@@ -2131,7 +2275,7 @@ namespace Nexus.Views
                 string transactionId = _currentInvoiceNumber;
                 string path = Path.Combine(Path.GetTempPath(), $"Facture_{string.Join("_", transactionId.Split(Path.GetInvalidFileNameChars()))}.pdf");
 
-                var items = BuildTicketItems(transactionId, _discount);
+                var items = BuildTicketItems(transactionId);
 
                 await Task.Run(() =>
                 {

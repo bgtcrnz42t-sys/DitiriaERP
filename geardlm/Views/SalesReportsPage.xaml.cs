@@ -37,6 +37,8 @@ namespace Nexus.Views
         private int _loadGeneration;
         private string _currentSearch = "";
         private int _currentClientId;
+        private string _currentStatusFilter = "All";
+        private List<SaleSummaryRowUI> _allFilteredRows = new();
         private List<EntityPickerDialog.EntityItem> _clientItems = new();
         private DateTime _currentFrom;
         private DateTime _currentTo;
@@ -269,7 +271,9 @@ namespace Nexus.Views
             {
                 pnlLoading.Visibility = Visibility.Visible;
 
-                string sql = @"SELECT vg.N_Facture, vg.Designation, vg.Reference, vg.Marque, vg.Unit, vg.Quant, vg.Prix_Gros, vg.Date_Vente, s.Code_barres, s.Category
+                bool hasDiscCols = await SalesService.HasVentesGDiscountColumnsAsync();
+                string discSelect = hasDiscCols ? ", vg.Prix_Catalogue, vg.Remise_Pct" : "";
+                string sql = $@"SELECT vg.N_Facture, vg.Designation, vg.Reference, vg.Marque, vg.Unit, vg.Quant, vg.Prix_Gros, vg.Date_Vente, s.Code_barres, s.Category{discSelect}
                    FROM VentesG vg
                    LEFT JOIN Stock s ON s.ID_Article = COALESCE(vg.ID_Article, 0) OR s.Reference = vg.Reference
                    WHERE vg.N_Facture = @inv";
@@ -283,22 +287,45 @@ namespace Nexus.Views
                 excelDt.Columns.Add(Strings.stock_col_unit, typeof(string));
                 excelDt.Columns.Add(Strings.excel_col_code, typeof(string));
                 excelDt.Columns.Add(Strings.stock_col_category, typeof(string));
+                if (hasDiscCols)
+                {
+                    excelDt.Columns.Add(Strings.rpt_orig_price, typeof(decimal));
+                    excelDt.Columns.Add(Strings.rpt_discount_pct, typeof(decimal));
+                }
                 excelDt.Columns.Add(Strings.stock_col_wholesale_price, typeof(decimal));
                 excelDt.Columns.Add(Strings.report_col_qty, typeof(decimal));
                 excelDt.Columns.Add(Strings.purchase_report_col_date, typeof(string));
 
                 foreach (DataRow r in dt.Rows)
                 {
-                    excelDt.Rows.Add(
-                        ToStr(r["Reference"]),
-                        ToStr(r["Designation"]),
-                        ToStr(r["Marque"]),
-                        ToStr(r["Unit"]),
-                        ToStr(r["Code_barres"]),
-                        ToStr(r["Category"]),
-                        ToDec(r["Prix_Gros"]),
-                        ToDec(r["Quant"]),
-                        ToDateTime(r["Date_Vente"]).ToString("dd/MM/yyyy"));
+                    if (hasDiscCols)
+                    {
+                        excelDt.Rows.Add(
+                            ToStr(r["Reference"]),
+                            ToStr(r["Designation"]),
+                            ToStr(r["Marque"]),
+                            ToStr(r["Unit"]),
+                            ToStr(r["Code_barres"]),
+                            ToStr(r["Category"]),
+                            ToColDec(dt, r, "PRIX_CATALOGUE", ToDec(r["Prix_Gros"])),
+                            ToColDec(dt, r, "REMISE_PCT", 0m),
+                            ToDec(r["Prix_Gros"]),
+                            ToDec(r["Quant"]),
+                            ToDateTime(r["Date_Vente"]).ToString("dd/MM/yyyy"));
+                    }
+                    else
+                    {
+                        excelDt.Rows.Add(
+                            ToStr(r["Reference"]),
+                            ToStr(r["Designation"]),
+                            ToStr(r["Marque"]),
+                            ToStr(r["Unit"]),
+                            ToStr(r["Code_barres"]),
+                            ToStr(r["Category"]),
+                            ToDec(r["Prix_Gros"]),
+                            ToDec(r["Quant"]),
+                            ToDateTime(r["Date_Vente"]).ToString("dd/MM/yyyy"));
+                    }
                 }
 
                 string safeInv = string.Join("_", invoiceNumber.Split(Path.GetInvalidFileNameChars()));
@@ -401,6 +428,16 @@ namespace Nexus.Views
             await LoadReportDataAsync();
         }
 
+        private async void CbPaymentStatus_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (cbPaymentStatus?.SelectedItem is ComboBoxItem item)
+                _currentStatusFilter = item.Tag?.ToString() ?? "All";
+            else
+                _currentStatusFilter = "All";
+            if (!IsLoaded) return;
+            await LoadReportDataAsync();
+        }
+
         private void EnforceDateConstraints()
         {
             if (dpFrom != null && dpTo != null && dpFrom.SelectedDate.HasValue)
@@ -474,61 +511,99 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
                     _reports.Clear();
                     _currentPage = 0;
                     _allInvoiceIds.Clear();
-                }
-                int skip = page * PageSize;
+                    _allFilteredRows.Clear();
 
-                if (!append)
-                {
-                    string countSql = $@"SELECT COUNT(*), COALESCE(SUM(vd.Montant), 0)
-                        FROM VenteDetails vd
-                        LEFT JOIN Clients c ON vd.ID_Client = c.ID_Client
-                        WHERE {where}";
-                    DataTable countDt = await DatabaseService.QueryAsync(countSql, BuildParms());
-                    if (generation != _loadGeneration) return;
-                    if (countDt.Rows.Count > 0)
+                    DataTable allDt;
+                    try
                     {
-                        _totalCount = Convert.ToInt32(countDt.Rows[0][0]);
-                        decimal total = ToDec(countDt.Rows[0][1]);
-                        txtCount.Text = _totalCount.ToString();
-                        txtTotalAmount.Text = string.Format(Strings.currency_format, total);
-                        lblReportStatus.Text = string.Format(Strings.sales_report_status_format, _totalCount, fromDate, displayTo);
+                        string allSql = $@"SELECT
+                            vd.N_Facture as ID,
+                            vd.Date_Vente as SaleDate,
+                            c.Nom_Client as ClientName,
+                            vd.Montant as Montant,
+                            COALESCE(vd.ID_Client, 0) as ClientID,
+                            COALESCE(vd.Statut_Dette, 1) as StatutDette,
+                            vd.CYCLE_ID as CycleId
+                            FROM VenteDetails vd
+                            LEFT JOIN Clients c ON vd.ID_Client = c.ID_Client
+                            WHERE {where}
+                            ORDER BY vd.Date_Vente DESC, vd.N_Facture DESC";
+                        allDt = await DatabaseService.QueryAsync(allSql, BuildParms());
+                    }
+                    catch
+                    {
+                        string allSql = $@"SELECT
+                            vd.N_Facture as ID,
+                            vd.Date_Vente as SaleDate,
+                            c.Nom_Client as ClientName,
+                            vd.Montant as Montant,
+                            COALESCE(vd.ID_Client, 0) as ClientID
+                            FROM VenteDetails vd
+                            LEFT JOIN Clients c ON vd.ID_Client = c.ID_Client
+                            WHERE {where}
+                            ORDER BY vd.Date_Vente DESC, vd.N_Facture DESC";
+                        allDt = await DatabaseService.QueryAsync(allSql, BuildParms());
+                    }
+                    if (generation != _loadGeneration) return;
+
+                    var clientIds = new List<int>();
+                    foreach (DataRow r in allDt.Rows)
+                    {
+                        int cid = r["ClientID"] != DBNull.Value ? Convert.ToInt32(r["ClientID"]) : 0;
+                        if (cid > 0) clientIds.Add(cid);
                     }
 
-                    string idsSql = $@"SELECT vd.N_Facture FROM VenteDetails vd
-                        LEFT JOIN Clients c ON vd.ID_Client = c.ID_Client
-                        WHERE {where} ORDER BY vd.Date_Vente DESC, vd.N_Facture DESC";
-                    DataTable idsDt = await DatabaseService.QueryAsync(idsSql, BuildParms());
+                    var openMap = await PaymentStatusService.ComputeInvoicePaymentMapAsync(isPurchase: false, clientIds);
                     if (generation != _loadGeneration) return;
-                    _allInvoiceIds.Clear();
-                    foreach (DataRow r in idsDt.Rows)
-                        _allInvoiceIds.Add(r[0]?.ToString() ?? "");
-                }
 
-                string sql = $@"SELECT FIRST {PageSize} SKIP {skip}
-                    vd.N_Facture as ID,
-                    vd.Date_Vente as SaleDate,
-                    c.Nom_Client as ClientName,
-                    vd.Montant as Montant,
-                    vd.ID_Client as ClientID
-                    FROM VenteDetails vd
-                    LEFT JOIN Clients c ON vd.ID_Client = c.ID_Client
-                    WHERE {where}
-                    ORDER BY vd.Date_Vente DESC, vd.N_Facture DESC";
+                    bool hasStatutCol = allDt.Columns.Contains("StatutDette");
+                    bool hasCycleCol = allDt.Columns.Contains("CycleId");
 
-                DataTable dt = await DatabaseService.QueryAsync(sql, BuildParms());
-                if (generation != _loadGeneration) return;
-
-                foreach (DataRow r in dt.Rows)
-                {
-                    _reports.Add(new SaleSummaryRowUI
+                    foreach (DataRow r in allDt.Rows)
                     {
-                        ID = r["ID"]?.ToString() ?? "",
-                        Date = ToDateTime(r["SaleDate"]),
-                        Client = string.IsNullOrEmpty(ToStr(r["ClientName"])) ? Strings.report_sale_no_customer : ToStr(r["ClientName"]),
-                        Type = Strings.report_type_wholesale,
-                        Montant = ToDec(r["Montant"])
-                    });
+                        string invId = r["ID"]?.ToString() ?? "";
+                        int cid = r["ClientID"] != DBNull.Value ? Convert.ToInt32(r["ClientID"]) : 0;
+                        decimal montant = ToDec(r["Montant"]);
+                        int statut = hasStatutCol && r["StatutDette"] != DBNull.Value ? Convert.ToInt32(r["StatutDette"]) : 1;
+                        int? cycleId = hasCycleCol && r["CycleId"] != DBNull.Value ? Convert.ToInt32(r["CycleId"]) : null;
+
+                        var info = PaymentStatusService.ResolveInvoicePaymentInfo(invId, cid, montant, statut, cycleId, openMap);
+                        bool keep = _currentStatusFilter switch
+                        {
+                            "Paid" => info.State == InvoicePaymentState.Paid,
+                            "Partial" => info.State == InvoicePaymentState.Partial,
+                            "Unpaid" => info.State == InvoicePaymentState.Unpaid,
+                            _ => true
+                        };
+                        if (!keep) continue;
+
+                        _allFilteredRows.Add(new SaleSummaryRowUI
+                        {
+                            ID = invId,
+                            Date = ToDateTime(r["SaleDate"]),
+                            Client = string.IsNullOrEmpty(ToStr(r["ClientName"])) ? Strings.report_sale_no_customer : ToStr(r["ClientName"]),
+                            Type = Strings.report_type_wholesale,
+                            Montant = montant,
+                            ClientID = cid,
+                            Paid = info.Paid,
+                            Remaining = info.Remaining,
+                            PaymentState = info.State,
+                            StatusLabel = info.StatusLabel
+                        });
+                    }
+
+                    _totalCount = _allFilteredRows.Count;
+                    _allInvoiceIds = _allFilteredRows.Select(x => x.ID).ToList();
+                    txtCount.Text = _totalCount.ToString();
+                    txtTotalAmount.Text = string.Format(Strings.currency_format, _allFilteredRows.Sum(x => x.Montant));
+                    if (txtTotalPaid != null) txtTotalPaid.Text = string.Format(Strings.currency_format, _allFilteredRows.Sum(x => x.Paid));
+                    if (txtTotalRemaining != null) txtTotalRemaining.Text = string.Format(Strings.currency_format, _allFilteredRows.Sum(x => x.Remaining));
+                    lblReportStatus.Text = string.Format(Strings.sales_report_status_format, _totalCount, fromDate, displayTo);
                 }
+
+                int skip = page * PageSize;
+                foreach (var row in _allFilteredRows.Skip(skip).Take(PageSize))
+                    _reports.Add(row);
 
                 if (!append)
                 {
@@ -901,6 +976,8 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
                                 ClientRC = ToStr(r["ClientRC"]),
                                 ClientNIS = ToStr(r["ClientNIS"]),
                                 Qty = ToDec(r["Quant"]),
+                                OriginalPrice = ToColDec(dt, r, "PRIX_CATALOGUE", ToDec(r["Prix_Gros"])),
+                                DiscountPercent = ToColDec(dt, r, "REMISE_PCT", 0m),
                                 Price = ToDec(r["Prix_Gros"]),
                                 PriceHT = ToColDec(dt, r, "Prix_HT", ToDec(r["Prix_Gros"])),
                                 TvaRate = ToColDec(dt, r, "TVA_TAUX", 0m),
@@ -1105,6 +1182,8 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
                                 ClientRC = ToStr(r["ClientRC"]),
                                 ClientNIS = ToStr(r["ClientNIS"]),
                                 Qty = ToDec(r["Quant"]),
+                                OriginalPrice = ToColDec(dt, r, "PRIX_CATALOGUE", ToDec(r["Prix_Gros"])),
+                                DiscountPercent = ToColDec(dt, r, "REMISE_PCT", 0m),
                                 Price = ToDec(r["Prix_Gros"]),
                                 PriceHT = ToColDec(dt, r, "Prix_HT", ToDec(r["Prix_Gros"])),
                                 TvaRate = ToColDec(dt, r, "TVA_TAUX", 0m),
@@ -1215,6 +1294,8 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
                         Marque = ToStr(r["Marque"]),
                         Unit = r.Table.Columns.Contains("Unit") ? ToStr(r["Unit"]) : "",
                         Qty = ToDec(r["Quant"]),
+                        OriginalPrice = ToColDec(dt, r, "PRIX_CATALOGUE", ToDec(r["Prix_Gros"])),
+                        DiscountPercent = ToColDec(dt, r, "REMISE_PCT", 0m),
                         Price = ToDec(r["Prix_Gros"])
                     });
                 }
@@ -1410,6 +1491,11 @@ if (txtSearch == null || dgvSales == null || dpFrom == null || dpTo == null) ret
         public string Client { get; set; } = "";
         public string Type { get; set; } = "";
         public decimal Montant { get; set; }
+        public int ClientID { get; set; }
+        public decimal Paid { get; set; }
+        public decimal Remaining { get; set; }
+        public InvoicePaymentState PaymentState { get; set; }
+        public string StatusLabel { get; set; } = "";
     }
 
     // Helper Conversion Methods
