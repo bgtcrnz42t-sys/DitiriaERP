@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -124,7 +124,7 @@
     <value>RightToLeft</value>
   </data>
   <data name="app_name" xml:space="preserve">
-    <value>Nexus</value>
+    <value>Ditiria Soft</value>
   </data>
   <data name="app_version" xml:space="preserve">
     <value>الإصدار {0}</value>
@@ -915,7 +915,7 @@
     <value>طور بواسطة</value>
   </data>
   <data name="login_footer_version" xml:space="preserve">
-    <value>Nexus v1.0</value>
+    <value>Ditiria v1.0</value>
   </data>
   <data name="login_handle" xml:space="preserve">
     <value>المعرف</value>
@@ -1992,7 +1992,7 @@
     <value>النسخ الاحتياطي معطل أثناء الفترة التجريبية.</value>
   </data>
   <data name="settings_backup_filename" xml:space="preserve">
-    <value>Nexus_Backup_</value>
+    <value>Ditiria_Backup_</value>
   </data>
   <data name="settings_backup_restore_desc" xml:space="preserve">
     <value>أدوات النسخ والاستعادة</value>
@@ -2358,7 +2358,7 @@
     <value>إدارة أجهزتك المحمولة</value>
   </data>
   <data name="settings_mobile_hub" xml:space="preserve">
-    <value>مركز Nexus المحمول</value>
+    <value>مركز Ditiria المحمول</value>
   </data>
   <data name="settings_mobile_incomplete" xml:space="preserve">
     <value>تهيئة غير مكتملة</value>
@@ -2754,7 +2754,7 @@
     <value>الموقع الإلكتروني</value>
   </data>
   <data name="settings_whatsapp_help_msg" xml:space="preserve">
-    <value>مرحباً، أحتاج مساعدة في Nexus</value>
+    <value>مرحباً، أحتاج مساعدة في Ditiria Soft</value>
   </data>
   <data name="settings_whatsapp_instructions" xml:space="preserve">
     <value>امسح رمز QR هذا للاتصال بنا مباشرة على واتساب</value>
@@ -4419,7 +4419,7 @@
     <value>الدفعات - {0}</value>
   </data>
   <data name="settings_about_app_name" xml:space="preserve">
-    <value>Nexus Professional ERP</value>
+    <value>Ditiria Professional ERP</value>
   </data>
   <data name="settings_about_contact" xml:space="preserve">
     <value>اتصل بنا</value>
@@ -4922,7 +4922,7 @@
     <value>امسح بهاتفك</value>
   </data>
   <data name="qr_scan_mobile_app" xml:space="preserve">
-    <value>امسح رمز QR هذا بتطبيق Nexus</value>
+    <value>امسح رمز QR هذا بتطبيق Ditiria</value>
   </data>
   <data name="qr_scan_with_phone" xml:space="preserve">
     <value>امسح هذا الرمز بهاتفك</value>
@@ -5030,13 +5030,13 @@
     <value>وحدة جديدة</value>
   </data>
   <data name="activation_desc" xml:space="preserve">
-    <value>فعّل ترخيص Nexus للوصول مدى الحياة.</value>
+    <value>فعّل ترخيص Ditiria للوصول مدى الحياة.</value>
   </data>
   <data name="activation_code_copied" xml:space="preserve">
     <value>تم نسخ معرف الجهاز!</value>
   </data>
   <data name="activation_success_msg" xml:space="preserve">
-    <value>تم التفعيل بنجاح! شكراً لاستخدام Nexus.</value>
+    <value>تم التفعيل بنجاح! شكراً لاستخدام Ditiria.</value>
   </data>
   <data name="activation_invalid_key" xml:space="preserve">
     <value>مفتاح التفعيل غير صالح لهذا الجهاز.</value>
@@ -5522,7 +5522,7 @@
     <value>dd MMMM yyyy</value>
   </data>
   <data name="report_generated_by" xml:space="preserve">
-    <value>تم الإنشاء بواسطة Nexus - تقارير النظام</value>
+    <value>تم الإنشاء بواسطة Ditiria Soft - تقارير النظام</value>
   </data>
   <data name="report_grand_total" xml:space="preserve">
     <value>المجموع الكلي</value>
@@ -5843,7 +5843,7 @@
     <value>الخروج من الإعداد</value>
   </data>
   <data name="wizard_btn_launch" xml:space="preserve">
-    <value>تشغيل Nexus</value>
+    <value>تشغيل Ditiria</value>
   </data>
   <data name="wizard_step_count" xml:space="preserve">
     <value>الخطوة {0} من {1}</value>
@@ -5852,7 +5852,7 @@
     <value>الخطوة {0} من {1} — مكتملة</value>
   </data>
   <data name="wizard_confirm_exit_title" xml:space="preserve">
-    <value>Nexus — الخروج من الإعداد</value>
+    <value>Ditiria — الخروج من الإعداد</value>
   </data>
   <data name="wizard_confirm_exit_msg" xml:space="preserve">
     <value>لا يزال الإعداد قيد التشغيل. قد يؤدي الإغلاق الآن إلى ترك التثبيت غير مكتمل.\n\nهل تريد الخروج من الإعداد على أي حال؟</value>
@@ -5870,7 +5870,7 @@
     <value>كل شيء جاهز.</value>
   </data>
   <data name="wizard_finish_launch" xml:space="preserve">
-    <value>يمكنك الآن تشغيل Nexus.</value>
+    <value>يمكنك الآن تشغيل Ditiria.</value>
   </data>
   <data name="wizard_finish_success" xml:space="preserve">
     <value>انتهى الإعداد.</value>
@@ -6092,7 +6092,7 @@
     <value>1. تفعيل ميزة "التحقق بخطوتين" (2-Step Verification) في حسابك على Google.</value>
   </data>
   <data name="settings_gmail_guide_step2" xml:space="preserve">
-    <value>2. فتح صفحة كلمات مرور التطبيقات (App passwords) وإنشاء كلمة مرور جديدة باسم 'Nexus'.</value>
+    <value>2. فتح صفحة كلمات مرور التطبيقات (App passwords) وإنشاء كلمة مرور جديدة باسم 'Ditiria'.</value>
   </data>
   <data name="settings_gmail_guide_step3" xml:space="preserve">
     <value>3. نسخ الكود المكوّن من 16 حرفاً ولصقه أدناه في خانة "كلمة مرور التطبيق".</value>
@@ -6471,7 +6471,7 @@
     <value>حظر الجهاز ✕</value>
   </data>
   <data name="qr_revoke_confirm" xml:space="preserve">
-    <value>هل أنت متأكد من حظر جهاز '{0}' ومنعه من الاتصال بـ Nexus؟</value>
+    <value>هل أنت متأكد من حظر جهاز '{0}' ومنعه من الاتصال بـ Ditiria؟</value>
   </data>
   <data name="qr_revoke_confirm_title" xml:space="preserve">
     <value>حظر جهاز هاتف</value>
@@ -6748,5 +6748,53 @@
   </data>
   <data name="rpt_discount_pct" xml:space="preserve">
     <value>الخصم %</value>
+  </data>
+  <data name="settings_backup_progress_title" xml:space="preserve">
+    <value>إنشاء نسخة احتياطية</value>
+  </data>
+  <data name="settings_restore_progress_title" xml:space="preserve">
+    <value>استعادة قاعدة البيانات</value>
+  </data>
+  <data name="settings_backup_status_working" xml:space="preserve">
+    <value>جاري حفظ ملف النسخة الاحتياطية...</value>
+  </data>
+  <data name="settings_restore_status_staging" xml:space="preserve">
+    <value>جاري استخراج النسخة الاحتياطية وتجهيزها...</value>
+  </data>
+  <data name="settings_restore_status_verifying" xml:space="preserve">
+    <value>جاري التحقق من سلامة قاعدة البيانات...</value>
+  </data>
+  <data name="settings_restore_status_closing" xml:space="preserve">
+    <value>جاري إغلاق الاتصالات المفتوحة...</value>
+  </data>
+  <data name="settings_restore_status_applying" xml:space="preserve">
+    <value>جاري تطبيق قاعدة البيانات المستعادة...</value>
+  </data>
+  <data name="qr_rename_shop_btn" xml:space="preserve">
+    <value>حفظ الاسم</value>
+  </data>
+  <data name="qr_rename_shop_title" xml:space="preserve">
+    <value>اسم المحل في رابط QR السحابي</value>
+  </data>
+  <data name="qr_rename_shop_hint" xml:space="preserve">
+    <value>مقترح من اسم المحل الحقيقي: {0} (أحرف إنجليزية وأرقام و -)</value>
+  </data>
+  <data name="qr_rename_shop_success" xml:space="preserve">
+    <value>تم تحديث اسم المحل في السحابة إلى '{0}'.&#10;الرابط الجديد: {1}</value>
+  </data>
+  <data name="qr_cloud_setup_title" xml:space="preserve">
+    <value>الاتصال عن بُعد (سحابي 4G / WAN)</value>
+  </data>
+  <data name="qr_cloud_disconnect_btn" xml:space="preserve">
+    <value>إعادة تعيين</value>
+  </data>
+  <data name="qr_cloud_disconnect_confirm" xml:space="preserve">
+    <value>هل تريد إلغاء ربط السحابة الحالي لتغيير مفتاح التفعيل؟</value>
+  </data>
+  <data name="qr_status_unified_ready" xml:space="preserve">
+    <value>رمز QR موحّد واحد جاهز (Wi-Fi محلي + سحابة 24/7)</value>
+  </data>
+  <data name="qr_status_unified_local_only" xml:space="preserve">
+    <value>رمز QR موحّد واحد جاهز (Wi-Fi محلي — السحابة اختيارية بالأسفل)</value>
   </data>
 </root>

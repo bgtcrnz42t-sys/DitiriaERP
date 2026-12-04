@@ -22,17 +22,15 @@ namespace Nexus.Services
 
     /// <summary>
     /// Thread-safe service for checking and on-demand downloading of external dependencies
-    /// (Firebird 5 Database Engine, RustDesk Remote Support, and Cloudflare Tunnel) with progress reporting.
+    /// (Firebird 5 Database Engine and RustDesk Remote Support) with progress reporting.
     /// </summary>
     public static class DependencyDownloadService
     {
         public const string FirebirdDownloadUrl = "https://github.com/bgtcrnz42t-sys/Requairment/releases/download/v5.0.4/Firebird-5.0.4.1812-0-windows-x64.exe";
         public const string RustDeskDownloadUrl = "https://github.com/bgtcrnz42t-sys/Requairment/releases/download/v5.0.4/rustdesk-1.4.9-x86_64.exe";
-        public const string CloudflaredDownloadUrl = "https://github.com/bgtcrnz42t-sys/Requairment/releases/download/v5.0.4/cloudflared.exe";
 
         public const string FirebirdFileName = "Firebird-5.0.4.1812-0-windows-x64.exe";
         public const string RustDeskFileName = "rustdesk-1.4.9-x86_64.exe";
-        public const string CloudflaredFileName = "cloudflared.exe";
 
         private static readonly HttpClient HttpClient = new(new SocketsHttpHandler
         {
@@ -110,30 +108,6 @@ namespace Nexus.Services
             return toolsPath;
         }
 
-        public static string GetCloudflaredPath()
-        {
-            // 1. Direct tools path
-            string toolsPath = Path.Combine(GetToolsDirectory(), CloudflaredFileName);
-            if (File.Exists(toolsPath)) return toolsPath;
-
-            // 2. Direct Prerequisites path
-            string path = Path.Combine(GetPrerequisitesDirectory(), CloudflaredFileName);
-            if (File.Exists(path)) return path;
-
-            // 3. LocalApplicationData fallback
-            string appDataTools = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Nexus", "tools", CloudflaredFileName);
-            if (File.Exists(appDataTools)) return appDataTools;
-
-            string dbDataTools = Path.Combine(DatabaseService.DataDir, "tools", CloudflaredFileName);
-            if (File.Exists(dbDataTools)) return dbDataTools;
-
-            // 4. Dev environment fallback
-            string devTools = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\tools", CloudflaredFileName);
-            if (File.Exists(devTools)) return Path.GetFullPath(devTools);
-
-            return toolsPath;
-        }
-
         public static bool IsFirebirdInstallerAvailable()
         {
             string path = GetFirebirdInstallerPath();
@@ -144,12 +118,6 @@ namespace Nexus.Services
         {
             string path = GetRustDeskPath();
             return File.Exists(path) && new FileInfo(path).Length > 1024 * 1024; // > 1MB
-        }
-
-        public static bool IsCloudflaredAvailable()
-        {
-            string path = GetCloudflaredPath();
-            return File.Exists(path) && new FileInfo(path).Length > 10 * 1024 * 1024; // > 10MB
         }
 
         public static async Task<(bool success, string filePath, string? errorMessage)> DownloadFirebirdAsync(
@@ -184,24 +152,6 @@ namespace Nexus.Services
                 RustDeskDownloadUrl,
                 destination,
                 "RustDesk",
-                progress,
-                cancellationToken);
-        }
-
-        public static async Task<(bool success, string filePath, string? errorMessage)> DownloadCloudflaredAsync(
-            IProgress<DownloadProgressReport>? progress = null,
-            CancellationToken cancellationToken = default)
-        {
-            string destination = Path.Combine(GetToolsDirectory(), CloudflaredFileName);
-            if (IsCloudflaredAvailable())
-            {
-                return (true, destination, null);
-            }
-
-            return await DownloadFileWithProgressAsync(
-                CloudflaredDownloadUrl,
-                destination,
-                "Cloudflare Tunnel",
                 progress,
                 cancellationToken);
         }

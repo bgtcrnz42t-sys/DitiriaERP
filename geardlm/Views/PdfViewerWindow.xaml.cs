@@ -67,7 +67,7 @@ namespace Nexus.Views
             _pdfPath = pdfPath;
             _ticketPdfPath = ticketPdfPath;
             _saleInvoiceContext = saleInvoiceContext;
-            this.Title = $"{(title ?? Strings.pdf_default_title)} - Nexus";
+            this.Title = $"{(title ?? Strings.pdf_default_title)} - Ditiria Soft";
 
             Enum.TryParse<System.Windows.FlowDirection>(Strings.app_flow_direction, out var dir);
             this.FlowDirection = dir;

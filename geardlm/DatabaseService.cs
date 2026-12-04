@@ -21,7 +21,7 @@ namespace Nexus
         private const string ConnStringTemplate = "Database={0};DataSource={1};User={2};Password={3};Charset=UTF8;ServerType=0;Pooling=true;Connection Lifetime=300;";
         private static readonly string AppDataDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Programs", "Nexus", "NexusData");
+            "Programs", "Ditiria", "DitiriaData");
         public static string DataDir => AppDataDir;
         private static readonly string ConfigFile = Path.Combine(AppDataDir, "dbconfig.json");
         private static string _connServer = "";
@@ -124,7 +124,7 @@ namespace Nexus
 
         private static string? GetFirebirdDbPath()
         {
-            string appDataDb = Path.Combine(AppDataDir, "FBird DB", "NexusDB.fdb");
+            string appDataDb = Path.Combine(AppDataDir, "FBird DB", "DitiriaDB.fdb");
 
             // Already in AppData (post-first-run, updates)
             if (File.Exists(appDataDb))
@@ -133,10 +133,10 @@ namespace Nexus
             // First run: copy from AppDir to AppData
             string[] appDirPaths =
             {
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "FBird DB", "NexusDB.fdb"),
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "FBirdDB", "NexusDB.fdb"),
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "NexusDB.fdb"),
-                Path.Combine(Directory.GetCurrentDirectory(), "FBird DB", "NexusDB.fdb"),
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "FBird DB", "DitiriaDB.fdb"),
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "FBirdDB", "DitiriaDB.fdb"),
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DitiriaDB.fdb"),
+                Path.Combine(Directory.GetCurrentDirectory(), "FBird DB", "DitiriaDB.fdb"),
             };
 
             string? source = appDirPaths.FirstOrDefault(File.Exists);
@@ -147,7 +147,9 @@ namespace Nexus
                 string? srcDir = TryGetSourceDirectory();
                 if (srcDir != null)
                 {
-                    string srcPath = Path.Combine(srcDir, "FBird DB", "NexusDB.fdb");
+                    string srcPath = Path.Combine(srcDir, "FBird DB", "DitiriaDB.fdb");
+                    if (!File.Exists(srcPath))
+                        srcPath = Path.Combine(srcDir, "FBirdDB", "DitiriaDB.fdb");
                     if (File.Exists(srcPath))
                         source = srcPath;
                 }
@@ -159,8 +161,7 @@ namespace Nexus
                 if (targetDir != null)
                 {
                     Directory.CreateDirectory(targetDir);
-                    if (File.Exists(appDataDb)) File.Delete(appDataDb);
-                    File.Move(source, appDataDb);
+                    File.Copy(source, appDataDb, overwrite: true);
                     return appDataDb;
                 }
             }
@@ -175,7 +176,8 @@ namespace Nexus
                 var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
                 while (dir != null)
                 {
-                    if (Directory.Exists(Path.Combine(dir.FullName, "FBird DB")))
+                    if (Directory.Exists(Path.Combine(dir.FullName, "FBird DB")) ||
+                        Directory.Exists(Path.Combine(dir.FullName, "FBirdDB")))
                         return dir.FullName;
                     if (dir.Parent == null) break;
                     dir = dir.Parent;
@@ -1275,7 +1277,7 @@ namespace Nexus
                 if (dt.Rows.Count > 0)
                 {
                     var r = dt.Rows[0];
-                    shop.Name = r["ShopName"]?.ToString() ?? "Nexus Shop";
+                    shop.Name = r["ShopName"]?.ToString() ?? "Ditiria Shop";
                     shop.OwnerName = dt.Columns.Contains("OwnerName") ? (r["OwnerName"]?.ToString() ?? "") : "";
                     shop.Address = r["ShopAddress"]?.ToString() ?? "";
                     shop.Phone = r["ShopPhone"]?.ToString() ?? "";
@@ -1351,7 +1353,7 @@ namespace Nexus
             if (rowsUpdated == 0)
             {
                 Execute(
-                    "INSERT INTO AppSettings (ID, ShopName, GeminiApiKey, GeminiModelName) VALUES (1, 'Nexus Shop', @key, @model)",
+                    "INSERT INTO AppSettings (ID, ShopName, GeminiApiKey, GeminiModelName) VALUES (1, 'Ditiria Shop', @key, @model)",
                     new DbParameter[]
                     {
                         new FbParameter("@key", apiKey ?? ""),
@@ -1471,7 +1473,14 @@ private static byte[]? ResizeImageForReport(byte[]? imageBytes, int maxPixels)
         {
             try
             {
-                try { await ExecuteAsync("ALTER TABLE AppSettings ADD ProductImagesOptimized SMALLINT DEFAULT 0"); } catch { }
+                try
+                {
+                    var hasCol = await ExecuteScalarAsync<int>(
+                        "SELECT COUNT(*) FROM RDB$RELATION_FIELDS WHERE TRIM(RDB$RELATION_NAME) = 'APPSETTINGS' AND TRIM(RDB$FIELD_NAME) = 'PRODUCTIMAGESOPTIMIZED'");
+                    if (hasCol == 0)
+                        await ExecuteAsync("ALTER TABLE AppSettings ADD ProductImagesOptimized SMALLINT DEFAULT 0");
+                }
+                catch { }
 
                 bool done = false;
                 try
@@ -1587,7 +1596,7 @@ private static byte[]? ResizeImageForReport(byte[]? imageBytes, int maxPixels)
                     string customSender = dt.Rows[0]["GmailSenderName"]?.ToString() ?? "";
                     settings.SenderName = !string.IsNullOrWhiteSpace(customSender)
                         ? customSender
-                        : (dt.Rows[0]["ShopName"]?.ToString() ?? "Nexus");
+                        : (dt.Rows[0]["ShopName"]?.ToString() ?? "Ditiria");
                 }
             }
             catch { }

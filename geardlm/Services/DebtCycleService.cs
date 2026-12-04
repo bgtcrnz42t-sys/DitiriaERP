@@ -833,6 +833,16 @@ END";
                 string backupPath = Path.Combine(dir, $"{name}_pre_cycle_{DateTime.Now:yyyyMMdd_HHmmss}.bak.fdb");
                 File.Copy(dbPath, backupPath, overwrite: true);
                 AppLogger.Info("DebtCycleService", $"Created pre-migration database backup at {backupPath}");
+
+                var oldCycleBackups = new DirectoryInfo(dir)
+                    .GetFiles($"{name}_pre_cycle_*.bak.fdb")
+                    .OrderByDescending(f => f.CreationTimeUtc)
+                    .Skip(1)
+                    .ToList();
+                foreach (var oldFile in oldCycleBackups)
+                {
+                    try { oldFile.Delete(); } catch { }
+                }
             }
             catch (Exception ex)
             {

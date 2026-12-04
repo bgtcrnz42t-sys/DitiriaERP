@@ -17516,5 +17516,21 @@ public static string report_purchase {
         public static string pay_journal_total_fmt => ResourceManager.GetString("pay_journal_total_fmt", resourceCulture) ?? "Total Collected: {0:N2} DA ({1} payments)";
         public static string rpt_orig_price => ResourceManager.GetString("rpt_orig_price", resourceCulture) ?? "Orig. Price";
         public static string rpt_discount_pct => ResourceManager.GetString("rpt_discount_pct", resourceCulture) ?? "Disc. %";
+        public static string settings_backup_progress_title => ResourceManager.GetString("settings_backup_progress_title", resourceCulture) ?? "Creating Database Backup";
+        public static string settings_restore_progress_title => ResourceManager.GetString("settings_restore_progress_title", resourceCulture) ?? "Restoring Database";
+        public static string settings_backup_status_working => ResourceManager.GetString("settings_backup_status_working", resourceCulture) ?? "Saving database backup archive...";
+        public static string settings_restore_status_staging => ResourceManager.GetString("settings_restore_status_staging", resourceCulture) ?? "Extracting and preparing backup...";
+        public static string settings_restore_status_verifying => ResourceManager.GetString("settings_restore_status_verifying", resourceCulture) ?? "Verifying database integrity...";
+        public static string settings_restore_status_closing => ResourceManager.GetString("settings_restore_status_closing", resourceCulture) ?? "Closing active connections...";
+        public static string settings_restore_status_applying => ResourceManager.GetString("settings_restore_status_applying", resourceCulture) ?? "Applying restored database...";
+        public static string qr_rename_shop_btn => ResourceManager.GetString("qr_rename_shop_btn", resourceCulture) ?? "Save Name";
+        public static string qr_rename_shop_title => ResourceManager.GetString("qr_rename_shop_title", resourceCulture) ?? "Cloud Shop Name (QR Link)";
+        public static string qr_rename_shop_hint => ResourceManager.GetString("qr_rename_shop_hint", resourceCulture) ?? "Suggested from shop name: {0} (letters, digits, hyphen)";
+        public static string qr_rename_shop_success => ResourceManager.GetString("qr_rename_shop_success", resourceCulture) ?? "Cloud shop name updated to '{0}'.\nNew link: {1}";
+        public static string qr_cloud_setup_title => ResourceManager.GetString("qr_cloud_setup_title", resourceCulture) ?? "Remote Access (4G / Cloud)";
+        public static string qr_cloud_disconnect_btn => ResourceManager.GetString("qr_cloud_disconnect_btn", resourceCulture) ?? "Reset Cloud";
+        public static string qr_cloud_disconnect_confirm => ResourceManager.GetString("qr_cloud_disconnect_confirm", resourceCulture) ?? "Reset the current cloud link so you can change the activation key?";
+        public static string qr_status_unified_ready => ResourceManager.GetString("qr_status_unified_ready", resourceCulture) ?? "1 Unified QR Ready (Local Wi-Fi + 24/7 Cloud)";
+        public static string qr_status_unified_local_only => ResourceManager.GetString("qr_status_unified_local_only", resourceCulture) ?? "1 Unified QR Ready (Local Wi-Fi — Cloud optional below)";
     }
 }

@@ -2,10 +2,18 @@ using System.IO;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Windows;
+using Dlm.Helpers;
+using FirebirdSql.Data.FirebirdClient;
 using Nexus.Helpers;
 using Nexus.Models;
 using Nexus.Reports;
 using Nexus.Services;
+using Nexus.Views;
+using QuestPDF.Drawing;
+using QuestPDF.Fluent;
+using QuestPDF.Infrastructure;
 using Xunit;
 using ZXing;
 using ZXing.Common;
@@ -174,6 +182,138 @@ public class BackupAndDatabaseTests
         var ex = Record.Exception(() => DatabaseService.ExecuteTransaction(Array.Empty<string>()));
         Assert.Null(ex);
     }
+
+    [Fact]
+    public async Task CreateAndRestoreBackup_TwoPhaseAtomicSwap_ReplacesLiveDbWithActivePoolConnection()
+    {
+        using var ctx = TempServicesDb.Create();
+        ctx.ExecuteNonQuery("INSERT INTO APPSETTINGS (ID, SHOPNAME) VALUES (1, 'ORIGINAL_SHOP')");
+
+        // Seed 2 existing safety backups to verify rotation keeps at most 2 after restore creates a 3rd.
+        File.WriteAllText(ctx.DbPath + ".pre_restore_20260101_000001.bak", "old1");
+        File.WriteAllText(ctx.DbPath + ".pre_restore_20260101_000002.bak", "old2");
+
+        string fbkPath = Path.Combine(ctx.TempDir, "test_backup.fbk");
+        var backupProgress = new List<string>();
+        await BackupService.CreateBackupAsync(fbkPath, ctx.ConnectionString, new Progress<string>(m => backupProgress.Add(m)));
+        Assert.True(File.Exists(fbkPath));
+        Assert.True(new FileInfo(fbkPath).Length > 0);
+        Assert.False(BackupService.IsMaintenanceInProgress);
+
+        // Mutate live DB after backup and keep an open pooled connection to simulate Firebird/client locks.
+        ctx.ExecuteNonQuery("UPDATE APPSETTINGS SET SHOPNAME = 'MODIFIED_AFTER_BACKUP' WHERE ID = 1");
+        using var heldConnection = new FbConnection(ctx.ConnectionString);
+        heldConnection.Open();
+
+        var restoreProgress = new List<string>();
+        bool beforeSwapInvoked = false;
+        bool maintenanceDuringSwap = false;
+
+        await BackupService.RestoreBackupAsync(
+            fbkPath,
+            ctx.ConnectionString,
+            new Progress<string>(m => restoreProgress.Add(m)),
+            beforeSwapAsync: () =>
+            {
+                beforeSwapInvoked = true;
+                maintenanceDuringSwap = BackupService.IsMaintenanceInProgress;
+                return Task.CompletedTask;
+            });
+
+        Assert.True(beforeSwapInvoked);
+        Assert.True(maintenanceDuringSwap);
+        Assert.False(BackupService.IsMaintenanceInProgress);
+        Assert.Equal("ORIGINAL_SHOP", ctx.QueryScalarString("SELECT SHOPNAME FROM APPSETTINGS WHERE ID = 1"));
+
+        var remainingBackups = Directory.GetFiles(ctx.TempDir, Path.GetFileName(ctx.DbPath) + ".pre_restore_*.bak");
+        Assert.True(remainingBackups.Length <= 2, $"Expected at most 2 safety backups retained, found {remainingBackups.Length}");
+        Assert.Empty(Directory.GetFiles(ctx.TempDir, "*.restoring_*.fdb"));
+    }
+
+    [Fact]
+    public async Task RestoreBackup_CorruptArchive_PreservesLiveDbAndSkipsServiceShutdown()
+    {
+        using var ctx = TempServicesDb.Create();
+        ctx.ExecuteNonQuery("INSERT INTO APPSETTINGS (ID, SHOPNAME) VALUES (1, 'SAFE_LIVE_DATA')");
+
+        string corruptFbk = Path.Combine(ctx.TempDir, "corrupt.fbk");
+        byte[] gbakFakePayload = { 0x01, 0x05, 0x01, 0x00, 0x47, 0x42, 0x41, 0x4B, 0xDE, 0xAD, 0xBE, 0xEF };
+        File.WriteAllBytes(corruptFbk, gbakFakePayload);
+
+        bool beforeSwapInvoked = false;
+        await Assert.ThrowsAnyAsync<Exception>(() => BackupService.RestoreBackupAsync(
+            corruptFbk,
+            ctx.ConnectionString,
+            beforeSwapAsync: () =>
+            {
+                beforeSwapInvoked = true;
+                return Task.CompletedTask;
+            }));
+
+        Assert.False(beforeSwapInvoked);
+        Assert.False(BackupService.IsMaintenanceInProgress);
+        Assert.Empty(Directory.GetFiles(ctx.TempDir, "*.restoring_*.fdb"));
+        Assert.Equal("SAFE_LIVE_DATA", ctx.QueryScalarString("SELECT SHOPNAME FROM APPSETTINGS WHERE ID = 1"));
+    }
+
+    private sealed class TempServicesDb : IDisposable
+    {
+        public string TempDir { get; }
+        public string DbPath { get; }
+        public string ConnectionString { get; }
+
+        private TempServicesDb(string tempDir, string dbPath, string connectionString)
+        {
+            TempDir = tempDir;
+            DbPath = dbPath;
+            ConnectionString = connectionString;
+        }
+
+        public static TempServicesDb Create()
+        {
+            string? templatePath = new[]
+            {
+                Path.Combine(AppContext.BaseDirectory, "FBirdDB", "DitiriaDB.fdb"),
+                Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "geardlm", "FBirdDB", "DitiriaDB.fdb")),
+                @"c:\D\myproject\geardlm\geardlm\FBirdDB\DitiriaDB.fdb"
+            }.FirstOrDefault(File.Exists);
+
+            if (templatePath == null)
+                throw new FileNotFoundException("Could not locate template DitiriaDB.fdb for backup/restore tests.");
+
+            string tempDir = Path.Combine(Path.GetTempPath(), $"NexusBackupTests_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+
+            string dbPath = Path.Combine(tempDir, "DitiriaDB.fdb");
+            File.Copy(templatePath, dbPath, overwrite: true);
+
+            string connStr =
+                $"Database={dbPath};DataSource=localhost;Port=3050;User=SYSDBA;Password={FirstRunService.DefaultSysdbaPassword};Charset=UTF8;ServerType=0;Pooling=true;";
+            return new TempServicesDb(tempDir, dbPath, connStr);
+        }
+
+        public void ExecuteNonQuery(string sql)
+        {
+            using var conn = new FbConnection(ConnectionString);
+            conn.Open();
+            using var cmd = new FbCommand(sql, conn);
+            cmd.ExecuteNonQuery();
+        }
+
+        public string? QueryScalarString(string sql)
+        {
+            using var conn = new FbConnection($"Database={DbPath};DataSource=localhost;Port=3050;User=SYSDBA;Password={FirstRunService.DefaultSysdbaPassword};Charset=UTF8;ServerType=0;Pooling=false;");
+            conn.Open();
+            using var cmd = new FbCommand(sql, conn);
+            return cmd.ExecuteScalar()?.ToString();
+        }
+
+        public void Dispose()
+        {
+            try { FbConnection.ClearAllPools(); } catch { }
+            try { Directory.Delete(TempDir, recursive: true); } catch { }
+        }
+    }
 }
 
 public class RpcSqlGuardTests
@@ -315,5 +455,120 @@ public class DomainServicesTests
         Assert.StartsWith("https://test.workers.dev/api/mobile/connect", url);
         Assert.Contains("shop=", url);
         Assert.Contains("key=", url);
+    }
+
+    [Fact]
+    public void QrCodeService_GenerateUnifiedQrPayload_EmitsSingleV3Payload()
+    {
+        string json = QrCodeService.GenerateUnifiedQrPayload("LAN");
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        Assert.Equal(3, root.GetProperty("v").GetInt32());
+        Assert.StartsWith("https://", root.GetProperty("lan").GetString());
+        Assert.True(root.TryGetProperty("cloud", out _));
+        Assert.True(root.TryGetProperty("key", out _));
+        Assert.Equal("LAN", root.GetProperty("mode").GetString());
+    }
+}
+
+public class ShopRenameScannerAndReportTests
+{
+    [Fact]
+    public void TailscaleBridge_SanitizeAndSuggestShopId_HandlesRealShopNamesAndFallbacks()
+    {
+        Assert.Equal("atelier-eclair-2026", TailscaleBridgeService.SanitizeShopId("  Atelier Éclair 2026! "));
+        Assert.Equal("my-shop-dz", TailscaleBridgeService.SanitizeShopId("my__shop--dz"));
+        Assert.Equal("custom-fallback", TailscaleBridgeService.SanitizeShopId("متجر النجاح", fallback: "custom-fallback"));
+        Assert.Equal("atlas-auto-parts", TailscaleBridgeService.GetSuggestedShopId("Atlas Auto Parts"));
+        Assert.True(TailscaleBridgeService.SanitizeShopId(new string('a', 100)).Length <= 63);
+    }
+
+    [Fact]
+    public void PosSalesHelper_ScannerSearch_UsesDesignationOnlyForSuggestions()
+    {
+        string desgSql = PosSalesHelper.BuildScannerSearchPredicate(designationOnly: true);
+        Assert.Contains("Designation", desgSql);
+        Assert.DoesNotContain("Code_barres", desgSql);
+        Assert.DoesNotContain("Reference", desgSql);
+
+        var stock = new[]
+        {
+            new { Desg = "Cable USB-C 2m", Code = "61300011", Qty = 10m },
+            new { Desg = "Huile Moteur 5W40", Code = "99990001", Qty = 0m },
+            new { Desg = "Huile", Code = "88880002", Qty = 3m },
+            new { Desg = "Produit Sans Rapport", Code = "Huile-Code", Qty = 5m }
+        };
+
+        var ranked = PosSalesHelper.RankDesignationCandidates(stock, "huile", x => x.Desg, x => x.Qty, limit: 10);
+        Assert.Equal(2, ranked.Count);
+        Assert.Equal("Huile", ranked[0].Desg);
+        Assert.Equal("Huile Moteur 5W40", ranked[1].Desg);
+    }
+
+    [Fact]
+    public void Reports_WithInlineRemise_GenerateValidPdfsAndInlineDetailsDisplay()
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+        foreach (string fontFile in new[] { "Tajawal-Regular.ttf", "Tajawal-Bold.ttf" })
+        {
+            string p = Path.Combine(AppContext.BaseDirectory, fontFile);
+            if (File.Exists(p))
+            {
+                try { FontManager.RegisterFontFromFile(p); } catch { }
+            }
+        }
+
+        var items = new List<WholesaleSaleItem>
+        {
+            new()
+            {
+                InvoiceNo = "FAC-100",
+                Date = DateTime.Now,
+                Client = "Client Test",
+                Reference = "REF-1",
+                CodeBarres = "6130001112223",
+                Designation = "Article Remise",
+                Qty = 2m,
+                OriginalPrice = 2000m,
+                DiscountPercent = 5m,
+                Price = 1900m,
+                Unit = "Pcs"
+            },
+            new()
+            {
+                InvoiceNo = "FAC-100",
+                Date = DateTime.Now,
+                Client = "Client Test",
+                Reference = "REF-2",
+                CodeBarres = "6130001112224",
+                Designation = "Article Normal",
+                Qty = 1m,
+                OriginalPrice = 500m,
+                DiscountPercent = 0m,
+                Price = 500m,
+                Unit = "Pcs"
+            }
+        };
+        var shop = new ShopInfo { Name = "Ditiria Shop" };
+
+        var a4Doc = new WholesaleSummaryReport(items, shop, () => "Facture", () => "#FAC-100", isInvoiceMode: true);
+        byte[] a4Pdf = a4Doc.GeneratePdf();
+        Assert.True(a4Pdf.Length > 500);
+        Assert.Equal((byte)'%', a4Pdf[0]);
+        Assert.Equal((byte)'P', a4Pdf[1]);
+        Assert.Equal((byte)'D', a4Pdf[2]);
+        Assert.Equal((byte)'F', a4Pdf[3]);
+
+        var ticketDoc = new ThermalTicketReport(items, shop, () => "Ticket", () => "#FAC-100");
+        byte[] ticketPdf = ticketDoc.GeneratePdf();
+        Assert.True(ticketPdf.Length > 500);
+        Assert.Equal((byte)'%', ticketPdf[0]);
+
+        var discountedRow = new InvoiceDetailsDialog.InvoiceItem { Price = 1900m, DiscountPercent = 5m, Qty = 2m };
+        var normalRow = new InvoiceDetailsDialog.InvoiceItem { Price = 500m, DiscountPercent = 0m, Qty = 1m };
+        Assert.Equal("(5%)", discountedRow.DiscountInline);
+        Assert.Equal(Visibility.Visible, discountedRow.DiscountInlineVisibility);
+        Assert.Equal("", normalRow.DiscountInline);
+        Assert.Equal(Visibility.Collapsed, normalRow.DiscountInlineVisibility);
     }
 }

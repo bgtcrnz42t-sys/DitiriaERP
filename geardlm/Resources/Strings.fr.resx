@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -124,7 +124,7 @@
     <value>LeftToRight</value>
   </data>
   <data name="app_name" xml:space="preserve">
-    <value>Nexus</value>
+    <value>Ditiria Soft</value>
   </data>
   <data name="app_version" xml:space="preserve">
     <value>Version {0}</value>
@@ -915,7 +915,7 @@ Scannez les articles et entrez les quantités physiques.</value>
     <value>Développé par</value>
   </data>
   <data name="login_footer_version" xml:space="preserve">
-    <value>Nexus v1.0</value>
+    <value>Ditiria v1.0</value>
   </data>
   <data name="login_handle" xml:space="preserve">
     <value>Pseudo</value>
@@ -1992,7 +1992,7 @@ Cette action est irréversible.</value>
     <value>Sauvegarde désactivée pendant la période d'essai.</value>
   </data>
   <data name="settings_backup_filename" xml:space="preserve">
-    <value>Nexus_Backup_</value>
+    <value>Ditiria_Backup_</value>
   </data>
   <data name="settings_backup_restore_desc" xml:space="preserve">
     <value>Outils de sauvegarde et restauration.</value>
@@ -2358,7 +2358,7 @@ Cette action est irréversible.</value>
     <value>Gérez vos terminaux mobiles.</value>
   </data>
   <data name="settings_mobile_hub" xml:space="preserve">
-    <value>Nexus Mobile Hub</value>
+    <value>Ditiria Mobile Hub</value>
   </data>
   <data name="settings_mobile_incomplete" xml:space="preserve">
     <value>Configuration incomplète</value>
@@ -2740,7 +2740,7 @@ Appuyez sur le bouton 'Installer' pour appliquer la mise à jour.</value>
     <value>Site Web ou Localisation</value>
   </data>
   <data name="settings_whatsapp_help_msg" xml:space="preserve">
-    <value>Bonjour, j'ai besoin d'aide avec Nexus.</value>
+    <value>Bonjour, j'ai besoin d'aide avec Ditiria Soft.</value>
   </data>
   <data name="settings_whatsapp_instructions" xml:space="preserve">
     <value>Scannez ce code QR pour nous contacter directement sur WhatsApp</value>
@@ -4408,7 +4408,7 @@ Cette action est irréversible.</value>
     <value>Paiements - {0}</value>
   </data>
   <data name="settings_about_app_name" xml:space="preserve">
-    <value>Nexus Professional ERP</value>
+    <value>Ditiria Professional ERP</value>
   </data>
   <data name="settings_about_contact" xml:space="preserve">
     <value>Contact</value>
@@ -4911,7 +4911,7 @@ Enregistrer quand même ?</value>
     <value>Scannez avec votre téléphone</value>
   </data>
   <data name="qr_scan_mobile_app" xml:space="preserve">
-    <value>Scannez ce QR Code avec l'application mobile Nexus:</value>
+    <value>Scannez ce QR Code avec l'application mobile Ditiria:</value>
   </data>
   <data name="qr_scan_with_phone" xml:space="preserve">
     <value>Scannez ce code avec votre téléphone</value>
@@ -5019,13 +5019,13 @@ Enregistrer quand même ?</value>
     <value>Nouvelle Unité</value>
   </data>
   <data name="activation_desc" xml:space="preserve">
-    <value>Activez votre licence Nexus pour un accès à vie.</value>
+    <value>Activez votre licence Ditiria pour un accès à vie.</value>
   </data>
   <data name="activation_code_copied" xml:space="preserve">
     <value>Code ID copié !</value>
   </data>
   <data name="activation_success_msg" xml:space="preserve">
-    <value>Activation réussie ! Merci d'utiliser Nexus.</value>
+    <value>Activation réussie ! Merci d'utiliser Ditiria.</value>
   </data>
   <data name="activation_invalid_key" xml:space="preserve">
     <value>Clé d'activation invalide pour ce poste.</value>
@@ -5511,7 +5511,7 @@ Message : {0}</value>
     <value>dd MMMM yyyy</value>
   </data>
   <data name="report_generated_by" xml:space="preserve">
-    <value>Généré par Nexus - Rapports système</value>
+    <value>Généré par Ditiria Soft - Rapports système</value>
   </data>
   <data name="report_grand_total" xml:space="preserve">
     <value>TOTAL GÉNÉRAL</value>
@@ -5805,7 +5805,7 @@ Message : {0}</value>
     <value>Quitter l'installation</value>
   </data>
   <data name="wizard_btn_launch" xml:space="preserve">
-    <value>Lancer Nexus</value>
+    <value>Lancer Ditiria</value>
   </data>
   <data name="wizard_step_count" xml:space="preserve">
     <value>Étape {0} sur {1}</value>
@@ -5814,7 +5814,7 @@ Message : {0}</value>
     <value>Étape {0} sur {1} — terminée</value>
   </data>
   <data name="wizard_confirm_exit_title" xml:space="preserve">
-    <value>Nexus — Quitter l'installation</value>
+    <value>Ditiria — Quitter l'installation</value>
   </data>
   <data name="wizard_confirm_exit_msg" xml:space="preserve">
     <value>L'installation est encore en cours. Fermer maintenant peut laisser l'installation incomplète.\n\nQuitter l'installation quand même ?</value>
@@ -5832,7 +5832,7 @@ Message : {0}</value>
     <value>Tout est prêt.</value>
   </data>
   <data name="wizard_finish_launch" xml:space="preserve">
-    <value>Vous pouvez maintenant lancer Nexus.</value>
+    <value>Vous pouvez maintenant lancer Ditiria.</value>
   </data>
   <data name="wizard_finish_success" xml:space="preserve">
     <value>Installation terminée.</value>
@@ -6054,7 +6054,7 @@ Message : {0}</value>
     <value>1. Activez la validation en deux étapes dans votre compte Google.</value>
   </data>
   <data name="settings_gmail_guide_step2" xml:space="preserve">
-    <value>2. Ouvrez Mots de passe des applications et créez-en un nommé 'Nexus'.</value>
+    <value>2. Ouvrez Mots de passe des applications et créez-en un nommé 'Ditiria'.</value>
   </data>
   <data name="settings_gmail_guide_step3" xml:space="preserve">
     <value>3. Copiez le code à 16 caractères et collez-le ci-dessous dans 'Mot de passe d'application'.</value>
@@ -6710,5 +6710,53 @@ Cordialement, {shop}</value>
   </data>
   <data name="rpt_discount_pct" xml:space="preserve">
     <value>Remise %</value>
+  </data>
+  <data name="settings_backup_progress_title" xml:space="preserve">
+    <value>Création de la sauvegarde</value>
+  </data>
+  <data name="settings_restore_progress_title" xml:space="preserve">
+    <value>Restauration de la base de données</value>
+  </data>
+  <data name="settings_backup_status_working" xml:space="preserve">
+    <value>Enregistrement de l'archive de sauvegarde...</value>
+  </data>
+  <data name="settings_restore_status_staging" xml:space="preserve">
+    <value>Extraction et préparation de la sauvegarde...</value>
+  </data>
+  <data name="settings_restore_status_verifying" xml:space="preserve">
+    <value>Vérification de l'intégrité de la base...</value>
+  </data>
+  <data name="settings_restore_status_closing" xml:space="preserve">
+    <value>Fermeture des connexions actives...</value>
+  </data>
+  <data name="settings_restore_status_applying" xml:space="preserve">
+    <value>Application de la base restaurée...</value>
+  </data>
+  <data name="qr_rename_shop_btn" xml:space="preserve">
+    <value>Appliquer</value>
+  </data>
+  <data name="qr_rename_shop_title" xml:space="preserve">
+    <value>Nom du magasin (Lien Cloud QR)</value>
+  </data>
+  <data name="qr_rename_shop_hint" xml:space="preserve">
+    <value>Suggéré depuis votre boutique : {0} (lettres, chiffres, tiret)</value>
+  </data>
+  <data name="qr_rename_shop_success" xml:space="preserve">
+    <value>Nom Cloud mis à jour vers '{0}'.&#10;Nouveau lien : {1}</value>
+  </data>
+  <data name="qr_cloud_setup_title" xml:space="preserve">
+    <value>Accès à distance (Cloud 4G / WAN)</value>
+  </data>
+  <data name="qr_cloud_disconnect_btn" xml:space="preserve">
+    <value>Réinitialiser</value>
+  </data>
+  <data name="qr_cloud_disconnect_confirm" xml:space="preserve">
+    <value>Voulez-vous réinitialiser la liaison Cloud actuelle pour changer la clé ?</value>
+  </data>
+  <data name="qr_status_unified_ready" xml:space="preserve">
+    <value>1 QR unifié prêt (Wi-Fi local + Cloud 24/7)</value>
+  </data>
+  <data name="qr_status_unified_local_only" xml:space="preserve">
+    <value>1 QR unifié prêt (Wi-Fi local — Cloud optionnel ci-dessous)</value>
   </data>
 </root>

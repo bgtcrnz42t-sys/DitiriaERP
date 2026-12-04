@@ -1410,7 +1410,7 @@
                                                 <fa:PackIconFontAwesome Kind="MobileScreenButtonSolid" Width="14" Height="14" Foreground="#3B82F6" HorizontalAlignment="center" VerticalAlignment="Center"/>
                                             </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="Nexus Mobile Hub" FontSize="13" FontWeight="Bold" Foreground="#1E3A8A"/>
+                                                <TextBlock Text="Ditiria Mobile Hub" FontSize="13" FontWeight="Bold" Foreground="#1E3A8A"/>
                                                 <TextBlock Text="{x:Static res:Strings.settings_mobile_hub_desc}" FontSize="10" Foreground="#1E40AF" Margin="0,1,0,0"/>
                                             </StackPanel>
                                             
@@ -1651,7 +1651,7 @@
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel HorizontalAlignment="Center" Margin="0,10">
                             <!-- Logo & Branding -->
-                            <Image Source="pack://application:,,,/Resources/Nexus26.png" Width="120" Height="120" HorizontalAlignment="Center" Margin="0,-10,0,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <Image Source="pack://application:,,,/Assets/ds_icon.png" Width="120" Height="120" HorizontalAlignment="Center" Margin="0,-10,0,0" RenderOptions.BitmapScalingMode="HighQuality"/>
                             
                             <TextBlock Text="{x:Static res:Strings.settings_about_app_name}" FontSize="18" FontWeight="Bold" Foreground="#1E293B" HorizontalAlignment="Center"/>
                             <TextBlock x:Name="txtVersionBranding" FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,2,0,0"/>
@@ -1780,5 +1780,51 @@
                 </StackPanel>
             </Grid>
         </ScrollViewer>
+
+        <!-- Circular Backup / Restore Status Overlay -->
+        <Border x:Name="pnlBackupProgressOverlay"
+                Grid.RowSpan="2"
+                Grid.ColumnSpan="2"
+                Margin="-24"
+                Background="#880F172A"
+                Visibility="Collapsed"
+                Panel.ZIndex="99">
+            <Border Background="White"
+                    CornerRadius="18"
+                    Padding="28,24"
+                    Width="360"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    BorderBrush="#E2E8F0"
+                    BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect Color="#0F172A" BlurRadius="28" ShadowDepth="6" Opacity="0.22" Direction="270"/>
+                </Border.Effect>
+                <StackPanel HorizontalAlignment="Center">
+                    <ContentControl x:Name="ringBackupProgress"
+                                    Style="{StaticResource RingSpinner}"
+                                    Width="52"
+                                    Height="52"
+                                    Foreground="#2563EB"
+                                    HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="txtBackupProgressTitle"
+                               Text="{x:Static res:Strings.settings_backup_progress_title}"
+                               FontSize="15"
+                               FontWeight="Bold"
+                               Foreground="#0F172A"
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center"
+                               Margin="0,14,0,6"/>
+                    <TextBlock x:Name="txtBackupProgressStatus"
+                               Text="{x:Static res:Strings.settings_backup_status_working}"
+                               FontSize="12"
+                               Foreground="#64748B"
+                               TextWrapping="Wrap"
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center"
+                               MaxWidth="300"/>
+                </StackPanel>
+            </Border>
+        </Border>
     </Grid>
 </Page>

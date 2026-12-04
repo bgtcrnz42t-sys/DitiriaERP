@@ -241,7 +241,7 @@ namespace Nexus.Reports
                 bool showMarque = print.PrintMarque;
                 bool showCategory = print.PrintCategory;
                 bool showUnit = print.PrintUnit;
-                bool showDiscountCols = IsInvoiceMode && Items.Any(i => i.DiscountPercent > 0m);
+                // Inline discount shown inside Unit Price column when DiscountPercent > 0
                 decimal totalSavings = IsInvoiceMode ? Items.Sum(i => i.Savings) : 0m;
 
                 column.Item().Table(table =>
@@ -268,13 +268,8 @@ namespace Nexus.Reports
                         // TVA columns (invoice mode only) - printed just before the unit price.
                         if (IsInvoiceMode && ShowPriceHtColumn) cols.ConstantColumn(75);
                         if (IsInvoiceMode && ShowTvaRateColumn) cols.ConstantColumn(45);
-                        if (showDiscountCols)
-                        {
-                            cols.ConstantColumn(68);
-                            cols.ConstantColumn(46);
-                        }
-                        // Always printed: Price, Qty, Total.
-                        cols.ConstantColumn(80);
+                        // Always printed: Price (with compact inline discount % if present), Qty, Total.
+                        cols.ConstantColumn(92);
                         cols.ConstantColumn(60);
                         cols.ConstantColumn(90);
                     });
@@ -294,11 +289,6 @@ namespace Nexus.Reports
                         if (showCategory) h.Cell().Element(HeaderStyle).Text(Strings.stock_col_category);
                         if (IsInvoiceMode && ShowPriceHtColumn) h.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_price_ht);
                         if (IsInvoiceMode && ShowTvaRateColumn) h.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_tva_rate);
-                        if (showDiscountCols)
-                        {
-                            h.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_orig_price);
-                            h.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_discount_pct);
-                        }
                         h.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_unit_price);
                         h.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_qty);
                         h.Cell().Element(HeaderStyle).AlignRight().Text(Strings.rpt_total);
@@ -323,21 +313,19 @@ namespace Nexus.Reports
                         if (showCategory) table.Cell().Element(RowStyle).Text(item.Category);
                         if (IsInvoiceMode && ShowPriceHtColumn) table.Cell().Element(RowStyle).AlignRight().Text(item.PriceHT.ToString("N2"));
                         if (IsInvoiceMode && ShowTvaRateColumn) table.Cell().Element(RowStyle).AlignRight().Text(item.TvaRate.ToString("0.##"));
-                        if (showDiscountCols)
+                        var priceCell = table.Cell().Element(RowStyle).AlignRight();
+                        if (item.DiscountPercent > 0m)
                         {
-                            if (item.DiscountPercent > 0m)
+                            priceCell.Text(x =>
                             {
-                                decimal orig = item.OriginalPrice > 0m ? item.OriginalPrice : item.Price;
-                                table.Cell().Element(RowStyle).AlignRight().Text(orig.ToString("N2")).FontColor("#64748B");
-                                table.Cell().Element(RowStyle).AlignRight().Text($"-{item.DiscountPercent:0.##}%").SemiBold().FontColor("#EA580C");
-                            }
-                            else
-                            {
-                                table.Cell().Element(RowStyle).AlignRight().Text("-").FontColor("#94A3B8");
-                                table.Cell().Element(RowStyle).AlignRight().Text("-").FontColor("#94A3B8");
-                            }
+                                x.Span(item.Price.ToString("N2"));
+                                x.Span($" ({item.DiscountPercent:0.##}%)").FontSize(7.5f).FontColor("#EA580C");
+                            });
                         }
-                        table.Cell().Element(RowStyle).AlignRight().Text(item.Price.ToString("N2"));
+                        else
+                        {
+                            priceCell.Text(item.Price.ToString("N2"));
+                        }
                         table.Cell().Element(RowStyle).AlignRight().Text(
                             showUnit ? UnitHelper.DisplayQuantWithUnit(item.Qty, item.Unit)
                                      : UnitHelper.FormatQuantity(item.Qty, item.Unit));

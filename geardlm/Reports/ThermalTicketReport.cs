@@ -62,7 +62,7 @@ namespace Nexus.Reports
             _nameFont = Math.Max(7f, Math.Min(11f, 11f * scale));
             _titleFont = Math.Max(7f, Math.Min(9f, 9f * scale));
             _colQty = Math.Max(14f, 20f * scale);
-            _colPrice = Math.Max(28f, 40f * scale);
+            _colPrice = Math.Max(34f, 48f * scale);
             _colTotal = Math.Max(35f, 50f * scale);
             _totalLabel = Math.Max(56f, 80f * scale);
             _totalValue = Math.Max(49f, 70f * scale);
@@ -78,7 +78,7 @@ namespace Nexus.Reports
             float headerH = _nameFont + 6f + 3 * (lineH + 1f);
             float infoH = 6f * lineH;
             float footH = 4f * lineH + (_hasQr ? _qrSize + 20f : 0f) + _baseFont + 16f;
-            float itemsH = _itemCount * (lineH + 2f) + _discountedCount * lineH + (_totalSavings > 0m ? lineH + 4f : 0f);
+            float itemsH = _itemCount * (lineH + 2f) + _discountedCount * (lineH * 0.5f) + (_totalSavings > 0m ? lineH + 4f : 0f);
             float totalH = headerH + infoH + itemsH + footH + _margin * 3f + 30f;
             return Math.Max(totalH, 200f);
         }
@@ -187,17 +187,23 @@ namespace Nexus.Reports
                 {
                     r.ConstantItem(_colQty).Text(UnitHelper.FormatQuantity(item.Qty, item.Unit)).FontSize(_baseFont);
                     r.RelativeItem().Text(item.Designation).FontSize(_baseFont);
-                    r.ConstantItem(_colPrice).AlignRight().Text(item.Price.ToString("N2")).FontSize(_baseFont);
+                    var priceBox = r.ConstantItem(_colPrice).AlignRight();
+                    if (item.DiscountPercent > 0m)
+                    {
+                        priceBox.Text(x =>
+                        {
+                            x.Span(item.Price.ToString("N2")).FontSize(_baseFont);
+                            x.Span($" ({item.DiscountPercent:0.##}%)")
+                                .FontSize(Math.Max(4f, _baseFont - 2f))
+                                .FontColor(Colors.Grey.Darken1);
+                        });
+                    }
+                    else
+                    {
+                        priceBox.Text(item.Price.ToString("N2")).FontSize(_baseFont);
+                    }
                     r.ConstantItem(_colTotal).AlignRight().Text(item.Total.ToString("N2")).FontSize(_baseFont);
                 });
-                if (item.DiscountPercent > 0m)
-                {
-                    decimal orig = item.OriginalPrice > 0m ? item.OriginalPrice : item.Price;
-                    col.Item().PaddingBottom(1)
-                        .Text($"  {orig:N2} (-{item.DiscountPercent:0.##}%)")
-                        .FontSize(Math.Max(4.5f, _baseFont - 1f))
-                        .FontColor(Colors.Grey.Darken1);
-                }
             }
 
             col.Item().PaddingVertical(2).LineHorizontal(0.5f);

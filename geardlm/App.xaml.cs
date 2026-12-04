@@ -108,6 +108,11 @@ namespace Nexus
 
             ApplyLanguage();
 
+            var splash = new Nexus.Views.SplashWindow();
+            splash.SetStatus("Starting Ditiria ERP...");
+            splash.Show();
+            var splashStopwatch = System.Diagnostics.Stopwatch.StartNew();
+
             // Activate QuestPDF License
             try
             {
@@ -132,6 +137,7 @@ namespace Nexus
             catch { }
 
             // Initialize Licensing System (activation handled inside LoginWindow wizard)
+            splash.SetStatus("Verifying license & security...");
             try
             {
                 LicenseService.Initialize();
@@ -140,12 +146,15 @@ namespace Nexus
             catch (Exception ex)
             {
                 AppLogger.Error("License", "License initialization failed at startup.", ex);
+                MainWindow = null;
+                splash.Close();
                 MessageBox.Show(string.Format(Nexus.Resources.Strings.app_error_license_critical, ex.Message));
                 Application.Current.Shutdown();
                 return;
             }
 
             // Start Mobile API in background
+            splash.SetStatus("Starting local services...");
             try
             {
                 int port = ApiHostService.FindAvailablePort(5001, 10);
@@ -164,9 +173,6 @@ namespace Nexus
                 System.Diagnostics.Debug.WriteLine($"Mobile API started on:");
                 System.Diagnostics.Debug.WriteLine($"  - Hostname: http://{hostname}:5000");
                 System.Diagnostics.Debug.WriteLine($"  - IP: http://{ip}:5000");
-
-                // Initialize Cloud Relay Tunnel for Remote 4G Mobile Connectivity
-                CloudTunnelService.Init();
             }
             catch (Exception ex)
             {
@@ -183,12 +189,21 @@ namespace Nexus
             LoadBackupState();
             _backupTimer = new System.Threading.Timer(_ => BackupTimerCallback(), null, TimeSpan.Zero, TimeSpan.FromMinutes(1));
 
+            splash.SetStatus("Loading workspace...");
+            const int minSplashMs = 1800;
+            int remainingMs = minSplashMs - (int)splashStopwatch.ElapsedMilliseconds;
+            if (remainingMs > 0)
+            {
+                await Task.Delay(remainingMs);
+            }
+
             // First-run / repair setup (Firebird install + service + password)
             // is hosted inside the LoginWindow as an overlay, so the login
             // window is the single entry point.
             var login = new Nexus.Views.LoginWindow();
             MainWindow = login;
             MainWindow.Show();
+            splash.Close();
         }
 
         private static void ApplyLanguage()
@@ -253,6 +268,34 @@ namespace Nexus
                 }
             }
             catch { }
+        }
+
+        /// <summary>
+        /// Stops background timers and the embedded Mobile API host so Firebird releases
+        /// all file locks before an atomic database restore swap.
+        /// </summary>
+        public static async Task PauseServicesForRestoreAsync()
+        {
+            try
+            {
+                _backupTimer?.Dispose();
+                _backupTimer = null;
+            }
+            catch { }
+
+            try
+            {
+                if (ApiHost != null)
+                {
+                    await ApiHost.StopAsync();
+                    ApiHost.Dispose();
+                    ApiHost = null;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Error pausing API host: {ex.Message}");
+            }
         }
 
         private static void StopApiHost()
@@ -321,6 +364,7 @@ namespace Nexus
         {
             try
             {
+                if (BackupService.IsMaintenanceInProgress) return;
                 if (!LicenseService.IsActivated) return;
                 if (DateTime.UtcNow - _lastBackupTime < TimeSpan.FromHours(4)) return;
                 await PerformAutoBackupAsync();
@@ -356,7 +400,7 @@ namespace Nexus
             string cs = DatabaseService.ConnStr;
             if (string.IsNullOrEmpty(cs)) return;
 
-            string fileName = $"Nexus_Daily_{DateTime.Now:yyyyMMdd_HHmmss}.fbk";
+            string fileName = $"Ditiria_Daily_{DateTime.Now:yyyyMMdd_HHmmss}.fbk";
             string fullPath = System.IO.Path.Combine(path, fileName);
             AppLogger.Info("Backup", $"Starting auto-backup to {fullPath}");
 
@@ -366,7 +410,7 @@ namespace Nexus
                 _lastBackupTime = DateTime.UtcNow;
                 SaveBackupState();
                 AppLogger.Info("Backup", $"Auto-backup completed: {fullPath}");
-                CleanupOldBackups(path, 10, "Nexus_Daily_*.fbk");
+                CleanupOldBackups(path, 10, "Ditiria_Daily_*.fbk");
             }
             catch (Exception ex)
             {
@@ -374,7 +418,7 @@ namespace Nexus
             }
         }
 
-        private static void CleanupOldBackups(string backupDir, int keepCount, string pattern = "Nexus_Daily_*.fbk")
+        private static void CleanupOldBackups(string backupDir, int keepCount, string pattern = "Ditiria_Daily_*.fbk")
         {
             try
             {
@@ -403,7 +447,7 @@ namespace Nexus
             string? mdf = DatabaseService.FirebirdDbPath;
             if (!string.IsNullOrEmpty(mdf))
                 return System.IO.Path.GetFileNameWithoutExtension(mdf);
-            return "Nexus";
+            return "Ditiria";
         }
         
         private void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)

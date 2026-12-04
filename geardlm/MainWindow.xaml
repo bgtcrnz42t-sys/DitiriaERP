@@ -3,14 +3,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:fa="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.FontAwesome"
         xmlns:res="clr-namespace:Nexus.Resources"
-        Title="Nexus"
+        Title="Ditiria Soft"
         Height="720" Width="1200"
         MinWidth="1024" MinHeight="680"
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized"
         Background="#F5F6FA"
         FontFamily="Segoe UI"
-        Icon="pack://application:,,,/Resources/Nexus26.ico"
+        Icon="pack://application:,,,/Assets/ds_icon.ico"
         PreviewKeyDown="Window_PreviewKeyDown">
 
     <Grid x:Name="RootGrid">
@@ -30,7 +30,7 @@
 
                 <!-- Logo at Top -->
                 <StackPanel Grid.Row="0" Margin="0,15,0,0" HorizontalAlignment="Center">
-                    <Image Source="pack://application:,,,/Resources/Nexus26.png" 
+                    <Image Source="pack://application:,,,/Assets/ds_icon.png" 
        Width="70" Height="70" 
        Stretch="Uniform" 
        RenderOptions.BitmapScalingMode="HighQuality"/>

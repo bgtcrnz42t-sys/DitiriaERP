@@ -281,7 +281,7 @@ namespace Nexus.Views
             }
             if (lower.Contains("shop") || lower.Contains("magasin"))
             {
-                return !string.IsNullOrWhiteSpace(_shop?.ShopName) ? _shop.ShopName : "Nexus";
+                return !string.IsNullOrWhiteSpace(_shop?.ShopName) ? _shop.ShopName : "Ditiria";
             }
             if (lower.Contains("phone") || lower.Contains("tel"))
             {

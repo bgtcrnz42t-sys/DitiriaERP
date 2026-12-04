@@ -400,7 +400,7 @@ namespace Nexus.Views
                 }
                 string dTemplate = dt.Columns.Contains("DebtReminderTemplate") && r["DebtReminderTemplate"] != DBNull.Value ? r["DebtReminderTemplate"].ToString() ?? "" : "";
                 if (string.IsNullOrWhiteSpace(dTemplate)) dTemplate = InvoiceDeliveryService.GetDefaultDebtReminderTemplate();
-                string curShopName = !string.IsNullOrWhiteSpace(txtShopName?.Text) ? txtShopName.Text : "Nexus";
+                string curShopName = !string.IsNullOrWhiteSpace(txtShopName?.Text) ? txtShopName.Text : "Ditiria";
                 string curShopPhone = txtShopPhone?.Text?.Trim() ?? "";
                 string populatedDebtMsg = InvoiceDeliveryService.FormatDebtReminderTemplate(
                     dTemplate, SampleCustomerName, 15000, new Reports.ShopInfo { Name = curShopName, Phone = curShopPhone });
@@ -514,7 +514,7 @@ namespace Nexus.Views
             if (Application.Current?.MainWindow is MainWindow mainWin)
             {
                 string sName = txtShopName.Text?.Trim() ?? "";
-                mainWin.Title = !string.IsNullOrWhiteSpace(sName) ? $"Nexus - {sName}" : "Nexus";
+                mainWin.Title = !string.IsNullOrWhiteSpace(sName) ? $"Ditiria Soft - {sName}" : "Ditiria Soft";
             }
             MessageBox.Show(Strings.settings_info_saved, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
             LogAction("Settings", Strings.settings_log_info);
@@ -943,7 +943,7 @@ namespace Nexus.Views
             if (lower.Contains("debt") || lower.Contains("remaining") || lower.Contains("total"))
                 return SampleDebtAmount;
             if (lower.Contains("shop"))
-                return !string.IsNullOrWhiteSpace(txtShopName?.Text) ? txtShopName.Text : "Nexus";
+                return !string.IsNullOrWhiteSpace(txtShopName?.Text) ? txtShopName.Text : "Ditiria";
             if (lower.Contains("phone"))
                 return !string.IsNullOrWhiteSpace(txtShopPhone?.Text) ? txtShopPhone.Text : "0550 12 34 56";
             if (lower.Contains("date"))
@@ -1123,12 +1123,52 @@ namespace Nexus.Views
         private void BtnResetDebtTemplate_Click(object sender, RoutedEventArgs e)
         {
             string defaultTmpl = InvoiceDeliveryService.GetDefaultDebtReminderTemplate();
-            string shop = !string.IsNullOrWhiteSpace(txtShopName?.Text) ? txtShopName.Text : "Nexus";
+            string shop = !string.IsNullOrWhiteSpace(txtShopName?.Text) ? txtShopName.Text : "Ditiria";
             string phone = txtShopPhone?.Text?.Trim() ?? "";
             string populated = InvoiceDeliveryService.FormatDebtReminderTemplate(
                 defaultTmpl, SampleCustomerName, 15000, new Reports.ShopInfo { Name = shop, Phone = phone });
             RenderDebtColoredMessage(populated);
         }
+
+        private async Task RunMaintenanceWithOverlayAsync(
+            string title,
+            string initialStatus,
+            System.Windows.Media.Color ringColor,
+            Func<IProgress<string>, Task> work)
+        {
+            btnBackup.IsEnabled = false;
+            btnRestore.IsEnabled = false;
+            ringBackupProgress.Foreground = new System.Windows.Media.SolidColorBrush(ringColor);
+            txtBackupProgressTitle.Text = title;
+            txtBackupProgressStatus.Text = initialStatus;
+            pnlBackupProgressOverlay.Visibility = Visibility.Visible;
+
+            var progress = new Progress<string>(status =>
+            {
+                txtBackupProgressStatus.Text = LocalizeMaintenanceStatus(status);
+            });
+
+            try
+            {
+                await work(progress);
+            }
+            finally
+            {
+                pnlBackupProgressOverlay.Visibility = Visibility.Collapsed;
+                btnBackup.IsEnabled = true;
+                btnRestore.IsEnabled = true;
+            }
+        }
+
+        private static string LocalizeMaintenanceStatus(string status) => status switch
+        {
+            "Creating Firebird backup archive..." or "Finalizing backup file..." => Strings.settings_backup_status_working,
+            "Restoring backup into staging database..." or "Restoring backup on server..." => Strings.settings_restore_status_staging,
+            "Verifying restored database integrity..." => Strings.settings_restore_status_verifying,
+            "Closing active database connections..." => Strings.settings_restore_status_closing,
+            "Applying restored database..." or "Copying database file..." => Strings.settings_restore_status_applying,
+            _ => status
+        };
 
               private async void BtnBackup_Click(object sender, RoutedEventArgs e)
         {
@@ -1142,14 +1182,18 @@ namespace Nexus.Views
             var dialog = new SaveFileDialog
             {
                 Filter = "Firebird Backup (*.fbk)|*.fbk|All Files (*.*)|*.*",
-                FileName = $"Nexus_Backup_{DateTime.Now:yyyyMMdd_HHmm}.fbk",
+                FileName = $"Ditiria_Backup_{DateTime.Now:yyyyMMdd_HHmm}.fbk",
                 InitialDirectory = string.IsNullOrEmpty(txtBackupPath.Text) ? null : txtBackupPath.Text
             };
             if (dialog.ShowDialog() != true) return;
 
             try
             {
-                await BackupService.CreateBackupAsync(dialog.FileName);
+                await RunMaintenanceWithOverlayAsync(
+                    Strings.settings_backup_progress_title,
+                    Strings.settings_backup_status_working,
+                    System.Windows.Media.Color.FromRgb(0x25, 0x63, 0xEB),
+                    progress => BackupService.CreateBackupAsync(dialog.FileName, progress: progress));
                 MessageBox.Show(Strings.settings_backup_success, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
                 LogAction("Maintenance", Strings.settings_log_backup);
             }
@@ -1177,7 +1221,14 @@ namespace Nexus.Views
 
             try
             {
-                await BackupService.RestoreBackupAsync(dialog.FileName);
+                await RunMaintenanceWithOverlayAsync(
+                    Strings.settings_restore_progress_title,
+                    Strings.settings_restore_status_staging,
+                    System.Windows.Media.Color.FromRgb(0x16, 0xA3, 0x4A),
+                    progress => BackupService.RestoreBackupAsync(
+                        dialog.FileName,
+                        progress: progress,
+                        beforeSwapAsync: App.PauseServicesForRestoreAsync));
 
                 MessageBox.Show(Strings.settings_restore_success, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
                 System.Windows.Forms.Application.Restart();
@@ -1271,7 +1322,7 @@ namespace Nexus.Views
                 });
                 if (rowsUpdated == 0)
                 {
-                    string insertSql = @"INSERT INTO AppSettings (ID, ShopName, GeminiApiKey, GeminiModelName) VALUES (1, 'Nexus Shop', @key, @model)";
+                    string insertSql = @"INSERT INTO AppSettings (ID, ShopName, GeminiApiKey, GeminiModelName) VALUES (1, 'Ditiria Shop', @key, @model)";
                     await DatabaseService.ExecuteAsync(insertSql, new[] {
                         new FbParameter("@key", finalKeyToSave),
                         new FbParameter("@model", inputModel)
@@ -1833,7 +1884,9 @@ namespace Nexus.Views
 
             if (rdbUseCloud?.IsChecked == true)
             {
-                txtMobileApiUrl.Text = CloudTunnelService.GatewayUrl;
+                txtMobileApiUrl.Text = !string.IsNullOrWhiteSpace(TailscaleBridgeService.PublicUrl)
+                    ? TailscaleBridgeService.PublicUrl
+                    : "—";
                 _ = LoadMobileSecretAsync();
                 return;
             }
@@ -1968,7 +2021,7 @@ namespace Nexus.Views
                     StartInfo = new System.Diagnostics.ProcessStartInfo
                     {
                         FileName = "netsh",
-                        Arguments = "advfirewall firewall show rule name=\"Nexus_Mobile_API_Port_5001\"",
+                        Arguments = "advfirewall firewall show rule name=\"Ditiria_Mobile_API_Port_5001\"",
                         RedirectStandardOutput = true,
                         UseShellExecute = false,
                         CreateNoWindow = true
@@ -1977,7 +2030,7 @@ namespace Nexus.Views
                 process.Start();
                 string output = process.StandardOutput.ReadToEnd();
                 process.WaitForExit(3000);
-                return output.Contains("Nexus_Mobile_API_Port_5001");
+                return output.Contains("Ditiria_Mobile_API_Port_5001");
             }
             catch { return false; }
         }
@@ -1994,7 +2047,7 @@ namespace Nexus.Views
         {
             if (_updateManager == null)
             {
-                var sources = new Velopack.Sources.GithubSource("https://github.com/bgtcrnz42t-sys/NexusERP", null, false);
+                var sources = new Velopack.Sources.GithubSource("https://github.com/bgtcrnz42t-sys/DitiriaERP", null, false);
                 _updateManager = new Velopack.UpdateManager(sources);
             }
             return _updateManager;

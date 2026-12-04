@@ -101,7 +101,7 @@ namespace Nexus.Services
             }
 
             shop ??= new ShopInfo();
-            string shopName = !string.IsNullOrWhiteSpace(shop.ShopName) ? shop.ShopName : "Nexus";
+            string shopName = !string.IsNullOrWhiteSpace(shop.ShopName) ? shop.ShopName : "Ditiria";
             string client = !string.IsNullOrWhiteSpace(customerName) ? customerName : Strings.sale_retail_passenger;
 
             string strDebt = debt > 0 ? $"{debt:N0}" : "0";
@@ -143,7 +143,7 @@ namespace Nexus.Services
                 template = GetDefaultSupplierOrderTemplate();
 
             shop ??= new ShopInfo();
-            string shopName = !string.IsNullOrWhiteSpace(shop.ShopName) ? shop.ShopName : "Nexus";
+            string shopName = !string.IsNullOrWhiteSpace(shop.ShopName) ? shop.ShopName : "Ditiria";
             string supp = !string.IsNullOrWhiteSpace(supplierName) ? supplierName : Strings.supplier_title;
 
             string strTotal = total > 0 ? $"{total:N2}" : "0.00";
@@ -185,7 +185,7 @@ namespace Nexus.Services
                 template = GetDefaultSupplierStatementTemplate();
 
             shop ??= new ShopInfo();
-            string shopName = !string.IsNullOrWhiteSpace(shop.ShopName) ? shop.ShopName : "Nexus";
+            string shopName = !string.IsNullOrWhiteSpace(shop.ShopName) ? shop.ShopName : "Ditiria";
             string supp = !string.IsNullOrWhiteSpace(supplierName) ? supplierName : Strings.supplier_title;
 
             string strDebt = debt > 0 ? $"{debt:N0}" : "0";
@@ -240,7 +240,7 @@ namespace Nexus.Services
             }
 
             shop ??= new ShopInfo();
-            string shopName = !string.IsNullOrWhiteSpace(shop.ShopName) ? shop.ShopName : "Nexus";
+            string shopName = !string.IsNullOrWhiteSpace(shop.ShopName) ? shop.ShopName : "Ditiria";
             string client = !string.IsNullOrWhiteSpace(customerName) ? customerName : Strings.sale_retail_passenger;
 
             string strTotal = total > 0 ? $"{total:N2}" : "0.00";
@@ -325,9 +325,9 @@ namespace Nexus.Services
 
                 using var mail = new MailMessage
                 {
-                    From = new MailAddress(cleanEmail, string.IsNullOrWhiteSpace(senderName) ? "Nexus" : senderName),
-                    Subject = "Nexus POS - Test Email / بريد تجريبي",
-                    Body = "تم التحقق من ربط بريد Google Gmail بنجاح في برنامج Nexus!\nGoogle Gmail connection verified successfully!",
+                    From = new MailAddress(cleanEmail, string.IsNullOrWhiteSpace(senderName) ? "Ditiria" : senderName),
+                    Subject = "Ditiria POS - Test Email / بريد تجريبي",
+                    Body = "تم التحقق من ربط بريد Google Gmail بنجاح في برنامج Ditiria Soft!\nGoogle Gmail connection verified successfully!",
                     IsBodyHtml = false
                 };
 

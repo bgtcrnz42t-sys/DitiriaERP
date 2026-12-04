@@ -7,13 +7,15 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyName>Nexus</AssemblyName>
-    
+    <AssemblyName>Ditiria</AssemblyName>
+    <Product>Ditiria Soft</Product>
+    <Title>Ditiria Soft</Title>
+    <Company>Ditiria Soft</Company>
     <RootNamespace>Nexus</RootNamespace>
     <Version>26.11.28</Version>
     <StartupObject>Nexus.Program</StartupObject>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
-    <ApplicationIcon>Resources\Nexus26.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\ds_icon.ico</ApplicationIcon>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <DisableImplicitWorkloadImport>true</DisableImplicitWorkloadImport>
     <DisableTempProjectCache>true</DisableTempProjectCache>
@@ -23,8 +25,9 @@
 
   <ItemGroup>
     <None Remove="pdfium.dll" />
-    <None Remove="Resources\Nexus26.ico" />
-    <None Remove="Resources\Nexus26.png" />
+    <None Remove="Assets\ds_icon.ico" />
+    <None Remove="Assets\ds_icon.png" />
+    <None Remove="Assets\ds_logo_nobg.png" />
     <None Remove="Resources\no_image.png" />
     <None Remove="FBirdDB\**" />
     <None Remove="Prerequisites\**" />
@@ -101,8 +104,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Resources\Nexus26.ico" />
-    <Resource Include="Resources\Nexus26.png" />
+    <Resource Include="Assets\ds_icon.ico" />
+    <Resource Include="Assets\ds_icon.png" />
+    <Resource Include="Assets\ds_logo_nobg.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -174,9 +178,9 @@
     </ItemGroup>
     <Copy SourceFiles="@(_AssembliesToObfuscate)" DestinationFolder="$(ObfuscarIn)" SkipUnchangedFiles="false" />
     <Exec Command="&quot;$(ObfuscarExe)&quot; &quot;$(ObfuscarXml)&quot;" WorkingDirectory="$(ObfuscarDir)" />
-    <Copy SourceFiles="$(ObfuscarOut)\Nexus.dll" DestinationFolder="$(CleanPublishDir)" />
-    <Copy SourceFiles="$(ObfuscarOut)\Nexus.dll" DestinationFolder="$(TargetDir)" />
-    <Message Importance="high" Text="[Obfuscar] Successfully obfuscated $(CleanPublishDir)\Nexus.dll and $(TargetDir)\Nexus.dll!" />
+    <Copy SourceFiles="$(ObfuscarOut)\Ditiria.dll" DestinationFolder="$(CleanPublishDir)" />
+    <Copy SourceFiles="$(ObfuscarOut)\Ditiria.dll" DestinationFolder="$(TargetDir)" />
+    <Message Importance="high" Text="[Obfuscar] Successfully obfuscated $(CleanPublishDir)\Ditiria.dll and $(TargetDir)\Ditiria.dll!" />
   </Target>
 
   <Target Name="VelopackPack" AfterTargets="Publish" Condition="'$(Configuration)' == 'Release'">
@@ -189,7 +193,7 @@
       <CleanPackDir>$([System.IO.Path]::GetDirectoryName('$(PublishDir)x'))</CleanPackDir>
       <CleanReleaseDir>$([System.IO.Path]::GetDirectoryName('$(ProjectDir)Releases\x'))</CleanReleaseDir>
     </PropertyGroup>
-    <Exec Command="vpk pack --packId Nexus --packVersion $(Version) --packDir &quot;$(CleanPackDir)&quot; --mainExe Nexus.exe --outputDir &quot;$(CleanReleaseDir)&quot; --releaseNotes &quot;$(ProjectDir)RELEASE_NOTES.md&quot;" />
+    <Exec Command="vpk pack --packId Ditiria --packVersion $(Version) --packDir &quot;$(CleanPackDir)&quot; --mainExe Ditiria.exe --outputDir &quot;$(CleanReleaseDir)&quot; --releaseNotes &quot;$(ProjectDir)RELEASE_NOTES.md&quot;" />
   </Target>
 
 </Project>

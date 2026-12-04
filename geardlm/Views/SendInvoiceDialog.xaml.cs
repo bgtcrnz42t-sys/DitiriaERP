@@ -263,7 +263,7 @@ namespace Nexus.Views
             if (lower.Contains("apres") || lower.Contains("solde") || lower.Contains("current_debt") || lower.Contains("debt"))
                 return _creditApres > 0 ? $"{_creditApres:N2}" : (_remaining > 0 ? $"{_remaining:N2}" : "0.00");
             if (lower.Contains("shop"))
-                return !string.IsNullOrWhiteSpace(_shop?.ShopName) ? _shop.ShopName : "Nexus";
+                return !string.IsNullOrWhiteSpace(_shop?.ShopName) ? _shop.ShopName : "Ditiria";
             if (lower.Contains("date"))
                 return DateTime.Now.ToString("dd/MM/yyyy");
             if (lower.Contains("phone"))

@@ -4,7 +4,8 @@
         xmlns:fa="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.FontAwesome"
         xmlns:res="clr-namespace:Nexus.Resources"
         xmlns:views="clr-namespace:Nexus.Views"
-        Title="Nexus" Height="560" Width="840"
+        Title="Ditiria Soft" Height="560" Width="840"
+        Icon="pack://application:,,,/Assets/ds_icon.ico"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
         WindowStyle="SingleBorderWindow"
@@ -588,10 +589,10 @@
                 <StackPanel x:Name="pnlStepLogin" Visibility="Collapsed" MaxWidth="340">
 
                         <Border Width="84" Height="84" Background="#B3F1F5F9" CornerRadius="14" HorizontalAlignment="Center" Margin="0,0,0,0">
-                            <Image Source="pack://application:,,,/Resources/Nexus26.png" Width="80" Height="80" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <Image Source="pack://application:,,,/Assets/ds_icon.png" Width="80" Height="80" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
                         </Border>
 
-                        <TextBlock Text="Nexus ERP" FontSize="13" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,0,0,5"/>
+                        <TextBlock Text="Ditiria ERP" FontSize="13" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,0,0,5"/>
                         <TextBlock Text="{x:Static res:Strings.login_step_title}" FontSize="20" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,8" HorizontalAlignment="Center"/>
 
                         <TextBlock Text="{x:Static res:Strings.login_username}" FontSize="11" Foreground="#475569" FontWeight="SemiBold" Margin="0,0,0,4"/>

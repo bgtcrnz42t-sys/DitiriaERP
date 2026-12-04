@@ -27,7 +27,7 @@ public class PosSalesAndTriggerTests
         {
             string? templatePath = ResolveTemplateDbPath();
             if (templatePath == null)
-                throw new FileNotFoundException("Could not locate template NexusDB.fdb for isolated integration tests.");
+                throw new FileNotFoundException("Could not locate template DitiriaDB.fdb for isolated integration tests.");
 
             string tempPath = Path.Combine(Path.GetTempPath(), $"nx_pos_test_{Guid.NewGuid():N}.fdb");
             File.Copy(templatePath, tempPath, overwrite: true);
@@ -50,9 +50,9 @@ public class PosSalesAndTriggerTests
         {
             var candidates = new[]
             {
-                Path.Combine(AppContext.BaseDirectory, "FBirdDB", "NexusDB.fdb"),
-                Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "geardlm", "FBirdDB", "NexusDB.fdb")),
-                @"c:\D\myproject\geardlm\geardlm\FBirdDB\NexusDB.fdb"
+                Path.Combine(AppContext.BaseDirectory, "FBirdDB", "DitiriaDB.fdb"),
+                Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "geardlm", "FBirdDB", "DitiriaDB.fdb")),
+                @"c:\D\myproject\geardlm\geardlm\FBirdDB\DitiriaDB.fdb"
             };
             return candidates.FirstOrDefault(File.Exists);
         }

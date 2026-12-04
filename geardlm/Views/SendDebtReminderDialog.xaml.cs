@@ -204,7 +204,7 @@ namespace Nexus.Views
             if (lower.Contains("debt") || lower.Contains("remaining") || lower.Contains("reste") || lower.Contains("total"))
                 return _debt > 0 ? $"{_debt:N0}" : "0";
             if (lower.Contains("shop"))
-                return !string.IsNullOrWhiteSpace(_shop?.ShopName) ? _shop.ShopName : "Nexus";
+                return !string.IsNullOrWhiteSpace(_shop?.ShopName) ? _shop.ShopName : "Ditiria";
             if (lower.Contains("phone"))
                 return _shop?.Phone ?? "";
             if (lower.Contains("date"))

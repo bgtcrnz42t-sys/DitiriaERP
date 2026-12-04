@@ -127,7 +127,7 @@ namespace Nexus.Services
         {
             using (RSA rsa = RSA.Create(2048))
             {
-                var request = new CertificateRequest("CN=Nexus_Local_API", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+                var request = new CertificateRequest("CN=Ditiria_Local_API", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
                 var sanBuilder = new SubjectAlternativeNameBuilder();
                 sanBuilder.AddIpAddress(IPAddress.Parse(localIp));
                 sanBuilder.AddDnsName("localhost");
@@ -145,7 +145,7 @@ namespace Nexus.Services
             {
                 string markerFile = Path.Combine(DatabaseService.DataDir, $".firewall_configured_{port}");
                 if (File.Exists(markerFile)) return;
-                string ruleName = $"Nexus_Mobile_API_Port_{port}";
+                string ruleName = $"Ditiria_Mobile_API_Port_{port}";
                 ProcessStartInfo psi = new ProcessStartInfo
                 {
                     FileName = "netsh",
@@ -293,7 +293,7 @@ namespace Nexus.Services
                             {
                                 context.Response.ContentType = "application/json; charset=utf-8";
                                 string timeStr = DateTime.UtcNow.ToString("o");
-                                string shopId = TailscaleBridgeService.ShopId ?? "nexus-shop";
+                                string shopId = TailscaleBridgeService.ShopId ?? "ditiria-shop";
                                 await context.Response.WriteAsync($"{{\"ok\":true,\"shopId\":\"{EscapeJson(shopId)}\",\"utc\":\"{timeStr}\"}}");
                             });
 
@@ -320,7 +320,7 @@ namespace Nexus.Services
                                     }
 
                                     var mobileSecret = DatabaseService.GetMobileSecret() ?? "";
-                                    string shopId = TailscaleBridgeService.ShopId ?? "nexus-shop";
+                                    string shopId = TailscaleBridgeService.ShopId ?? "ditiria-shop";
 
                                     if (!string.IsNullOrEmpty(deviceId))
                                     {
@@ -411,8 +411,7 @@ namespace Nexus.Services
                                     context.Request.Headers.ContainsKey("CF-Connecting-IP") ||
                                     context.Request.Headers.ContainsKey("cf-connecting-ip") ||
                                     context.Request.Query.ContainsKey("shop") ||
-                                    context.Request.Host.Host.Contains(".ts.net", StringComparison.OrdinalIgnoreCase) ||
-                                    context.Request.Host.Host.Contains("trycloudflare.com", StringComparison.OrdinalIgnoreCase);
+                                    context.Request.Host.Host.Contains(".ts.net", StringComparison.OrdinalIgnoreCase);
 
                                 string effectiveServer = viaCloudProxy && !string.IsNullOrEmpty(cloudEndpoint)
                                     ? cloudEndpoint
@@ -902,7 +901,7 @@ namespace Nexus.Services
                 {
                     status = "OK",
                     time = DateTime.Now,
-                    server = "Nexus Cloud Gateway"
+                    server = "Ditiria Cloud Gateway"
                 }));
             }
 
@@ -945,7 +944,7 @@ namespace Nexus.Services
                 {
                     success = true,
                     message = "Connected successfully via Cloud",
-                    server = "Nexus Cloud"
+                    server = "Ditiria Cloud"
                 }));
             }
 
@@ -1583,7 +1582,7 @@ namespace Nexus.Services
                 catch { }
 
                 Directory.CreateDirectory(backupDir);
-                string destPath = Path.Combine(backupDir, $"Nexus_MobileBackup_{DateTime.Now:yyyyMMdd_HHmmss}.fbk");
+                string destPath = Path.Combine(backupDir, $"Ditiria_MobileBackup_{DateTime.Now:yyyyMMdd_HHmmss}.fbk");
                 await BackupService.CreateBackupAsync(destPath);
 
                 try
@@ -1892,7 +1891,7 @@ namespace Nexus.Services
             {
                 string safeDoc = string.Concat(docNo.Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_'));
                 if (string.IsNullOrEmpty(safeDoc)) safeDoc = "Document";
-                tempPdfPath = Path.Combine(Path.GetTempPath(), $"Nexus_{safeDoc}_{Guid.NewGuid():N}.pdf");
+                tempPdfPath = Path.Combine(Path.GetTempPath(), $"Ditiria_{safeDoc}_{Guid.NewGuid():N}.pdf");
                 await File.WriteAllBytesAsync(tempPdfPath, pdfBytes);
 
                 var shop = await DatabaseService.GetShopInfoAsync();

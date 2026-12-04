@@ -1,10 +1,10 @@
 <#
 =============================================================================
- Nexus POS & Inventory - 1-Click Pro Release Build & Security Pipeline
+ Ditiria Soft ERP - 1-Click Pro Release Build & Security Pipeline
  Fully Automated - 100% Free ($0) - Commercial Enterprise Security
 =============================================================================
  1. Cleans running processes
- 2. Builds Nexus in Release mode (Stripped PDB debug symbols)
+ 2. Builds Ditiria in Release mode (Stripped PDB debug symbols)
  3. Obfuscates backend services with Obfuscar (Unicode symbols + String encryption)
  4. Binds uncrackable x64 Native AOT Core (NexusCoreNative.dll)
  5. Verifies assembly integrity and launches smoke test
@@ -41,17 +41,17 @@ $ObfuscarExe = Get-ChildItem -Path (Join-Path $nugetRoot "obfuscar") -Filter "Ob
 if (-not $ObfuscarExe) { $ObfuscarExe = "Obfuscar.Console.exe" }
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "   NEXUS PRO SECURITY BUILD PIPELINE (ENTERPRISE EDITION)" -ForegroundColor Green
+Write-Host "   DITIRIA PRO SECURITY BUILD PIPELINE (ENTERPRISE EDITION)" -ForegroundColor Green
 Write-Host "==========================================================" -ForegroundColor Cyan
 
-# 1. Kill any running Nexus process
-Write-Host "`n[1/5] Stopping any running Nexus processes..." -ForegroundColor Yellow
-Get-Process Nexus -ErrorAction SilentlyContinue | Stop-Process -Force
+# 1. Kill any running Ditiria process
+Write-Host "`n[1/5] Stopping any running Ditiria processes..." -ForegroundColor Yellow
+Get-Process Ditiria -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 500
 Write-Host "   -> Clean state confirmed." -ForegroundColor Gray
 
 # 2. Run automated tests & compile Release
-Write-Host "`n[2/5] Running automated tests & compiling Nexus.csproj in Release mode..." -ForegroundColor Yellow
+Write-Host "`n[2/5] Running automated tests & compiling Nexus.csproj (Ditiria) in Release mode..." -ForegroundColor Yellow
 if (Test-Path $TestCsproj) {
     dotnet test "$TestCsproj" -c Release
     if ($LASTEXITCODE -ne 0) {
@@ -97,7 +97,7 @@ Write-Host "   -> Obfuscation completed successfully." -ForegroundColor Green
 
 # 5. Deploy protected binaries to Release output
 Write-Host "`n[5/5] Deploying protected binary & Native AOT Core to output..." -ForegroundColor Yellow
-Copy-Item "$ObfuscarOut\Nexus.dll" "$BinRelease\Nexus.dll" -Force
+Copy-Item "$ObfuscarOut\Ditiria.dll" "$BinRelease\Ditiria.dll" -Force
 
 # Deploy Native Core
 $nativeSource = if (Test-Path $NativeDllSource) { $NativeDllSource } elseif (Test-Path "$ProjectDir\NexusCoreNative.dll") { "$ProjectDir\NexusCoreNative.dll" } else { $null }
@@ -115,18 +115,18 @@ Write-Host "   -> Debug symbols (PDBs) stripped for production." -ForegroundColo
 # Smoke Test
 if (-not $SkipTest) {
     Write-Host "`nVerifying application stability..." -ForegroundColor Yellow
-    $testProc = Start-Process -FilePath "$BinRelease\Nexus.exe" -PassThru
+    $testProc = Start-Process -FilePath "$BinRelease\Ditiria.exe" -PassThru
     Start-Sleep -Seconds 3
     if ($testProc.HasExited) {
-        Write-Host "CRITICAL FAILURE: Nexus.exe crashed on launch! Exit code: $($testProc.ExitCode)" -ForegroundColor Red
+        Write-Host "CRITICAL FAILURE: Ditiria.exe crashed on launch! Exit code: $($testProc.ExitCode)" -ForegroundColor Red
         exit 1
     } else {
-        Write-Host "VERIFICATION SUCCESS: Nexus.exe launched smoothly (PID $($testProc.Id))!" -ForegroundColor Green
+        Write-Host "VERIFICATION SUCCESS: Ditiria.exe launched smoothly (PID $($testProc.Id))!" -ForegroundColor Green
         $testProc | Stop-Process -Force
     }
 }
 
 Write-Host "`n==========================================================" -ForegroundColor Cyan
-Write-Host "   BUILD COMPLETE! NEXUS IS 100% PROTECTED & READY!" -ForegroundColor Green
+Write-Host "   BUILD COMPLETE! DITIRIA IS 100% PROTECTED & READY!" -ForegroundColor Green
 Write-Host "   Output: $BinRelease" -ForegroundColor White
 Write-Host "==========================================================" -ForegroundColor Cyan

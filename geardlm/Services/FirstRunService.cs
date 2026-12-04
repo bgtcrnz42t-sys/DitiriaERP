@@ -242,7 +242,7 @@ namespace Nexus.Services
             progress?.Report(S("wizard_sv_secure_working"));
 
             string sqlScript = $"ALTER USER SYSDBA PASSWORD '{DefaultSysdbaPassword}';\nCOMMIT;\n";
-            string tempScriptFile = Path.Combine(Path.GetTempPath(), "nexus_fb_setup.sql");
+            string tempScriptFile = Path.Combine(Path.GetTempPath(), "ditiria_fb_setup.sql");
             try
             {
                 File.WriteAllText(tempScriptFile, sqlScript);

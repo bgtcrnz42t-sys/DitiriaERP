@@ -23,7 +23,7 @@
   <Var name="RegenerateDebugInfo" value="false" />
   <Var name="KeyFile"             value="..\geardlm\NexusKey.snk" />
 
-  <Module file="$(InPath)\Nexus.dll">
+  <Module file="$(InPath)\Ditiria.dll">
 
     <!-- ============================================================ -->
     <!--  BLOCK 1 — WPF ENTRY POINTS & COMPILER ARTIFACTS            -->

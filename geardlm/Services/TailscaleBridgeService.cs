@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -222,7 +223,7 @@ namespace Nexus.Services
             CancellationToken ct = default)
         {
             string url = !string.IsNullOrWhiteSpace(downloadUrl) ? downloadUrl.Trim() : DefaultDownloadUrl;
-            string tempDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nexus", "Temp");
+            string tempDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ditiria", "Temp");
             Directory.CreateDirectory(tempDir);
 
             string fileName = "tailscale-setup.exe";
@@ -283,7 +284,7 @@ namespace Nexus.Services
             string targetPath = installerPath ?? "";
             if (string.IsNullOrEmpty(targetPath) || !File.Exists(targetPath))
             {
-                string tempDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nexus", "Temp");
+                string tempDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ditiria", "Temp");
                 string[] possibleFiles = new[]
                 {
                     Path.Combine(tempDir, "tailscale-setup-1.104.7.exe"),
@@ -380,6 +381,71 @@ namespace Nexus.Services
         }
 
         /// <summary>
+        /// Normalizes any store name or slug into a DNS-safe lowercase Tailscale hostname label.
+        /// Falls back cleanly to a machine-based slug when input contains no ASCII alphanumeric characters.
+        /// </summary>
+        public static string SanitizeShopId(string? rawName, string? fallback = null)
+        {
+            string input = (rawName ?? "").Trim();
+            if (!string.IsNullOrEmpty(input))
+            {
+                string decomposed = input.Normalize(NormalizationForm.FormD);
+                var sb = new StringBuilder(decomposed.Length);
+                bool lastDash = false;
+                foreach (char c in decomposed)
+                {
+                    if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
+                        continue;
+
+                    char lower = char.ToLowerInvariant(c);
+                    if ((lower >= 'a' && lower <= 'z') || (lower >= '0' && lower <= '9'))
+                    {
+                        sb.Append(lower);
+                        lastDash = false;
+                    }
+                    else if ((char.IsWhiteSpace(lower) || lower == '-' || lower == '_' || lower == '.') && !lastDash && sb.Length > 0)
+                    {
+                        sb.Append('-');
+                        lastDash = true;
+                    }
+                }
+
+                string slug = sb.ToString().Trim('-');
+                if (slug.Length > 63)
+                    slug = slug[..63].Trim('-');
+                if (!string.IsNullOrEmpty(slug))
+                    return slug;
+            }
+
+            if (fallback != null)
+                return fallback;
+
+            string hostSlug = SanitizeShopId(Environment.MachineName, "");
+            return string.IsNullOrEmpty(hostSlug) ? "ditiria-shop" : $"ditiria-shop-{hostSlug}";
+        }
+
+        /// <summary>
+        /// Suggests a default cloud Shop ID derived from the store's real <c>AppSettings.ShopName</c>,
+        /// while letting the system admin customize or replace it at any time.
+        /// </summary>
+        public static string GetSuggestedShopId(string? overrideShopName = null)
+        {
+            string? realShopName = overrideShopName;
+            if (string.IsNullOrWhiteSpace(realShopName))
+            {
+                try
+                {
+                    var dt = DatabaseService.Query("SELECT FIRST 1 ShopName FROM AppSettings ORDER BY ID", suppressErrorDialog: true);
+                    if (dt.Rows.Count > 0 && dt.Rows[0]["ShopName"] != DBNull.Value)
+                        realShopName = dt.Rows[0]["ShopName"]?.ToString();
+                }
+                catch { }
+            }
+
+            return SanitizeShopId(realShopName);
+        }
+
+        /// <summary>
         /// Silently activates Tailscale using the provided auth key and shop ID.
         /// </summary>
         public static async Task<(bool Success, string Message)> ActivateAsync(string authKey, string shopId)
@@ -392,9 +458,7 @@ namespace Nexus.Services
                 return (false, "يرجى إدخال مفتاح التفعيل السحابي.");
 
             authKey = authKey.Trim();
-            string sanitized = Regex.Replace(shopId.ToLowerInvariant().Trim(), "[^a-z0-9-]", "");
-            if (string.IsNullOrWhiteSpace(sanitized))
-                sanitized = "nexus-pos-" + Guid.NewGuid().ToString("N").Substring(0, 6);
+            string sanitized = SanitizeShopId(shopId, fallback: "ditiria-pos-" + Guid.NewGuid().ToString("N")[..6]);
 
             try
             {
@@ -416,6 +480,9 @@ namespace Nexus.Services
 
                 IsActivated = true;
                 ShopId = sanitized;
+                string? liveDns = await GetSelfDnsUrlAsync();
+                if (!string.IsNullOrEmpty(liveDns))
+                    PublicUrl = liveDns;
                 CleanUpGuiAndAutostart();
                 SaveConfig();
                 StateChanged?.Invoke();
@@ -431,7 +498,74 @@ namespace Nexus.Services
         }
 
         /// <summary>
+        /// Changes the Tailscale machine hostname (Shop ID) even after activation and rebinds
+        /// Funnel cleanly so no stale domain remains in <c>tailscale funnel status</c>.
+        /// </summary>
+        public static async Task<(bool Success, string Message, string? Url)> RenameShopAsync(string newShopName, int port = 5001)
+        {
+            string? exe = GetTailscaleExePath();
+            if (string.IsNullOrEmpty(exe))
+                return (false, "محرك الاتصال السحابي غير مثبت على هذا الجهاز.", null);
+
+            string sanitized = SanitizeShopId(newShopName, fallback: "");
+            if (string.IsNullOrWhiteSpace(sanitized))
+                return (false, "يرجى إدخال اسم صالح بالأحرف الإنجليزية أو الأرقام (مثال: my-shop).", null);
+
+            try
+            {
+                AppLogger.Info("TailscaleBridge", $"Renaming cloud shop hostname to '{sanitized}'");
+                await ResetFunnelRoutesAsync();
+
+                var (exitCode, stdout, stderr) = await RunTailscaleCommandAsync($"set --hostname=\"{sanitized}\"");
+                if (exitCode != 0)
+                {
+                    string err = !string.IsNullOrWhiteSpace(stderr) ? stderr : stdout;
+                    AppLogger.Warn("TailscaleBridge", $"Rename hostname failed (code {exitCode}): {err}");
+                    return (false, $"تعذر تغيير اسم المحل: {err}", PublicUrl);
+                }
+
+                string? updatedDns = null;
+                for (int i = 0; i < 8; i++)
+                {
+                    updatedDns = await GetSelfDnsUrlAsync();
+                    if (!string.IsNullOrEmpty(updatedDns) && updatedDns.Contains($"://{sanitized}.", StringComparison.OrdinalIgnoreCase))
+                        break;
+                    await Task.Delay(350);
+                }
+
+                ShopId = sanitized;
+                if (!string.IsNullOrEmpty(updatedDns))
+                    PublicUrl = updatedDns;
+
+                SaveConfig();
+                StateChanged?.Invoke();
+
+                if (port > 0)
+                {
+                    var (funnelOk, funnelMsg, funnelUrl) = await EnableFunnelAsync(port);
+                    if (!funnelOk)
+                        return (true, $"تم تغيير الاسم إلى '{sanitized}' ولكن تعذر تفعيل Funnel: {funnelMsg}", PublicUrl);
+                    return (true, string.Format(Nexus.Resources.Strings.qr_rename_shop_success, sanitized, funnelUrl ?? PublicUrl), funnelUrl ?? PublicUrl);
+                }
+
+                return (true, string.Format(Nexus.Resources.Strings.qr_rename_shop_success, sanitized, PublicUrl ?? sanitized), PublicUrl);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("TailscaleBridge", "RenameShop exception", ex);
+                return (false, $"حدث خطأ أثناء تغيير اسم المحل: {ex.Message}", PublicUrl);
+            }
+        }
+
+        private static async Task ResetFunnelRoutesAsync()
+        {
+            try { await RunTailscaleCommandAsync("serve reset"); } catch { }
+            try { await RunTailscaleCommandAsync("funnel reset"); } catch { }
+        }
+
+        /// <summary>
         /// Enables persistent background funneling to the local Kestrel port.
+        /// Clears any stale serve/funnel vhosts first so renamed hostnames bind cleanly.
         /// </summary>
         public static async Task<(bool Success, string Message, string? Url)> EnableFunnelAsync(int port = 5001)
         {
@@ -443,6 +577,8 @@ namespace Nexus.Services
             {
                 AppLogger.Info("TailscaleBridge", $"Enabling funnel to local port {port} via https+insecure");
 
+                await ResetFunnelRoutesAsync();
+
                 // tailscale.exe funnel --bg https+insecure://localhost:{port}
                 var (exitCode, stdout, stderr) = await RunTailscaleCommandAsync($"funnel --bg https+insecure://localhost:{port}");
 
@@ -452,19 +588,12 @@ namespace Nexus.Services
                     AppLogger.Warn("TailscaleBridge", $"Funnel failed (code {exitCode}): {err}");
 
                     var match = Regex.Match(err, @"https://login\.tailscale\.com/f/funnel[^\s]+");
-                    if (match.Success)
-                    {
-                        FunnelEnableUrl = match.Value;
-                    }
-                    else
-                    {
-                        FunnelEnableUrl = "https://login.tailscale.com/f/funnel";
-                    }
+                    FunnelEnableUrl = match.Success ? match.Value : "https://login.tailscale.com/f/funnel";
 
-                    string? selfDns = await GetSelfDnsUrlAsync();
-                    if (!string.IsNullOrEmpty(selfDns))
+                    string? selfDnsOnErr = await GetSelfDnsUrlAsync();
+                    if (!string.IsNullOrEmpty(selfDnsOnErr))
                     {
-                        PublicUrl = selfDns;
+                        PublicUrl = selfDnsOnErr;
                         SaveConfig();
                     }
 
@@ -474,14 +603,8 @@ namespace Nexus.Services
                     return (false, $"تعذر تفعيل الرابط السحابي: {err}", PublicUrl);
                 }
 
-                // Query status to discover permanent domain
-                string? discoveredUrl = await DiscoverFunnelUrlAsync();
-
-                if (string.IsNullOrEmpty(discoveredUrl))
-                {
-                    // Fallback: build from hostname and tailnet DNSName
-                    discoveredUrl = await GetSelfDnsUrlAsync();
-                }
+                string? selfDns = await GetSelfDnsUrlAsync();
+                string? discoveredUrl = await DiscoverFunnelUrlAsync(selfDns) ?? selfDns;
 
                 if (!string.IsNullOrEmpty(discoveredUrl))
                 {
@@ -503,11 +626,12 @@ namespace Nexus.Services
             }
         }
 
-        public static async Task<bool> CheckAndUpdateFunnelStatusAsync()
+        public static async Task<bool> CheckAndUpdateFunnelStatusAsync(int port = 5001)
         {
             try
             {
-                string? discovered = await DiscoverFunnelUrlAsync();
+                string? selfDns = await GetSelfDnsUrlAsync();
+                string? discovered = await DiscoverFunnelUrlAsync(selfDns);
                 if (!string.IsNullOrEmpty(discovered))
                 {
                     PublicUrl = discovered;
@@ -516,6 +640,25 @@ namespace Nexus.Services
                     StateChanged?.Invoke();
                     return true;
                 }
+
+                // If Tailscale has a stale vhost from an earlier hostname, rebind Funnel to live Self.DNSName.
+                if (IsActivated && !string.IsNullOrEmpty(selfDns))
+                {
+                    string? anyFunnel = await DiscoverFunnelUrlAsync(expectedBaseUrl: null);
+                    if (!string.IsNullOrEmpty(anyFunnel) && !string.Equals(anyFunnel, selfDns, StringComparison.OrdinalIgnoreCase))
+                    {
+                        AppLogger.Info("TailscaleBridge", $"Migrating stale funnel route '{anyFunnel}' to current hostname '{selfDns}'");
+                        await EnableFunnelAsync(port);
+                        return IsFunnelActive;
+                    }
+
+                    if (!string.Equals(PublicUrl, selfDns, StringComparison.OrdinalIgnoreCase))
+                    {
+                        PublicUrl = selfDns;
+                        SaveConfig();
+                        StateChanged?.Invoke();
+                    }
+                }
             }
             catch { }
             return IsFunnelActive;
@@ -523,13 +666,16 @@ namespace Nexus.Services
 
         public static async Task<string?> EnsurePublicUrlAsync()
         {
-            if (!string.IsNullOrEmpty(PublicUrl)) return PublicUrl;
             string? dns = await GetSelfDnsUrlAsync();
             if (!string.IsNullOrEmpty(dns))
             {
-                PublicUrl = dns;
-                SaveConfig();
-                StateChanged?.Invoke();
+                if (!string.Equals(PublicUrl, dns, StringComparison.OrdinalIgnoreCase))
+                {
+                    PublicUrl = dns;
+                    SaveConfig();
+                    StateChanged?.Invoke();
+                }
+                return PublicUrl;
             }
             return PublicUrl;
         }
@@ -551,8 +697,16 @@ namespace Nexus.Services
                     using var doc = JsonDocument.Parse(statusJson);
                     if (doc.RootElement.TryGetProperty("Self", out var self))
                     {
-                        string dnsName = self.GetProperty("DNSName").GetString() ?? "";
-                        dnsName = dnsName.TrimEnd('.');
+                        if (self.TryGetProperty("HostName", out var hnProp))
+                        {
+                            string hn = (hnProp.GetString() ?? "").Trim();
+                            if (!string.IsNullOrEmpty(hn))
+                                ShopId = hn;
+                        }
+
+                        string dnsName = self.TryGetProperty("DNSName", out var dnsProp)
+                            ? (dnsProp.GetString() ?? "").TrimEnd('.')
+                            : "";
                         if (!string.IsNullOrEmpty(dnsName))
                         {
                             return $"https://{dnsName}";
@@ -566,9 +720,14 @@ namespace Nexus.Services
 
         /// <summary>
         /// Discovers the active Funnel public URL from Tailscale CLI.
+        /// When <paramref name="expectedBaseUrl"/> is provided, ignores stale vhosts from old hostnames.
         /// </summary>
-        public static async Task<string?> DiscoverFunnelUrlAsync()
+        public static async Task<string?> DiscoverFunnelUrlAsync(string? expectedBaseUrl = null)
         {
+            string? expectedHost = null;
+            if (!string.IsNullOrWhiteSpace(expectedBaseUrl) && Uri.TryCreate(expectedBaseUrl, UriKind.Absolute, out var expUri))
+                expectedHost = expUri.Host;
+
             try
             {
                 var (exitCode, stdout, _) = await RunTailscaleCommandAsync("funnel status --json");
@@ -577,11 +736,36 @@ namespace Nexus.Services
                     try
                     {
                         using var doc = JsonDocument.Parse(stdout);
-                        // Search for URL or targets in JSON
+                        if (doc.RootElement.TryGetProperty("Web", out var webProp) && webProp.ValueKind == JsonValueKind.Object)
+                        {
+                            foreach (var entry in webProp.EnumerateObject())
+                            {
+                                string hostPort = entry.Name;
+                                string hostOnly = hostPort.Split(':')[0].TrimEnd('.');
+                                if (string.IsNullOrEmpty(hostOnly)) continue;
+
+                                if (!string.IsNullOrEmpty(expectedHost) && !string.Equals(hostOnly, expectedHost, StringComparison.OrdinalIgnoreCase))
+                                    continue;
+
+                                if (doc.RootElement.TryGetProperty("AllowFunnel", out var allowProp) &&
+                                    allowProp.TryGetProperty(hostPort, out var allowedVal) &&
+                                    allowedVal.ValueKind == JsonValueKind.False)
+                                {
+                                    continue;
+                                }
+
+                                return $"https://{hostOnly}";
+                            }
+                        }
+
                         if (doc.RootElement.TryGetProperty("URL", out var urlProp))
                         {
-                            string? u = urlProp.GetString();
-                            if (!string.IsNullOrEmpty(u)) return u.TrimEnd('/');
+                            string? u = urlProp.GetString()?.TrimEnd('/');
+                            if (!string.IsNullOrEmpty(u))
+                            {
+                                if (string.IsNullOrEmpty(expectedHost) || u.Contains(expectedHost, StringComparison.OrdinalIgnoreCase))
+                                    return u;
+                            }
                         }
                     }
                     catch { }
@@ -589,10 +773,11 @@ namespace Nexus.Services
 
                 // Fallback: plain text status with Regex
                 var (_, textOut, _) = await RunTailscaleCommandAsync("funnel status");
-                var match = Regex.Match(textOut, @"https://[a-zA-Z0-9.-]+\.ts\.net", RegexOptions.IgnoreCase);
-                if (match.Success)
+                foreach (Match match in Regex.Matches(textOut, @"https://[a-zA-Z0-9.-]+\.ts\.net", RegexOptions.IgnoreCase))
                 {
-                    return match.Value.TrimEnd('/');
+                    string candidate = match.Value.TrimEnd('/');
+                    if (string.IsNullOrEmpty(expectedHost) || candidate.Contains(expectedHost, StringComparison.OrdinalIgnoreCase))
+                        return candidate;
                 }
             }
             catch { }
@@ -635,7 +820,7 @@ namespace Nexus.Services
         {
             try
             {
-                await RunTailscaleCommandAsync("funnel off");
+                await ResetFunnelRoutesAsync();
                 IsFunnelActive = false;
                 SaveConfig();
                 StateChanged?.Invoke();
@@ -654,10 +839,11 @@ namespace Nexus.Services
         {
             try
             {
-                await RunTailscaleCommandAsync("funnel off");
+                await ResetFunnelRoutesAsync();
                 await RunTailscaleCommandAsync("logout");
                 IsActivated = false;
                 IsFunnelActive = false;
+                ShopId = null;
                 PublicUrl = null;
                 SaveConfig();
                 StateChanged?.Invoke();

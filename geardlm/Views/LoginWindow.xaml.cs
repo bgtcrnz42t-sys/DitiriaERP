@@ -726,7 +726,7 @@ namespace Nexus.Views
                 }
                 if (string.IsNullOrWhiteSpace(shopName))
                 {
-                    shopName = "Nexus Shop";
+                    shopName = "Ditiria Shop";
                 }
 
                 string? shopAddress = string.IsNullOrWhiteSpace(account.Address) ? null : account.Address;
@@ -740,7 +740,7 @@ namespace Nexus.Views
                                       MATCHING (ID)";
                     DatabaseService.Execute(upsert, new[]
                     {
-                        new FbParameter("@name", shopName ?? "Nexus Shop"),
+                        new FbParameter("@name", shopName ?? "Ditiria Shop"),
                         new FbParameter("@addr", shopAddress ?? ""),
                         new FbParameter("@phone", shopPhone ?? ""),
                         new FbParameter("@email", shopEmail ?? "")
@@ -807,7 +807,7 @@ namespace Nexus.Views
                     }
                     if (string.IsNullOrWhiteSpace(shopName))
                     {
-                        shopName = "Nexus Shop";
+                        shopName = "Ditiria Shop";
                     }
                 }
 
@@ -822,7 +822,7 @@ namespace Nexus.Views
                                       MATCHING (ID)";
                     DatabaseService.Execute(upsert, new[]
                     {
-                        new FbParameter("@name", shopName ?? "Nexus Shop"),
+                        new FbParameter("@name", shopName ?? "Ditiria Shop"),
                         new FbParameter("@addr", shopAddress ?? ""),
                         new FbParameter("@phone", shopPhone ?? ""),
                         new FbParameter("@email", shopEmail ?? "")
@@ -956,7 +956,7 @@ namespace Nexus.Views
         {
             if (LicenseService.IsActivated)
             {
-                txtLicenceType.Text = "Nexus Pro";
+                txtLicenceType.Text = "Ditiria Pro";
                 txtLicenceType.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xE8, 0x8B, 0x08));
                 txtLicenceType.FontWeight = System.Windows.FontWeights.Bold;
                 txtLicenceDays.Text = Strings.login_activation_success;

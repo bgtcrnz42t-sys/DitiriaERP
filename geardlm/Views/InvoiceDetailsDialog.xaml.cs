@@ -20,7 +20,8 @@ namespace Nexus.Views
             public decimal Qty { get; set; }
             public decimal OriginalPrice { get; set; }
             public decimal DiscountPercent { get; set; }
-            public string DiscountDisplay => DiscountPercent > 0m ? $"-{DiscountPercent:0.##}%" : "-";
+            public string DiscountInline => DiscountPercent > 0m ? $"({DiscountPercent:0.##}%)" : "";
+            public Visibility DiscountInlineVisibility => DiscountPercent > 0m ? Visibility.Visible : Visibility.Collapsed;
             public decimal Price { get; set; }
             public decimal Total => Qty * Price;
         }
@@ -49,9 +50,6 @@ namespace Nexus.Views
             txtTotal.Text = string.Format(Strings.invoice_total_amount_format, total.ToString("N2"));
 
             dgvItems.ItemsSource = items;
-            bool hasDisc = items.Any(i => i.DiscountPercent > 0m);
-            if (colOrigPrice != null) colOrigPrice.Visibility = hasDisc ? Visibility.Visible : Visibility.Collapsed;
-            if (colDiscountPct != null) colDiscountPct.Visibility = hasDisc ? Visibility.Visible : Visibility.Collapsed;
             if (pnlEmptyState != null)
                 pnlEmptyState.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 

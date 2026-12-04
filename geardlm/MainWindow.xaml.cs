@@ -111,7 +111,7 @@ namespace Nexus
                 var shop = await DatabaseService.GetShopInfoAsync();
                 if (shop != null && !string.IsNullOrWhiteSpace(shop.Name))
                 {
-                    Title = $"Nexus - {shop.Name}";
+                    Title = $"Ditiria Soft - {shop.Name}";
                 }
             }
             catch { }
@@ -159,7 +159,7 @@ namespace Nexus
         {
             if (LicenseService.IsActivated)
             {
-                txtLicenceBadge.Text = "Nexus Pro";
+                txtLicenceBadge.Text = "Ditiria Pro";
                 txtLicenceBadge.Foreground = new SolidColorBrush(Color.FromRgb(161, 98, 7)); // Gold
                 brdLicenceBadge.Background = new SolidColorBrush(Color.FromRgb(254, 249, 195)); // Soft Yellow
                 brdLicenceBadge.BorderBrush = new SolidColorBrush(Color.FromRgb(250, 204, 21)); // Gold Border

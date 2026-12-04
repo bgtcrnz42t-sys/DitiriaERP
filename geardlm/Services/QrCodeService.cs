@@ -64,14 +64,6 @@ namespace Nexus.Services
                 cloudUrl = TailscaleBridgeService.PublicUrl.TrimEnd('/');
                 shopId = ""; // Tailscale Funnel routes directly without Gateway ?shop= query
             }
-            else if (CloudTunnelService.IsEnabled && !string.IsNullOrWhiteSpace(CloudTunnelService.GatewayUrl))
-            {
-                string gw = CloudTunnelService.GatewayUrl.Trim();
-                if (!gw.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-                    gw = "https://" + gw;
-                cloudUrl = gw.TrimEnd('/');
-                shopId = LicenseService.HWID ?? "";
-            }
 
             return (lanUrl, cloudUrl, shopId, apiKey);
         }
@@ -103,12 +95,13 @@ namespace Nexus.Services
             if (cloudMode)
             {
                 var hwid = Uri.EscapeDataString(LicenseService.HWID);
-                var gateway = customGateway ?? CloudTunnelService.GatewayUrl;
-                if (string.IsNullOrWhiteSpace(gateway))
-                    gateway = "https://gateway.imadslm7.workers.dev";
-                if (!gateway.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-                    gateway = "https://" + gateway;
-                return $"{gateway.TrimEnd('/')}/api/mobile/connect?shop={hwid}&key={apiKey}";
+                var gateway = customGateway ?? TailscaleBridgeService.PublicUrl;
+                if (!string.IsNullOrWhiteSpace(gateway))
+                {
+                    if (!gateway.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                        gateway = "https://" + gateway;
+                    return $"{gateway.TrimEnd('/')}/api/mobile/connect?shop={hwid}&key={apiKey}";
+                }
             }
             var ip = GetLocalIpAddress();
             var port = ApiHostService.ActivePort;

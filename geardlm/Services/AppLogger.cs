@@ -64,7 +64,7 @@ namespace Nexus.Services
                 lock (SyncLock)
                 {
                     Directory.CreateDirectory(LogsDir);
-                    string filePath = Path.Combine(LogsDir, $"nexus-{now:yyyyMMdd}.log");
+                    string filePath = Path.Combine(LogsDir, $"ditiria-{now:yyyyMMdd}.log");
                     File.AppendAllText(filePath, line, Encoding.UTF8);
 
                     if (_lastCleanupDate.Date != now.Date)
@@ -85,7 +85,7 @@ namespace Nexus.Services
             try
             {
                 DateTime cutoff = today.AddDays(-RetentionDays);
-                foreach (var file in Directory.EnumerateFiles(LogsDir, "nexus-*.log").ToList())
+                foreach (var file in Directory.EnumerateFiles(LogsDir, "ditiria-*.log").ToList())
                 {
                     try
                     {

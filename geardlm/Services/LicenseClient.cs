@@ -33,7 +33,7 @@ namespace Nexus.Services
             {
                 var baseUrl = GetConfig("LicenseMonBaseUrl", "http://localhost:5136").TrimEnd('/');
                 var key = GetConfig("LicenseMonApiKey", "");
-                Http.DefaultRequestHeaders.UserAgent.ParseAdd("Nexus-Desktop/1.0");
+                Http.DefaultRequestHeaders.UserAgent.ParseAdd("Ditiria-Desktop/1.0");
                 if (!string.IsNullOrWhiteSpace(key))
                 {
                     Http.DefaultRequestHeaders.TryAddWithoutValidation("X-Device-Key", key);

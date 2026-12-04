@@ -121,7 +121,7 @@
         <Border Grid.Column="0" Background="#0F172A">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Margin="26,30,26,0">
-                    <TextBlock Text="Nexus" FontSize="28" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock Text="Ditiria Soft" FontSize="28" FontWeight="Bold" Foreground="White"/>
                     <TextBlock x:Name="lblSidebarSub" Text="One-time setup" FontSize="13" Foreground="#94A3B8" Margin="0,2,0,0"/>
                     <Border Height="1" Background="#1E293B" Margin="0,22,0,0"/>
                     <TextBlock x:Name="lblLanguage" Text="Language" FontSize="12" Foreground="#94A3B8" Margin="0,18,0,6"/>

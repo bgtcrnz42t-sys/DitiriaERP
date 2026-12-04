@@ -94,7 +94,7 @@ namespace Nexus.Services
                 }
 
                 string secret = DatabaseService.GetMobileSecret() ?? "";
-                string shopId = TailscaleBridgeService.ShopId ?? "nexus-shop";
+                string shopId = TailscaleBridgeService.ShopId ?? "ditiria-shop";
                 long expiryUnix = DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeSeconds();
 
                 var payloadObj = new
