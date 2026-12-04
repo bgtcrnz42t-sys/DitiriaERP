@@ -1475,11 +1475,13 @@ namespace Nexus.Services
                     if (req.ShowSuppDialogTaxFields.HasValue) { sets.Add("ShowSuppDialogTaxFields=@stax"); p.Add(new FbParameter("@stax", req.ShowSuppDialogTaxFields.Value)); }
                     if (req.ShowPrice3.HasValue) { sets.Add("ShowPrice3=@sp3"); p.Add(new FbParameter("@sp3", req.ShowPrice3.Value)); }
                     if (req.ShowPrice4.HasValue) { sets.Add("ShowPrice4=@sp4"); p.Add(new FbParameter("@sp4", req.ShowPrice4.Value)); }
+                    if (req.EnableDiscount.HasValue) { sets.Add("EnableDiscount=@ed"); p.Add(new FbParameter("@ed", req.EnableDiscount.Value ? 1 : 0)); }
 
                     if (sets.Count > 0)
                     {
                         p.Add(new FbParameter("@id", id));
                         DatabaseService.Execute($"UPDATE AppSettings SET {string.Join(", ", sets)} WHERE ID=@id", p.ToArray(), suppressErrorDialog: true);
+                        DatabaseService.InvalidateDiscountEnabledCache();
                     }
 
                     return (200, JsonSerializer.Serialize(new { success = true }));
@@ -1488,7 +1490,7 @@ namespace Nexus.Services
                 var dtRead = DatabaseService.Query(
                     @"SELECT FIRST 1 CreditCeiling, SupplierCreditCeiling, CustomerCreditAlert, SupplierCreditAlert,
                              CreditBlockPolicy, DebtReminderTemplate, ShowClientDialogTaxFields, ShowSuppDialogTaxFields,
-                             ShowPrice3, ShowPrice4
+                             ShowPrice3, ShowPrice4, EnableDiscount
                       FROM AppSettings ORDER BY ID",
                     suppressErrorDialog: true);
 
@@ -1513,7 +1515,8 @@ namespace Nexus.Services
                     showClientDialogTaxFields = ColBool("ShowClientDialogTaxFields", true),
                     showSuppDialogTaxFields = ColBool("ShowSuppDialogTaxFields", true),
                     showPrice3 = ColBool("ShowPrice3", true),
-                    showPrice4 = ColBool("ShowPrice4", true)
+                    showPrice4 = ColBool("ShowPrice4", true),
+                    enableDiscount = ColBool("EnableDiscount", true)
                 }));
             }
             catch (Exception ex)
@@ -2635,6 +2638,7 @@ namespace Nexus.Services
         public bool? ShowSuppDialogTaxFields { get; set; }
         public bool? ShowPrice3 { get; set; }
         public bool? ShowPrice4 { get; set; }
+        public bool? EnableDiscount { get; set; }
     }
 
     public class ApplyMarginsDto

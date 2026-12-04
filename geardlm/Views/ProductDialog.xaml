@@ -462,7 +462,7 @@
                             </ScrollViewer>
 
                             <!-- Solde % + End Date Row -->
-                            <Grid Margin="0,8,0,0">
+                            <Grid x:Name="pnlSoldeRow" Margin="0,8,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="150"/>
                                     <ColumnDefinition Width="12"/>

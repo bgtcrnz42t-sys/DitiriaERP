@@ -6754,4 +6754,10 @@ Regards, {shop}</value>
   <data name="qr_status_unified_local_only" xml:space="preserve">
     <value>1 Unified QR Ready (Local Wi-Fi — Cloud optional below)</value>
   </data>
+  <data name="settings_enable_discount_label" xml:space="preserve">
+    <value>Enable Discounts &amp; Promotions (% Discount / Solde)</value>
+  </data>
+  <data name="settings_enable_discount_desc" xml:space="preserve">
+    <value>When disabled, % discount buttons and Solde badges are hidden in POS and Stock screens (past invoices remain preserved).</value>
+  </data>
 </root>

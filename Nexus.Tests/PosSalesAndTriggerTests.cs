@@ -1206,4 +1206,50 @@ public class PosSalesAndTriggerTests
         Assert.Equal(400m, journal[0].Amount);
         Assert.Equal("Atlas Auto Supply", journal[0].PartyName);
     }
+
+    [Fact]
+    public void AppSettings_EnableDiscount_DefaultsEnabledAndPersistsToggle()
+    {
+        using var db = TempFirebirdDb.Create();
+        using var conn = db.OpenConnection();
+
+        try
+        {
+            using var alter = new FbCommand("ALTER TABLE AppSettings ADD EnableDiscount SMALLINT DEFAULT 1", conn);
+            alter.ExecuteNonQuery();
+        }
+        catch { /* Already present in template */ }
+
+        using (var ensureRow = new FbCommand(
+            "UPDATE OR INSERT INTO AppSettings (ID, ShopName) VALUES (1, 'Ditiria Test') MATCHING (ID)", conn))
+        {
+            ensureRow.ExecuteNonQuery();
+        }
+
+        // Null or 1 => enabled by default
+        Assert.True(db.Scalar<int>("SELECT COALESCE(EnableDiscount, 1) FROM AppSettings WHERE ID = 1") != 0);
+
+        using (var disableCmd = new FbCommand("UPDATE AppSettings SET EnableDiscount = 0 WHERE ID = 1", conn))
+            disableCmd.ExecuteNonQuery();
+        Assert.Equal(0, db.Scalar<int>("SELECT EnableDiscount FROM AppSettings WHERE ID = 1"));
+
+        using (var enableCmd = new FbCommand("UPDATE AppSettings SET EnableDiscount = 1 WHERE ID = 1", conn))
+            enableCmd.ExecuteNonQuery();
+        Assert.Equal(1, db.Scalar<int>("SELECT EnableDiscount FROM AppSettings WHERE ID = 1"));
+    }
+
+    [Theory]
+    [InlineData(true, 15, 200, 170)]
+    [InlineData(false, 15, 200, 200)]
+    [InlineData(true, 0, 200, 200)]
+    public void PosDiscountSetting_WhenDisabled_KeepsCatalogPriceWithoutSolde(
+        bool discountEnabled,
+        decimal soldePct,
+        decimal catalogPrice,
+        decimal expectedNetPrice)
+    {
+        decimal appliedPct = discountEnabled && PosSalesHelper.IsSoldeActive(soldePct, null) ? soldePct : 0m;
+        decimal actualNet = PosSalesHelper.ComputeDiscountedUnitPrice(catalogPrice, appliedPct);
+        Assert.Equal(expectedNetPrice, actualNet);
+    }
 }

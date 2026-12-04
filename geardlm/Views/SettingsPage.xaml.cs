@@ -1,4 +1,4 @@
-﻿using FirebirdSql.Data.FirebirdClient;
+using FirebirdSql.Data.FirebirdClient;
 using MahApps.Metro.IconPacks;
 using Microsoft.Win32;
 using Nexus.Helpers;
@@ -409,6 +409,8 @@ namespace Nexus.Views
                 chkSuppDialogTax.IsChecked = dt.Columns.Contains("ShowSuppDialogTaxFields") ? ToBool(r["ShowSuppDialogTaxFields"]) : true;
                 chkShowPrice3.IsChecked = dt.Columns.Contains("ShowPrice3") ? ToBool(r["ShowPrice3"]) : true;
                 chkShowPrice4.IsChecked = dt.Columns.Contains("ShowPrice4") ? ToBool(r["ShowPrice4"]) : true;
+                if (chkEnableDiscount != null)
+                    chkEnableDiscount.IsChecked = !dt.Columns.Contains("EnableDiscount") || r["EnableDiscount"] == DBNull.Value || ToBool(r["EnableDiscount"]);
                 if (dt.Columns.Contains("LogoImage") && r["LogoImage"] != DBNull.Value && r["LogoImage"] is byte[] imgBytes && imgBytes.Length > 0)
                 {
                     _currentLogoBytes = imgBytes;
@@ -905,10 +907,12 @@ namespace Nexus.Views
             if (!decimal.TryParse(txtCustomerCreditCeiling.Text, out decimal custCeiling)) custCeiling = 0;
             if (!decimal.TryParse(txtSupplierCreditCeiling.Text, out decimal suppCeiling)) suppCeiling = 0;
 
+            DatabaseService.EnsureAlertSettingsColumns();
             string debtTemplate = ConvertDebtValuesToTemplate(GetDebtMessageText());
+            bool enableDiscount = chkEnableDiscount?.IsChecked != false;
             await DatabaseService.ExecuteAsync(@"
-                UPDATE OR INSERT INTO AppSettings (ID, CreditCeiling, SupplierCreditCeiling, CustomerCreditAlert, SupplierCreditAlert, CreditBlockPolicy, DebtReminderTemplate)
-                VALUES (1, @cc, @sc, @ca, @sa, @cbp, @drt)
+                UPDATE OR INSERT INTO AppSettings (ID, CreditCeiling, SupplierCreditCeiling, CustomerCreditAlert, SupplierCreditAlert, CreditBlockPolicy, DebtReminderTemplate, EnableDiscount)
+                VALUES (1, @cc, @sc, @ca, @sa, @cbp, @drt, @ed)
                 MATCHING (ID)",
                 new[]
                 {
@@ -918,8 +922,10 @@ namespace Nexus.Views
                     new FbParameter("@sa", chkSupplierCreditAlert.IsChecked == true),
                     new FbParameter("@cbp", cmbCreditBlockPolicy?.SelectedIndex == 1 ? 1 : 0),
                     new FbParameter("@drt", string.IsNullOrWhiteSpace(debtTemplate) ? (object)DBNull.Value : debtTemplate),
+                    new FbParameter("@ed", enableDiscount ? 1 : 0),
                 });
 
+            DatabaseService.InvalidateDiscountEnabledCache();
             MessageBox.Show(Strings.settings_financial_saved, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
             LogAction("Finance", Strings.settings_log_finance);
         }

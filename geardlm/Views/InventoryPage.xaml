@@ -491,7 +491,7 @@
                                                     Margin="8,0,0,0" Foreground="#4F46E5" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource GridToolButton}" Margin="0,4,8,4" Click="BtnManageSolde_Click"
+                    <Button x:Name="btnManageSolde" Style="{StaticResource GridToolButton}" Margin="0,4,8,4" Click="BtnManageSolde_Click"
                             Background="#FEF2F2" BorderBrush="#FECACA" ToolTip="{x:Static res:Strings.solde_dialog_title}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="{x:Static res:Strings.solde_col_header}" Foreground="#DC2626" VerticalAlignment="Center"/>

@@ -6759,4 +6759,10 @@ Cordialement, {shop}</value>
   <data name="qr_status_unified_local_only" xml:space="preserve">
     <value>1 QR unifié prêt (Wi-Fi local — Cloud optionnel ci-dessous)</value>
   </data>
+  <data name="settings_enable_discount_label" xml:space="preserve">
+    <value>Activer les remises et promotions (% / Solde) en vente et stock</value>
+  </data>
+  <data name="settings_enable_discount_desc" xml:space="preserve">
+    <value>Lorsque désactivé, les boutons de remise % et badges Solde sont masqués en caisse et stock (l'historique reste conservé).</value>
+  </data>
 </root>

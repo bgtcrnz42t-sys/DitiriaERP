@@ -6797,4 +6797,10 @@
   <data name="qr_status_unified_local_only" xml:space="preserve">
     <value>رمز QR موحّد واحد جاهز (Wi-Fi محلي — السحابة اختيارية بالأسفل)</value>
   </data>
+  <data name="settings_enable_discount_label" xml:space="preserve">
+    <value>تفعيل الخصم والعروض (الخصم % / الصولد) في البيع والمخزون</value>
+  </data>
+  <data name="settings_enable_discount_desc" xml:space="preserve">
+    <value>عند التعطيل، يتم إخفاء أزرار الخصم % وشارات الصولد في شاشات البيع والمخزون دون المساس بالفواتير والتقارير السابقة.</value>
+  </data>
 </root>

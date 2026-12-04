@@ -480,12 +480,41 @@ namespace Nexus
                 ExecIgnore(conn, "ALTER TABLE AppSettings ADD ExpiryAlertDays INTEGER DEFAULT 7");
                 ExecIgnore(conn, "ALTER TABLE AppSettings ADD DebtReminderTemplate VARCHAR(1500)");
                 ExecIgnore(conn, "ALTER TABLE AppSettings ADD OwnerName VARCHAR(150)");
+                ExecIgnore(conn, "ALTER TABLE AppSettings ADD EnableDiscount SMALLINT DEFAULT 1");
                 ExecIgnore(conn, "ALTER TABLE Stock ADD DATE_PEREMPTION DATE");
             }
             catch
             {
                 // Schema locked or columns already exist - ignore.
             }
+        }
+
+        private static bool? _cachedDiscountEnabled;
+
+        /// <summary>Invalidates the cached EnableDiscount flag after Finance settings change.</summary>
+        public static void InvalidateDiscountEnabledCache() => _cachedDiscountEnabled = null;
+
+        /// <summary>Returns whether per-item % discounts and Solde promotions are enabled globally in Finance settings.</summary>
+        public static async Task<bool> IsDiscountEnabledAsync(bool forceRefresh = false)
+        {
+            if (!forceRefresh && _cachedDiscountEnabled.HasValue)
+                return _cachedDiscountEnabled.Value;
+
+            try
+            {
+                EnsureAlertSettingsColumns();
+                var dt = await QueryAsync("SELECT FIRST 1 EnableDiscount FROM AppSettings ORDER BY ID");
+                if (dt.Rows.Count > 0 && dt.Columns.Contains("EnableDiscount") && dt.Rows[0]["EnableDiscount"] != DBNull.Value)
+                {
+                    bool enabled = Convert.ToInt32(dt.Rows[0]["EnableDiscount"]) != 0;
+                    _cachedDiscountEnabled = enabled;
+                    return enabled;
+                }
+            }
+            catch { }
+
+            _cachedDiscountEnabled = true;
+            return true;
         }
 
         /// <summary>

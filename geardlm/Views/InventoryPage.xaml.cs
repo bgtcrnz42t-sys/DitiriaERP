@@ -96,6 +96,7 @@ namespace Nexus.Views
                     cbiExpiringSoon.Content = string.Format(Strings.stock_expiry_status_expiring, _expiryAlertDays);
             }
             catch { }
+            await ApplyDiscountSettingAsync();
             _currentStockState = 0;
             _currentExpiryFilter = 0;
             _stockRefreshTimer.Start();
@@ -149,6 +150,19 @@ namespace Nexus.Views
                     cmbExpiryFilter.Visibility = _expiryAlertsEnabled ? Visibility.Visible : Visibility.Collapsed;
             }
             catch { /* Keep defaults (all visible) on any error */ }
+        }
+
+        private async Task ApplyDiscountSettingAsync()
+        {
+            try
+            {
+                bool enabled = await DatabaseService.IsDiscountEnabledAsync();
+                if (btnManageSolde != null)
+                    btnManageSolde.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+                if (colSolde != null)
+                    colSolde.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+            }
+            catch { }
         }
 
         private void InventoryPage_Unloaded(object sender, RoutedEventArgs e)

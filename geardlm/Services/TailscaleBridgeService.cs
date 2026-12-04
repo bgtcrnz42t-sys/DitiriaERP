@@ -23,6 +23,7 @@ namespace Nexus.Services
         public const string DefaultDownloadUrl = "https://github.com/bgtcrnz42t-sys/Requairment/releases/download/v5.0.4/tailscale-setup-1.104.7.exe";
         private static readonly string ConfigPath = Path.Combine(DatabaseService.DataDir, "tailscale_cloud.json");
         private static readonly HttpClient _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        private static readonly SemaphoreSlim _funnelCheckLock = new(1, 1);
 
         public static bool IsActivated { get; private set; }
         public static bool IsFunnelActive { get; private set; }
@@ -628,16 +629,25 @@ namespace Nexus.Services
 
         public static async Task<bool> CheckAndUpdateFunnelStatusAsync(int port = 5001)
         {
+            if (!await _funnelCheckLock.WaitAsync(0))
+                return IsFunnelActive;
+
             try
             {
+                string? prevUrl = PublicUrl;
+                bool prevFunnel = IsFunnelActive;
                 string? selfDns = await GetSelfDnsUrlAsync();
                 string? discovered = await DiscoverFunnelUrlAsync(selfDns);
                 if (!string.IsNullOrEmpty(discovered))
                 {
+                    bool changed = !string.Equals(prevUrl, discovered, StringComparison.OrdinalIgnoreCase) || !prevFunnel;
                     PublicUrl = discovered;
                     IsFunnelActive = true;
-                    SaveConfig();
-                    StateChanged?.Invoke();
+                    if (changed)
+                    {
+                        SaveConfig();
+                        StateChanged?.Invoke();
+                    }
                     return true;
                 }
 
@@ -661,6 +671,10 @@ namespace Nexus.Services
                 }
             }
             catch { }
+            finally
+            {
+                _funnelCheckLock.Release();
+            }
             return IsFunnelActive;
         }
 

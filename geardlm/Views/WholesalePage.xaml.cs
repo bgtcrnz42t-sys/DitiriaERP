@@ -61,6 +61,7 @@ namespace Nexus.Views
         private string _categoryFilter = "";
         private bool _lowStockOnly = false;
         private bool _soldeOnly = false;
+        private bool _isDiscountEnabled = true;
 
         private bool _isLoading;
         private readonly SemaphoreSlim _loadLock = new(1, 1);
@@ -95,11 +96,38 @@ namespace Nexus.Views
         private async void WholesalePage_Loaded(object sender, RoutedEventArgs e)
         {
             _stockRefreshTimer.Start();
+            await ApplyDiscountSettingAsync();
             await InitializeAsync();
             txtShortcutsMarquee.Text = Models.DeveloperInfo.DevMarquee;
             txtSearchProduct.Focus();
             InitPriceTypeCombo();
             ApplyFilterVisibility();
+        }
+
+        private async Task ApplyDiscountSettingAsync()
+        {
+            try
+            {
+                bool enabled = await DatabaseService.IsDiscountEnabledAsync();
+                _isDiscountEnabled = enabled;
+                if (btnFilterSolde != null)
+                    btnFilterSolde.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+                if (!enabled && _soldeOnly)
+                {
+                    _soldeOnly = false;
+                    UpdateSoldeFilterButtonVisual();
+                }
+                foreach (var prod in _allProducts)
+                    prod.DiscountFeaturesEnabled = enabled;
+                foreach (var cart in _selectedProducts)
+                {
+                    cart.DiscountFeaturesEnabled = enabled;
+                    if (!enabled && cart.DiscountPercent != 0m)
+                        cart.DiscountPercent = 0m;
+                }
+                UpdateTotalLabelsOnly();
+            }
+            catch { }
         }
 
         private void ApplyFilterVisibility()
@@ -127,6 +155,7 @@ namespace Nexus.Views
             if (!IsLoaded) return;
             try
             {
+                await ApplyDiscountSettingAsync();
                 await LoadCustomersAsync();
                 await RefreshStockIfChangedAsync();
             }
@@ -197,7 +226,25 @@ namespace Nexus.Views
                 }
             }
 
-            public bool HasActiveSolde => SalesService.IsSoldeActive(SoldePct, SoldeEnd);
+            private bool _discountFeaturesEnabled = true;
+            public bool DiscountFeaturesEnabled
+            {
+                get => _discountFeaturesEnabled;
+                set
+                {
+                    if (_discountFeaturesEnabled != value)
+                    {
+                        _discountFeaturesEnabled = value;
+                        OnPropertyChanged(nameof(DiscountFeaturesEnabled));
+                        OnPropertyChanged(nameof(HasActiveSolde));
+                        OnPropertyChanged(nameof(SoldeBadgeText));
+                        OnPropertyChanged(nameof(CurrentPrice));
+                        OnPropertyChanged(nameof(ShowCatalogStrikethrough));
+                    }
+                }
+            }
+
+            public bool HasActiveSolde => DiscountFeaturesEnabled && SalesService.IsSoldeActive(SoldePct, SoldeEnd);
             public string SoldeBadgeText => HasActiveSolde ? string.Format(Strings.solde_badge_fmt, SoldePct) : "";
 
             public decimal CatalogPrice => PriceType switch
@@ -268,6 +315,22 @@ namespace Nexus.Views
             public decimal PrixDetail { get; set; }
             public decimal Prix3 { get; set; }
             public decimal Prix4 { get; set; }
+
+            private bool _discountFeaturesEnabled = true;
+            public bool DiscountFeaturesEnabled
+            {
+                get => _discountFeaturesEnabled;
+                set
+                {
+                    if (_discountFeaturesEnabled != value)
+                    {
+                        _discountFeaturesEnabled = value;
+                        OnPropertyChanged(nameof(DiscountFeaturesEnabled));
+                        OnPropertyChanged(nameof(HasDiscount));
+                    }
+                }
+            }
+
             private string _priceType = "PrixGros";
             public string PriceType
             {
@@ -384,7 +447,7 @@ namespace Nexus.Views
             };
 
             public decimal CurrentPrice => SalesService.ComputeDiscountedUnitPrice(CatalogUnitPrice, DiscountPercent);
-            public bool HasDiscount => DiscountPercent > 0m && CurrentPrice < CatalogUnitPrice;
+            public bool HasDiscount => DiscountFeaturesEnabled && DiscountPercent > 0m && CurrentPrice < CatalogUnitPrice;
             public bool IsBelowCost => PrixAchat > 0m && CurrentPrice < PrixAchat;
             public decimal Montant => CurrentPrice * SelectedQuant;
             public decimal LineSavings => Math.Max(0m, (CatalogUnitPrice - CurrentPrice) * SelectedQuant);
@@ -588,9 +651,10 @@ namespace Nexus.Views
 
                     var lookup = new Dictionary<int, ProductItem>(pageIds.Count);
                     string activeTier = cmbPriceType?.SelectedValue?.ToString() ?? "PrixDetail";
+                    bool discOn = _isDiscountEnabled;
                     foreach (DataRow row in dt.Rows)
                     {
-                        var item = BuildProduct(row, activeTier);
+                        var item = BuildProduct(row, activeTier, discOn);
                         lookup[item.ID_Article] = item;
                     }
                     foreach (int id in pageIds)
@@ -673,11 +737,12 @@ namespace Nexus.Views
             if (generation != _loadGeneration) return;
 
             string activeTier = cmbPriceType?.SelectedValue?.ToString() ?? "PrixDetail";
+            bool discOn = _isDiscountEnabled;
             var products = await Task.Run(() =>
             {
                 var list = new List<ProductItem>(dt.Rows.Count);
                 foreach (DataRow row in dt.Rows)
-                    list.Add(BuildProduct(row, activeTier));
+                    list.Add(BuildProduct(row, activeTier, discOn));
                 return list;
             });
 
@@ -730,7 +795,7 @@ namespace Nexus.Views
         private static string ToStr(object? v) => v is null || v == DBNull.Value ? string.Empty : Convert.ToString(v) ?? string.Empty;
         private static decimal ToDec(object? v) => v is null || v == DBNull.Value ? 0m : Convert.ToDecimal(v);
 
-        private static ProductItem BuildProduct(DataRow row, string priceType = "PrixDetail")
+        private static ProductItem BuildProduct(DataRow row, string priceType = "PrixDetail", bool discountFeaturesEnabled = true)
         {
             byte[]? imageData = null;
             if (row["Imag"] is byte[] imgBytes && imgBytes.Length > 0)
@@ -760,6 +825,7 @@ namespace Nexus.Views
                 Prix4 = row.Table.Columns.Contains("Prix_4") && row["Prix_4"] != DBNull.Value ? Convert.ToDecimal(row["Prix_4"]) : 0,
                 SoldePct = soldePct,
                 SoldeEnd = soldeEnd,
+                DiscountFeaturesEnabled = discountFeaturesEnabled,
                 PriceType = priceType,
                 ImageData = imageData
             };
@@ -1244,7 +1310,7 @@ namespace Nexus.Views
                 DataTable dt = await DatabaseService.QueryAsync(query, new[] { new FbParameter("@c", code) });
                 if (dt.Rows.Count == 0) return null;
                 string activeTier = cmbPriceType?.SelectedValue?.ToString() ?? "PrixDetail";
-                return BuildProduct(dt.Rows[0], activeTier);
+                return BuildProduct(dt.Rows[0], activeTier, _isDiscountEnabled);
             }
             catch (Exception ex)
             {
@@ -1475,7 +1541,7 @@ namespace Nexus.Views
             }
 
             string priceType = cmbPriceType.SelectedValue?.ToString() ?? "PrixGros";
-            decimal initialDiscount = selected.HasActiveSolde ? selected.SoldePct : 0m;
+            decimal initialDiscount = (_isDiscountEnabled && selected.HasActiveSolde) ? selected.SoldePct : 0m;
             _selectedProducts.Add(new SelectedProductItem
             {
                 ID_Article = selected.ID_Article,
@@ -1494,6 +1560,7 @@ namespace Nexus.Views
                 PriceType = priceType,
                 MaxStock = selected.Quant,
                 SelectedQuant = 1,
+                DiscountFeaturesEnabled = _isDiscountEnabled,
                 DiscountPercent = initialDiscount,
                 OnCartPricingChanged = UpdateTotalLabelsOnly
             });
@@ -1514,7 +1581,7 @@ namespace Nexus.Views
             decimal totalSavings = _selectedProducts.Sum(p => p.LineSavings);
             if (pnlTotalSavings != null && lblTotalSavings != null)
             {
-                if (totalSavings > 0.005m)
+                if (_isDiscountEnabled && totalSavings > 0.005m)
                 {
                     pnlTotalSavings.Visibility = Visibility.Visible;
                     lblTotalSavings.Text = string.Format(Strings.solde_savings_fmt, totalSavings);

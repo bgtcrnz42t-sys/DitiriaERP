@@ -189,6 +189,10 @@ namespace Nexus.Views
                     if (colDialogPrix4 != null)
                         colDialogPrix4.Width = showP4 ? new GridLength(1, System.Windows.GridUnitType.Star) : new GridLength(0);
                 }
+
+                bool discountOn = await DatabaseService.IsDiscountEnabledAsync();
+                if (pnlSoldeRow != null)
+                    pnlSoldeRow.Visibility = discountOn ? Visibility.Visible : Visibility.Collapsed;
             }
             catch
             {

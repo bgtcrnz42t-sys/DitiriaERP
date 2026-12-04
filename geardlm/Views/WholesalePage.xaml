@@ -685,7 +685,8 @@
                                                     <TextBlock Text="{Binding Montant, StringFormat={}{0:N0} DA}" Foreground="#0F172A" FontWeight="Bold" FontSize="11" VerticalAlignment="Center"/>
                                                 </StackPanel>
 
-                                                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                                           Visibility="{Binding DiscountFeaturesEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
                                                     <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="6" Padding="4,1" Margin="0,0,4,0" VerticalAlignment="Center">
                                                         <StackPanel Orientation="Horizontal">
                                                             <TextBox Text="{Binding DiscountPercentInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
