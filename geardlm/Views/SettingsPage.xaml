@@ -805,6 +805,16 @@
                             <TextBlock Text="{x:Static res:Strings.settings_tab_finance}" Style="{StaticResource SectionHeader}"/>
                             <TextBlock Text="{x:Static res:Strings.settings_finance_desc}" Style="{StaticResource SectionSubHeader}"/>
 
+                            <!-- Discount / Solde Policy Toggle (Prominent at top of Finance tab) -->
+                            <Border x:Name="pnlDiscountPolicy" Background="#FFF7ED" BorderBrush="#FED7AA" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <CheckBox x:Name="chkEnableDiscount" Content="{x:Static res:Strings.settings_enable_discount_label}"
+                                              FontWeight="Bold" FontSize="12.5" Foreground="#9A3412" IsChecked="True"/>
+                                    <TextBlock Text="{x:Static res:Strings.settings_enable_discount_desc}" FontSize="11" Foreground="#C2410C"
+                                               TextWrapping="Wrap" Margin="24,3,0,0"/>
+                                </StackPanel>
+                            </Border>
+
                             <Grid x:Name="creditSettingsSection" Margin="0,0,0,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
@@ -842,16 +852,6 @@
                                     <ComboBoxItem Content="{x:Static res:Strings.settings_credit_policy_strict}"/>
                                 </ComboBox>
                             </StackPanel>
-
-                            <!-- Discount / Solde Policy Toggle -->
-                            <Border x:Name="pnlDiscountPolicy" Background="#FFF7ED" BorderBrush="#FED7AA" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,16">
-                                <StackPanel>
-                                    <CheckBox x:Name="chkEnableDiscount" Content="{x:Static res:Strings.settings_enable_discount_label}"
-                                              FontWeight="Bold" FontSize="12.5" Foreground="#9A3412" IsChecked="True"/>
-                                    <TextBlock Text="{x:Static res:Strings.settings_enable_discount_desc}" FontSize="11" Foreground="#C2410C"
-                                               TextWrapping="Wrap" Margin="24,3,0,0"/>
-                                </StackPanel>
-                            </Border>
 
                             <!-- Customer Debt Reminder Message Template -->
                             <StackPanel x:Name="pnlDebtReminderTemplate" Margin="0,0,0,16">
