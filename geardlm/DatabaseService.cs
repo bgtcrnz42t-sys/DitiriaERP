@@ -469,9 +469,15 @@ namespace Nexus
         /// Ensures AppSettings has columns for credit ceiling policy and expiry alert days.
         /// Also ensures Stock table has DATE_PEREMPTION. Idempotent.
         /// </summary>
+        private static volatile bool _alertColsEnsured;
+        private static volatile bool _supplierColsEnsured;
+        private static volatile bool _printColsEnsured;
+        private static volatile bool _mobileDevicesTableEnsured;
+        private static volatile bool _gmailColsEnsured;
+
         public static void EnsureAlertSettingsColumns()
         {
-            if (string.IsNullOrEmpty(ConnStr)) return;
+            if (_alertColsEnsured || string.IsNullOrEmpty(ConnStr)) return;
             try
             {
                 using var conn = new FbConnection(ConnStr);
@@ -482,6 +488,7 @@ namespace Nexus
                 ExecIgnore(conn, "ALTER TABLE AppSettings ADD OwnerName VARCHAR(150)");
                 ExecIgnore(conn, "ALTER TABLE AppSettings ADD EnableDiscount SMALLINT DEFAULT 1");
                 ExecIgnore(conn, "ALTER TABLE Stock ADD DATE_PEREMPTION DATE");
+                _alertColsEnsured = true;
             }
             catch
             {
@@ -522,7 +529,7 @@ namespace Nexus
         /// </summary>
         public static void EnsureSupplierSettingsColumns()
         {
-            if (string.IsNullOrEmpty(ConnStr)) return;
+            if (_supplierColsEnsured || string.IsNullOrEmpty(ConnStr)) return;
             try
             {
                 using var conn = new FbConnection(ConnStr);
@@ -530,6 +537,7 @@ namespace Nexus
                 ExecIgnore(conn, "ALTER TABLE AppSettings ADD SupplierOrderTemplate VARCHAR(2000)");
                 ExecIgnore(conn, "ALTER TABLE AppSettings ADD SupplierStatementTemplate VARCHAR(2000)");
                 ExecIgnore(conn, "ALTER TABLE Fournisseurs ADD Email VARCHAR(150)");
+                _supplierColsEnsured = true;
             }
             catch { }
         }
@@ -539,12 +547,13 @@ namespace Nexus
         /// </summary>
         public static void EnsurePrintSettingsColumn()
         {
-            if (string.IsNullOrEmpty(ConnStr)) return;
+            if (_printColsEnsured || string.IsNullOrEmpty(ConnStr)) return;
             try
             {
                 using var conn = new FbConnection(ConnStr);
                 conn.Open();
                 ExecIgnore(conn, "ALTER TABLE AppSettings ADD PrintSettingsJson BLOB SUB_TYPE TEXT");
+                _printColsEnsured = true;
             }
             catch { }
         }
@@ -555,7 +564,7 @@ namespace Nexus
         /// </summary>
         public static void EnsureMobileDevicesTable()
         {
-            if (string.IsNullOrEmpty(ConnStr)) return;
+            if (_mobileDevicesTableEnsured || string.IsNullOrEmpty(ConnStr)) return;
             try
             {
                 using var conn = new FbConnection(ConnStr);
@@ -570,6 +579,7 @@ namespace Nexus
                     IsAuthorized SMALLINT DEFAULT 1
                 )";
                 cmd.ExecuteNonQuery();
+                _mobileDevicesTableEnsured = true;
             }
             catch
             {
@@ -583,6 +593,7 @@ namespace Nexus
                     ExecIgnore(conn2, "ALTER TABLE MobileDevices ADD ConnectedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP");
                     ExecIgnore(conn2, "ALTER TABLE MobileDevices ADD LastActivity TIMESTAMP");
                     ExecIgnore(conn2, "ALTER TABLE MobileDevices ADD IsAuthorized SMALLINT DEFAULT 1");
+                    _mobileDevicesTableEnsured = true;
                 }
                 catch { }
             }
@@ -703,6 +714,7 @@ namespace Nexus
                         new FbParameter("@id", deviceId)
                     },
                     suppressErrorDialog: true);
+                ApiHostService.InvalidateDeviceAuthCache(deviceId);
                 return true;
             }
             catch { return false; }
@@ -718,6 +730,7 @@ namespace Nexus
                     "DELETE FROM MobileDevices WHERE DeviceID = @id",
                     new[] { new FbParameter("@id", deviceId) },
                     suppressErrorDialog: true);
+                ApiHostService.InvalidateDeviceAuthCache(deviceId);
                 return true;
             }
             catch { return false; }
@@ -1460,6 +1473,10 @@ namespace Nexus
             public bool InvoiceShowPriceHtColumn { get; set; }
             public bool InvoiceShowTvaRateColumn { get; set; }
             public bool InvoiceSaleTotalTtc { get; set; }
+
+            // Local Mobile thermal ESC/POS printer config synced cleanly without loss
+            public string ThermalPrinterIp { get; set; } = "192.168.1.200";
+            public string ThermalPrinterPort { get; set; } = "9100";
         }
 
 private static byte[]? ResizeImageForReport(byte[]? imageBytes, int maxPixels)
@@ -1597,7 +1614,7 @@ private static byte[]? ResizeImageForReport(byte[]? imageBytes, int maxPixels)
 
         public static void EnsureGmailSettingsColumns()
         {
-            if (string.IsNullOrEmpty(ConnStr)) return;
+            if (_gmailColsEnsured || string.IsNullOrEmpty(ConnStr)) return;
             try
             {
                 using var conn = new FbConnection(ConnStr);
@@ -1607,6 +1624,7 @@ private static byte[]? ResizeImageForReport(byte[]? imageBytes, int maxPixels)
                 ExecIgnore(conn, "ALTER TABLE AppSettings ADD GmailSenderName VARCHAR(100)");
                 ExecIgnore(conn, "ALTER TABLE AppSettings ADD InvoiceMsgTemplate VARCHAR(2000)");
                 ExecIgnore(conn, "ALTER TABLE Clients ADD Email VARCHAR(150)");
+                _gmailColsEnsured = true;
             }
             catch { }
         }

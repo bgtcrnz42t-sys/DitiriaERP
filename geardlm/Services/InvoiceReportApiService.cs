@@ -143,13 +143,22 @@ namespace Nexus.Services
                         if (isTicket)
                         {
                             int widthMm = options?.ThermalPaperWidth ?? (invSettings.TicketWidth > 0 ? (int)invSettings.TicketWidth : 80);
-                            float pageWidth = widthMm == 58 ? 160f : 227f;
+                            float pageWidth = widthMm switch
+                            {
+                                58 => 160f,
+                                76 => 215f,
+                                _ => 227f
+                            };
                             float qrSize = invSettings.QrSize;
 
                             var doc = new ThermalTicketReport(items, shop,
                                 () => Resources.Strings.sales_report_invoice_title,
                                 () => string.Format(Resources.Strings.sales_report_invoice_detail_format, invNo),
                                 pageWidth: pageWidth, qrSize: qrSize);
+                            doc.ShowDebtSummary = options?.ShowDebtSummary ?? invSettings.ShowDebtSummary;
+                            doc.ShowPriceHtColumn = options?.ShowPriceHt ?? invSettings.OperationShowPriceHtColumn;
+                            doc.ShowTvaRateColumn = options?.ShowTvaRate ?? invSettings.OperationShowTvaRateColumn;
+                            doc.SaleTotalTtc = options?.SaleTotalTtc ?? invSettings.OperationSaleTotalTtc;
                             return doc.GeneratePdf();
                         }
                         else

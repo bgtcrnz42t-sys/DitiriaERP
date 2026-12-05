@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
@@ -15,6 +16,7 @@ using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Routing;
 using FirebirdSql.Data.FirebirdClient;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +30,68 @@ namespace Nexus.Services
         public static int ActivePort { get; private set; } = 5001;
         private static readonly string PortFile = Path.Combine(DatabaseService.DataDir, "api_port.json");
         private static readonly ConcurrentDictionary<string, (int Count, DateTime WindowStart)> _rateLimits = new();
+
+        private static readonly JsonSerializerOptions _caseInsensitiveJsonOpts = new() { PropertyNameCaseInsensitive = true };
+
+        private sealed record CachedDeviceAuth(bool IsAuthorized, DateTime CachedUtc, DateTime LastActivityFlushUtc);
+        private static readonly ConcurrentDictionary<string, CachedDeviceAuth> _deviceAuthCache = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly TimeSpan DeviceAuthCacheTtl = TimeSpan.FromSeconds(60);
+        private static readonly TimeSpan DeviceActivityFlushInterval = TimeSpan.FromSeconds(60);
+
+        public static void InvalidateDeviceAuthCache(string? deviceId = null)
+        {
+            if (string.IsNullOrWhiteSpace(deviceId))
+                _deviceAuthCache.Clear();
+            else
+                _deviceAuthCache.TryRemove(deviceId.Trim(), out _);
+        }
+
+        /// <summary>
+        /// Checks device authorization using a 60s TTL in-memory cache (with optional injectable lookup for unit tests)
+        /// and debounces LastActivity SQL updates to at most once every 60s per device.
+        /// </summary>
+        public static bool IsDeviceAuthorizedCached(
+            string deviceId,
+            out bool shouldFlushActivity,
+            Func<string, bool>? lookupAuthorized = null,
+            DateTime? utcNow = null)
+        {
+            shouldFlushActivity = false;
+            string id = deviceId.Trim();
+            if (string.IsNullOrEmpty(id)) return true;
+
+            DateTime now = utcNow ?? DateTime.UtcNow;
+
+            if (_deviceAuthCache.TryGetValue(id, out var cached) && now - cached.CachedUtc < DeviceAuthCacheTtl)
+            {
+                if (cached.IsAuthorized && now - cached.LastActivityFlushUtc >= DeviceActivityFlushInterval)
+                {
+                    var updated = cached with { LastActivityFlushUtc = now };
+                    if (_deviceAuthCache.TryUpdate(id, updated, cached))
+                        shouldFlushActivity = true;
+                }
+                return cached.IsAuthorized;
+            }
+
+            bool authorized = lookupAuthorized != null
+                ? lookupAuthorized(id)
+                : QueryDeviceAuthorizedFromDb(id);
+
+            shouldFlushActivity = authorized;
+            _deviceAuthCache[id] = new CachedDeviceAuth(authorized, now, authorized ? now : DateTime.MinValue);
+            return authorized;
+        }
+
+        private static bool QueryDeviceAuthorizedFromDb(string devId)
+        {
+            var devDt = DatabaseService.Query(
+                "SELECT FIRST 1 IsAuthorized FROM MobileDevices WHERE DeviceID = @id",
+                new[] { new FbParameter("@id", devId) },
+                suppressErrorDialog: true);
+            return devDt.Rows.Count > 0 &&
+                   devDt.Rows[0]["IsAuthorized"] != DBNull.Value &&
+                   Convert.ToInt32(devDt.Rows[0]["IsAuthorized"]) == 1;
+        }
 
         public static bool CheckRateLimit(string clientIp, int maxRequestsPerMinute)
         {
@@ -167,6 +231,20 @@ namespace Nexus.Services
             string localIp = GetLocalIpAddress();
             string baseUrl = $"https://{localIp}:{port}";
 
+            // Warm schema migrations once at startup rather than inside request handlers
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    DatabaseService.EnsureAlertSettingsColumns();
+                    DatabaseService.EnsureSupplierSettingsColumns();
+                    DatabaseService.EnsureGmailSettingsColumns();
+                    DatabaseService.EnsurePrintSettingsColumn();
+                    DatabaseService.EnsureMobileDevicesTable();
+                }
+                catch { }
+            });
+
             return Host.CreateDefaultBuilder()
                 .ConfigureWebHostDefaults(webBuilder =>
                 {
@@ -180,6 +258,18 @@ namespace Nexus.Services
 
                     webBuilder.ConfigureServices(services =>
                     {
+                        services.AddResponseCompression(options =>
+                        {
+                            options.EnableForHttps = true;
+                            options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(new[]
+                            {
+                                "application/json",
+                                "application/json; charset=utf-8"
+                            });
+                        });
+                        services.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
+                        services.Configure<GzipCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
+
                         services.AddCors(options =>
                         {
                             options.AddPolicy("MobileLocalOnly", policy =>
@@ -195,6 +285,7 @@ namespace Nexus.Services
 
                     webBuilder.Configure(app =>
                     {
+                        app.UseResponseCompression();
                         app.UseCors("MobileLocalOnly");
                         app.UseRouting();
 
@@ -246,40 +337,36 @@ namespace Nexus.Services
                                 return;
                             }
 
-                            // If the mobile app sends X-Device-Id, verify it has not been revoked in MobileDevices
+                            // Verify device authorization via 60s TTL cache + 60s debounced LastActivity update
                             if (context.Request.Headers.TryGetValue("X-Device-Id", out var deviceHeader))
                             {
                                 string devId = deviceHeader.ToString().Trim();
                                 if (!string.IsNullOrEmpty(devId))
                                 {
-                                    var devDt = DatabaseService.Query(
-                                        "SELECT FIRST 1 IsAuthorized FROM MobileDevices WHERE DeviceID = @id",
-                                        new[] { new FbParameter("@id", devId) },
-                                        suppressErrorDialog: true);
-                                    if (devDt.Rows.Count == 0 ||
-                                        devDt.Rows[0]["IsAuthorized"] == DBNull.Value ||
-                                        Convert.ToInt32(devDt.Rows[0]["IsAuthorized"]) != 1)
+                                    if (!IsDeviceAuthorizedCached(devId, out bool shouldFlushActivity))
                                     {
                                         context.Response.StatusCode = 403;
                                         await context.Response.WriteAsync("Appareil non autorisé ou déconnecté.");
                                         return;
                                     }
 
-                                    // Update last activity timestamp asynchronously
-                                    _ = Task.Run(() =>
+                                    if (shouldFlushActivity)
                                     {
-                                        try
+                                        _ = Task.Run(() =>
                                         {
-                                            DatabaseService.Execute(
-                                                "UPDATE MobileDevices SET LastActivity = @now WHERE DeviceID = @id",
-                                                new[] {
-                                                    new FbParameter("@now", DateTime.Now),
-                                                    new FbParameter("@id", devId)
-                                                },
-                                                suppressErrorDialog: true);
-                                        }
-                                        catch { }
-                                    });
+                                            try
+                                            {
+                                                DatabaseService.Execute(
+                                                    "UPDATE MobileDevices SET LastActivity = @now WHERE DeviceID = @id",
+                                                    new[] {
+                                                        new FbParameter("@now", DateTime.Now),
+                                                        new FbParameter("@id", devId)
+                                                    },
+                                                    suppressErrorDialog: true);
+                                            }
+                                            catch { }
+                                        });
+                                    }
                                 }
                             }
 
@@ -339,6 +426,7 @@ namespace Nexus.Services
                                                 new FbParameter("@now", now)
                                             },
                                             suppressErrorDialog: true);
+                                        InvalidateDeviceAuthCache(deviceId);
                                     }
 
                                     string effectiveServer = baseUrl;
@@ -402,6 +490,7 @@ namespace Nexus.Services
                                                 new FbParameter("@now", now)
                                             },
                                             suppressErrorDialog: true);
+                                        InvalidateDeviceAuthCache(deviceId);
                                     }
                                     catch { }
                                 }
@@ -807,12 +896,29 @@ namespace Nexus.Services
                                 await context.Response.WriteAsync(json);
                             });
                             MapJsonPost(endpoints, "/api/settings/messaging-templates", body => HandleMessagingTemplatesRequestAsync("POST", body));
+                            endpoints.MapGet("/api/settings/columns", async context =>
+                            {
+                                var (statusCode, json) = HandleColumnVisibilitySettingsRequest("GET", "");
+                                context.Response.StatusCode = statusCode;
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                await context.Response.WriteAsync(json);
+                            });
+                            MapJsonPost(endpoints, "/api/settings/columns", body => Task.FromResult(HandleColumnVisibilitySettingsRequest("POST", body)));
+                            endpoints.MapGet("/api/settings/license", async context =>
+                            {
+                                var (statusCode, json) = HandleLicenseStatusGet();
+                                context.Response.StatusCode = statusCode;
+                                context.Response.ContentType = "application/json; charset=utf-8";
+                                await context.Response.WriteAsync(json);
+                            });
 
                             // Supplier Orders (Bon de Commande Fournisseur)
                             MapJsonGet(endpoints, "/api/orders/list", qs => HandleOrdersListAsync(qs));
                             MapJsonGet(endpoints, "/api/orders/details", qs => HandleOrderDetailsAsync(qs));
                             MapJsonGet(endpoints, "/api/orders/products", qs => HandleOrderProductsAsync(qs));
                             MapJsonGet(endpoints, "/api/orders/low-stock", qs => HandleOrderLowStockAsync(qs));
+                            MapJsonGet(endpoints, "/api/dashboard/summary", qs => HandleDashboardSummaryAsync(qs));
+                            MapJsonGet(endpoints, "/api/notifications/feed", qs => HandleNotificationsFeedAsync(qs));
                             MapJsonPost(endpoints, "/api/orders/save", HandleSaveOrderApiAsync);
                             MapJsonPost(endpoints, "/api/orders/status", HandleOrderStatusApiAsync);
                             MapJsonPost(endpoints, "/api/orders/delete", HandleDeleteOrderApiAsync);
@@ -936,6 +1042,7 @@ namespace Nexus.Services
                                 new FbParameter("@now", now)
                             },
                             suppressErrorDialog: true);
+                        InvalidateDeviceAuthCache(deviceId);
                     }
                     catch { }
                 }
@@ -1201,6 +1308,16 @@ namespace Nexus.Services
                 return await HandleCentralBackupAsync();
             }
 
+            if (path.Equals("/api/settings/columns", StringComparison.OrdinalIgnoreCase))
+            {
+                return HandleColumnVisibilitySettingsRequest(method, body);
+            }
+
+            if (path.Equals("/api/settings/license", StringComparison.OrdinalIgnoreCase))
+            {
+                return HandleLicenseStatusGet();
+            }
+
             // 8. Mobile Authentication & Password Management
             if (path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase) &&
                 method.Equals("POST", StringComparison.OrdinalIgnoreCase))
@@ -1268,8 +1385,12 @@ namespace Nexus.Services
                 return await HandleMessagingTemplatesRequestAsync(method, body);
             }
 
-            // 11. Supplier Orders & Templates (Cloud Parity)
+            // 11. Dashboard, Notifications & Supplier Orders (Cloud Parity)
             var qsMap = ParseQueryString(query);
+            if (path.Equals("/api/dashboard/summary", StringComparison.OrdinalIgnoreCase))
+                return await HandleDashboardSummaryAsync(qsMap);
+            if (path.Equals("/api/notifications/feed", StringComparison.OrdinalIgnoreCase))
+                return await HandleNotificationsFeedAsync(qsMap);
             if (path.Equals("/api/orders/list", StringComparison.OrdinalIgnoreCase))
                 return await HandleOrdersListAsync(qsMap);
             if (path.Equals("/api/orders/details", StringComparison.OrdinalIgnoreCase))
@@ -1567,6 +1688,661 @@ namespace Nexus.Services
             }
         }
 
+        private static string NormalizeUserRole(string? role)
+        {
+            return (role ?? "").Trim() switch
+            {
+                var r when r.Equals("Admin", StringComparison.OrdinalIgnoreCase) => "Admin",
+                var r when r.Equals("Seller", StringComparison.OrdinalIgnoreCase) => "Seller",
+                var r when r.Equals("StockManager", StringComparison.OrdinalIgnoreCase) => "StockManager",
+                var r when r.Equals("Accountant", StringComparison.OrdinalIgnoreCase) => "Accountant",
+                _ => "User"
+            };
+        }
+
+        private static (int StatusCode, string Json) HandleColumnVisibilitySettingsRequest(string method, string body)
+        {
+            try
+            {
+                if (method.Equals("POST", StringComparison.OrdinalIgnoreCase))
+                {
+                    var req = TryDeserialize<ColumnVisibilityApiDto>(body);
+                    if (req == null) return JsonError(400, "Invalid column visibility payload");
+
+                    var hiddenSet = new HashSet<string>(
+                        (req.HiddenColumns ?? new List<string>()).Where(k => !string.IsNullOrWhiteSpace(k)).Select(k => k.Trim()),
+                        StringComparer.OrdinalIgnoreCase);
+
+                    // Enforce same Desktop invariants: Designation/PrixAchat/Quant always visible;
+                    // Reference and CodeBarres cannot both be hidden; Stock_Expiry visible if ExpiryAlertsEnabled.
+                    hiddenSet.Remove("Stock_Designation");
+                    hiddenSet.Remove("Stock_PrixAchat");
+                    hiddenSet.Remove("Stock_Quant");
+                    if (hiddenSet.Contains("Stock_Reference") && hiddenSet.Contains("Stock_CodeBarres"))
+                        hiddenSet.Remove("Stock_Reference");
+                    if (!hiddenSet.Contains("ExpiryAlertsEnabled"))
+                        hiddenSet.Remove("Stock_Expiry");
+
+                    string[] allKeys =
+                    {
+                        "Stock_Reference", "Stock_CodeBarres", "Stock_Designation", "Stock_Marque",
+                        "Stock_Category", "Stock_PrixAchat", "Stock_PrixGros", "Stock_PrixDetail",
+                        "Stock_StockMin", "Stock_Unit", "Stock_Quant", "Stock_TVA",
+                        "Stock_Expiry", "ExpiryAlertsEnabled"
+                    };
+
+                    var prefs = new Dictionary<string, bool>(allKeys.Length);
+                    foreach (string k in allKeys)
+                        prefs[k] = !hiddenSet.Contains(k);
+
+                    DatabaseService.SaveColumnVisibility(prefs);
+
+                    if (req.ExpiryAlertDays.HasValue && req.ExpiryAlertDays.Value > 0)
+                    {
+                        DatabaseService.Execute(
+                            "UPDATE AppSettings SET ExpiryAlertDays = @days WHERE ID = 1",
+                            new[] { new FbParameter("@days", req.ExpiryAlertDays.Value) },
+                            suppressErrorDialog: true);
+                    }
+
+                    return (200, JsonSerializer.Serialize(new { success = true }));
+                }
+
+                var currentHidden = DatabaseService.LoadColumnVisibility();
+                var hiddenList = currentHidden
+                    .Where(kv => !kv.Value && !string.IsNullOrWhiteSpace(kv.Key))
+                    .Select(kv => kv.Key)
+                    .ToList();
+
+                int alertDays = 7;
+                try
+                {
+                    var expDt = DatabaseService.Query("SELECT FIRST 1 ExpiryAlertDays FROM AppSettings ORDER BY ID", suppressErrorDialog: true);
+                    if (expDt.Rows.Count > 0 && expDt.Columns.Contains("ExpiryAlertDays") && expDt.Rows[0]["ExpiryAlertDays"] != DBNull.Value)
+                    {
+                        int parsed = Convert.ToInt32(expDt.Rows[0]["ExpiryAlertDays"]);
+                        if (parsed > 0) alertDays = parsed;
+                    }
+                }
+                catch { }
+
+                return (200, JsonSerializer.Serialize(new
+                {
+                    success = true,
+                    hiddenColumns = hiddenList,
+                    expiryAlertDays = alertDays
+                }));
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("ApiColumnSettings", "Column visibility request failed.", ex);
+                return JsonError(500, ex.Message);
+            }
+        }
+
+        private static (int StatusCode, string Json) HandleLicenseStatusGet()
+        {
+            try
+            {
+                return (200, JsonSerializer.Serialize(new
+                {
+                    success = true,
+                    status = LicenseService.Status.ToString(),
+                    isActivated = LicenseService.IsActivated,
+                    daysRemaining = LicenseService.DaysRemaining,
+                    licenseType = LicenseService.LicenseType,
+                    hwid = LicenseService.HWID
+                }));
+            }
+            catch (Exception ex)
+            {
+                return JsonError(500, ex.Message);
+            }
+        }
+
+        private static decimal SafeRowDecimal(DataRow r, string col)
+            => r.Table.Columns.Contains(col) && r[col] != DBNull.Value && decimal.TryParse(r[col].ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0m;
+
+        private static int SafeRowInt(DataRow r, string col)
+            => r.Table.Columns.Contains(col) && r[col] != DBNull.Value ? Convert.ToInt32(r[col]) : 0;
+
+        private static long SafeRowLong(DataRow r, string col)
+            => r.Table.Columns.Contains(col) && r[col] != DBNull.Value ? Convert.ToInt64(Math.Floor(Convert.ToDouble(r[col]))) : 0L;
+
+        private static string SafeRowStr(DataRow r, string col)
+            => r.Table.Columns.Contains(col) && r[col] != DBNull.Value ? (r[col]?.ToString() ?? "") : "";
+
+        private sealed class FeedTransactionItemDto
+        {
+            public int id { get; set; }
+            public string actionType { get; set; } = "";
+            public string operationType { get; set; } = "";
+            public string affectedId { get; set; } = "";
+            public string newValue { get; set; } = "";
+            public string createdAtIso { get; set; } = "";
+            public string userName { get; set; } = "";
+            public string invNo { get; set; } = "";
+            public string refName { get; set; } = "";
+            public string amountStr { get; set; } = "";
+            public string status { get; set; } = "";
+            public decimal systemQty { get; set; }
+            public decimal physicalQty { get; set; }
+            public DateTime SortUtc { get; set; }
+        }
+
+        private static List<FeedTransactionItemDto> BuildRecentTransactionsFeed(int top)
+        {
+            var items = new List<FeedTransactionItemDto>(top * 4);
+            static DateTime ParseDate(object? v)
+                => v != null && v != DBNull.Value && DateTime.TryParse(v.ToString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var dt)
+                    ? dt : DateTime.Now;
+
+            void AddLogRows(string sql, string actionType)
+            {
+                try
+                {
+                    var dt = DatabaseService.Query(sql, suppressErrorDialog: true);
+                    foreach (DataRow r in dt.Rows)
+                    {
+                        var created = ParseDate(r.Table.Columns.Contains("LogDate") ? r["LogDate"] : null);
+                        items.Add(new FeedTransactionItemDto
+                        {
+                            id = SafeRowInt(r, "ID_Log"),
+                            actionType = actionType,
+                            operationType = SafeRowStr(r, "OperationType"),
+                            affectedId = SafeRowStr(r, "AffectedID"),
+                            newValue = SafeRowStr(r, "NewValue"),
+                            createdAtIso = created.ToString("yyyy-MM-ddTHH:mm:ss"),
+                            userName = SafeRowStr(r, "UserName"),
+                            invNo = SafeRowStr(r, "InvNo"),
+                            refName = SafeRowStr(r, "RefName"),
+                            SortUtc = created
+                        });
+                    }
+                }
+                catch { }
+            }
+
+            AddLogRows($@"
+                SELECT FIRST {top} s.ID_Log, s.OperationType, s.AffectedID, s.NewValue, s.LogDate, u.FullName AS UserName,
+                       ad.N_Facture AS InvNo, f.Nom AS RefName
+                FROM SystemLogs s
+                LEFT JOIN Users u ON s.UserID = u.UserID
+                LEFT JOIN AchatDetails ad ON ad.IdDetail = s.AffectedID
+                LEFT JOIN Fournisseurs f ON ad.ID_Fournisseurs = f.ID_Fournisseurs
+                WHERE s.TableName = 'AchatDetails'
+                ORDER BY s.ID_Log DESC", "Achats");
+
+            AddLogRows($@"
+                SELECT FIRST {top} s.ID_Log, s.OperationType, s.AffectedID, s.NewValue, s.LogDate, u.FullName AS UserName,
+                       vd.N_Facture AS InvNo, c.Nom_Client AS RefName
+                FROM SystemLogs s
+                LEFT JOIN Users u ON s.UserID = u.UserID
+                LEFT JOIN VenteDetails vd ON vd.ID_Detail = s.AffectedID
+                LEFT JOIN Clients c ON vd.ID_Client = c.ID_Client
+                WHERE s.TableName = 'VenteDetails'
+                ORDER BY s.ID_Log DESC", "Ventes");
+
+            AddLogRows($@"
+                SELECT FIRST {top} s.ID_Log, s.OperationType, s.AffectedID, s.NewValue, s.LogDate, u.FullName AS UserName,
+                       c.Nom_Client AS RefName
+                FROM SystemLogs s
+                LEFT JOIN Users u ON s.UserID = u.UserID
+                LEFT JOIN Clients c ON c.ID_Client = s.AffectedID
+                WHERE s.TableName = 'Clients'
+                ORDER BY s.ID_Log DESC", "Clients");
+
+            AddLogRows($@"
+                SELECT FIRST {top} s.ID_Log, s.OperationType, s.AffectedID, s.NewValue, s.LogDate, u.FullName AS UserName,
+                       f.Nom AS RefName
+                FROM SystemLogs s
+                LEFT JOIN Users u ON s.UserID = u.UserID
+                LEFT JOIN Fournisseurs f ON f.ID_Fournisseurs = s.AffectedID
+                WHERE s.TableName = 'Fournisseurs'
+                ORDER BY s.ID_Log DESC", "Fournisseurs");
+
+            AddLogRows($@"
+                SELECT FIRST {top} s.ID_Log, s.OperationType, s.AffectedID, s.NewValue, s.LogDate, u.FullName AS UserName,
+                       st.Designation AS RefName
+                FROM SystemLogs s
+                LEFT JOIN Users u ON s.UserID = u.UserID
+                LEFT JOIN Stock st ON st.ID_Article = s.AffectedID
+                WHERE s.TableName = 'Stock'
+                ORDER BY s.ID_Log DESC", "Stock");
+
+            void AddPaymentRows(string sql, bool isCustomer)
+            {
+                try
+                {
+                    var dt = DatabaseService.Query(sql, suppressErrorDialog: true);
+                    foreach (DataRow r in dt.Rows)
+                    {
+                        var created = ParseDate(r["Date_Versement"]);
+                        items.Add(new FeedTransactionItemDto
+                        {
+                            id = SafeRowInt(r, "PaymentId"),
+                            actionType = isCustomer ? "CustomerPayment" : "SupplierPayment",
+                            refName = SafeRowStr(r, isCustomer ? "ClientName" : "FournisseurName"),
+                            amountStr = SafeRowStr(r, "Versement"),
+                            createdAtIso = created.ToString("yyyy-MM-ddTHH:mm:ss"),
+                            userName = SafeRowStr(r, "UserName"),
+                            SortUtc = created
+                        });
+                    }
+                }
+                catch { }
+            }
+
+            AddPaymentRows($@"
+                SELECT FIRST {top} cp.PaymentId, cp.Versement, cp.Date_Versement, c.Nom_Client AS ClientName, u.FullName AS UserName
+                FROM CustomerPayments cp
+                LEFT JOIN Clients c ON cp.ID_Client = c.ID_Client
+                LEFT JOIN Users u ON cp.UserID = u.UserID
+                ORDER BY cp.Date_Versement DESC", isCustomer: true);
+
+            AddPaymentRows($@"
+                SELECT FIRST {top} fp.PaymentId, fp.Versement, fp.Date_Versement, f.Nom AS FournisseurName, u.FullName AS UserName
+                FROM FournisseurPayments fp
+                LEFT JOIN Fournisseurs f ON fp.ID_Fournisseurs = f.ID_Fournisseurs
+                LEFT JOIN Users u ON fp.UserID = u.UserID
+                ORDER BY fp.Date_Versement DESC", isCustomer: false);
+
+            try
+            {
+                var dtInv = DatabaseService.Query($@"
+                    SELECT FIRST {top} i.Id_Inventaire, i.Status, i.Date_Inventaire, i.Systeme, i.Physique, u.FullName AS UserName
+                    FROM Inventaire i
+                    LEFT JOIN Users u ON i.UserID = u.UserID
+                    WHERE i.Status = 'Pending' OR i.Status IS NULL OR i.Status = ''
+                    ORDER BY i.Id_Inventaire DESC", suppressErrorDialog: true);
+                foreach (DataRow r in dtInv.Rows)
+                {
+                    var created = ParseDate(r["Date_Inventaire"]);
+                    string status = SafeRowStr(r, "Status");
+                    if (string.IsNullOrWhiteSpace(status)) status = "Pending";
+                    items.Add(new FeedTransactionItemDto
+                    {
+                        id = SafeRowInt(r, "Id_Inventaire"),
+                        actionType = "Inventaire",
+                        status = status,
+                        systemQty = SafeRowDecimal(r, "Systeme"),
+                        physicalQty = SafeRowDecimal(r, "Physique"),
+                        createdAtIso = created.ToString("yyyy-MM-ddTHH:mm:ss"),
+                        userName = SafeRowStr(r, "UserName"),
+                        SortUtc = created
+                    });
+                }
+            }
+            catch { }
+
+            return items.OrderByDescending(x => x.SortUtc).Take(top).ToList();
+        }
+
+        private static Task<(int StatusCode, string Json)> HandleDashboardSummaryAsync(Dictionary<string, string> qs)
+        {
+            return Task.Run(() =>
+            {
+                try
+                {
+                    string fromDay = DateTime.Today.ToString("yyyy-MM-dd HH:mm:ss");
+                    string toDay = DateTime.Today.AddDays(1).ToString("yyyy-MM-dd HH:mm:ss");
+                    string fromWeek = DateTime.Today.AddDays(-7).ToString("yyyy-MM-dd HH:mm:ss");
+                    string fromMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).ToString("yyyy-MM-dd HH:mm:ss");
+
+                    decimal todaySales = 0m, monthSales = 0m, monthPurchases = 0m;
+                    var chartData = new List<float>();
+
+                    try
+                    {
+                        var dt = DatabaseService.Query(
+                            "SELECT COALESCE(SUM(Montant), 0) AS TotalG FROM VentesG WHERE Date_Vente IS NULL OR (Date_Vente >= @fromDay AND Date_Vente < @toDay)",
+                            new[] { new FbParameter("@fromDay", fromDay), new FbParameter("@toDay", toDay) },
+                            suppressErrorDialog: true);
+                        if (dt.Rows.Count > 0) todaySales = SafeRowDecimal(dt.Rows[0], "TotalG");
+                    }
+                    catch { }
+
+                    try
+                    {
+                        var dtChart = DatabaseService.Query(
+                            "SELECT FIRST 6 Montant FROM VentesG WHERE Date_Vente IS NULL OR (Date_Vente >= @fromWeek AND Date_Vente < @toDay) ORDER BY Date_Vente DESC",
+                            new[] { new FbParameter("@fromWeek", fromWeek), new FbParameter("@toDay", toDay) },
+                            suppressErrorDialog: true);
+                        foreach (DataRow r in dtChart.Rows)
+                            chartData.Add((float)SafeRowDecimal(r, "Montant"));
+                        chartData.Reverse();
+                    }
+                    catch { }
+
+                    try
+                    {
+                        var dtM = DatabaseService.Query(
+                            "SELECT COALESCE(SUM(Montant), 0) AS MonthTotal FROM VentesG WHERE Date_Vente >= @fromMonth",
+                            new[] { new FbParameter("@fromMonth", fromMonth) },
+                            suppressErrorDialog: true);
+                        if (dtM.Rows.Count > 0) monthSales = SafeRowDecimal(dtM.Rows[0], "MonthTotal");
+                    }
+                    catch { }
+
+                    int invoicesCount = 0;
+                    decimal cashSales = 0m, creditSales = 0m;
+                    try
+                    {
+                        var dtVd = DatabaseService.Query(
+                            "SELECT COUNT(*) AS InvCount, COALESCE(SUM(MONTANT_PAYE), 0) AS CashPart, COALESCE(SUM(MONTANT_RESTANT), 0) AS CreditPart FROM VenteDetails WHERE Date_Vente >= @fromDay AND Date_Vente < @toDay",
+                            new[] { new FbParameter("@fromDay", fromDay), new FbParameter("@toDay", toDay) },
+                            suppressErrorDialog: true);
+                        if (dtVd.Rows.Count > 0 && SafeRowInt(dtVd.Rows[0], "InvCount") > 0)
+                        {
+                            invoicesCount = SafeRowInt(dtVd.Rows[0], "InvCount");
+                            cashSales = SafeRowDecimal(dtVd.Rows[0], "CashPart");
+                            creditSales = SafeRowDecimal(dtVd.Rows[0], "CreditPart");
+                        }
+                    }
+                    catch { }
+
+                    if (invoicesCount == 0)
+                    {
+                        try
+                        {
+                            var dtVg = DatabaseService.Query(
+                                "SELECT COUNT(DISTINCT N_Facture) AS InvCount, COALESCE(SUM(Montant), 0) AS DayTotal FROM VentesG WHERE Date_Vente >= @fromDay AND Date_Vente < @toDay",
+                                new[] { new FbParameter("@fromDay", fromDay), new FbParameter("@toDay", toDay) },
+                                suppressErrorDialog: true);
+                            if (dtVg.Rows.Count > 0)
+                            {
+                                invoicesCount = SafeRowInt(dtVg.Rows[0], "InvCount");
+                                cashSales = SafeRowDecimal(dtVg.Rows[0], "DayTotal");
+                            }
+                        }
+                        catch { }
+                    }
+                    if (invoicesCount > 0 && cashSales == 0m && creditSales == 0m && todaySales > 0m)
+                        cashSales = todaySales;
+
+                    int totalStockItems = 0, zeroStockCount = 0, lowStockCount = 0;
+                    decimal totalStockBuyValue = 0m, totalStockSellValue = 0m;
+                    try
+                    {
+                        var dtSt = DatabaseService.Query(
+                            @"SELECT COUNT(*) AS TotalItems,
+                                     COALESCE(SUM(Quant * Prix_Achat), 0) AS BuyVal,
+                                     COALESCE(SUM(Quant * Prix_Detail), 0) AS SellVal,
+                                     COALESCE(SUM(CASE WHEN Quant <= 0 THEN 1 ELSE 0 END), 0) AS ZeroCount,
+                                     COALESCE(SUM(CASE WHEN Quant <= Stock_Min THEN 1 ELSE 0 END), 0) AS LowCount
+                              FROM Stock",
+                            suppressErrorDialog: true);
+                        if (dtSt.Rows.Count > 0)
+                        {
+                            var r = dtSt.Rows[0];
+                            totalStockItems = SafeRowInt(r, "TotalItems");
+                            totalStockBuyValue = SafeRowDecimal(r, "BuyVal");
+                            totalStockSellValue = SafeRowDecimal(r, "SellVal");
+                            zeroStockCount = SafeRowInt(r, "ZeroCount");
+                            lowStockCount = SafeRowInt(r, "LowCount");
+                        }
+                    }
+                    catch { }
+
+                    var topLowStock = new List<object>();
+                    try
+                    {
+                        var dtLow = DatabaseService.Query(
+                            "SELECT FIRST 4 Designation, Reference, Quant, Stock_Min FROM Stock WHERE Quant <= Stock_Min ORDER BY Quant ASC",
+                            suppressErrorDialog: true);
+                        foreach (DataRow r in dtLow.Rows)
+                        {
+                            topLowStock.Add(new
+                            {
+                                designation = SafeRowStr(r, "Designation"),
+                                reference = SafeRowStr(r, "Reference"),
+                                quant = SafeRowDecimal(r, "Quant"),
+                                stockMin = SafeRowDecimal(r, "Stock_Min")
+                            });
+                        }
+                    }
+                    catch { }
+
+                    int totalClients = 0;
+                    decimal totalClientDebts = 0m;
+                    try
+                    {
+                        var dtCl = DatabaseService.Query(
+                            "SELECT COUNT(*) AS TotalClients, COALESCE(SUM(COALESCE(Remise, 0)), 0) AS TotalDebts FROM Clients WHERE (IsActive IS NULL OR IsActive = 1)",
+                            suppressErrorDialog: true);
+                        if (dtCl.Rows.Count > 0)
+                        {
+                            totalClients = SafeRowInt(dtCl.Rows[0], "TotalClients");
+                            totalClientDebts = SafeRowDecimal(dtCl.Rows[0], "TotalDebts");
+                        }
+                    }
+                    catch { }
+
+                    var topDebtors = new List<object>();
+                    try
+                    {
+                        var dtDeb = DatabaseService.Query(
+                            "SELECT FIRST 3 ID_Client, Nom_Client, Telephone, COALESCE(Remise, 0) AS Debt FROM Clients WHERE (IsActive IS NULL OR IsActive = 1) AND Remise > 0 ORDER BY Remise DESC",
+                            suppressErrorDialog: true);
+                        foreach (DataRow r in dtDeb.Rows)
+                        {
+                            topDebtors.Add(new
+                            {
+                                id = SafeRowInt(r, "ID_Client"),
+                                name = SafeRowStr(r, "Nom_Client"),
+                                phone = SafeRowStr(r, "Telephone"),
+                                debt = SafeRowDecimal(r, "Debt")
+                            });
+                        }
+                    }
+                    catch { }
+
+                    int totalSuppliers = 0;
+                    decimal totalSupplierDebts = 0m;
+                    try
+                    {
+                        var dtSup = DatabaseService.Query(
+                            "SELECT COUNT(*) AS TotalSuppliers, COALESCE(SUM(COALESCE(Remise, CASE WHEN Credit > Versement THEN (Credit - Versement) ELSE 0 END)), 0) AS TotalSupplierDebts FROM Fournisseurs WHERE (IsActive IS NULL OR IsActive = 1)",
+                            suppressErrorDialog: true);
+                        if (dtSup.Rows.Count > 0)
+                        {
+                            totalSuppliers = SafeRowInt(dtSup.Rows[0], "TotalSuppliers");
+                            totalSupplierDebts = SafeRowDecimal(dtSup.Rows[0], "TotalSupplierDebts");
+                        }
+                    }
+                    catch { }
+
+                    try
+                    {
+                        var dtPur = DatabaseService.Query(
+                            "SELECT COALESCE(SUM(Quant * Prix_Achat), 0) AS MonthPurchases FROM Achats WHERE Date_Achat >= @fromMonth",
+                            new[] { new FbParameter("@fromMonth", fromMonth) },
+                            suppressErrorDialog: true);
+                        if (dtPur.Rows.Count > 0) monthPurchases = SafeRowDecimal(dtPur.Rows[0], "MonthPurchases");
+                    }
+                    catch { }
+
+                    int topRecent = qs.TryGetValue("top", out var topStr) && int.TryParse(topStr, out int tVal) && tVal > 0 ? Math.Min(tVal, 30) : 10;
+                    var recent = BuildRecentTransactionsFeed(topRecent);
+
+                    return (200, JsonSerializer.Serialize(new
+                    {
+                        success = true,
+                        todaySales,
+                        chartData,
+                        monthSales,
+                        invoicesCount,
+                        cashSales,
+                        creditSales,
+                        totalStockItems,
+                        totalStockBuyValue,
+                        totalStockSellValue,
+                        zeroStockCount,
+                        lowStockCount,
+                        topLowStockProducts = topLowStock,
+                        totalClients,
+                        totalClientDebts,
+                        topDebtors,
+                        totalSuppliers,
+                        totalSupplierDebts,
+                        monthPurchases,
+                        recentTransactions = recent
+                    }));
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error("ApiDashboard", "Dashboard summary query failed.", ex);
+                    return JsonError(500, ex.Message);
+                }
+            });
+        }
+
+        private static Task<(int StatusCode, string Json)> HandleNotificationsFeedAsync(Dictionary<string, string> qs)
+        {
+            return Task.Run(() =>
+            {
+                try
+                {
+                    string txWm = "0|0|0|0";
+                    string alertWm = "0|0";
+                    try
+                    {
+                        var dtWm = DatabaseService.Query(@"
+                            SELECT
+                                (SELECT COALESCE(MAX(ID_Log), 0) FROM SystemLogs) AS LogMax,
+                                (SELECT COALESCE(MAX(PaymentId), 0) FROM CustomerPayments) AS CPMax,
+                                (SELECT COALESCE(MAX(PaymentId), 0) FROM FournisseurPayments) AS FPMax,
+                                (SELECT COALESCE(MAX(Id_Inventaire), 0) FROM Inventaire) AS InvMax,
+                                (SELECT COUNT(*) FROM Stock WHERE Quant <= 0) AS OutCnt,
+                                (SELECT COUNT(*) FROM Stock WHERE Quant > 0 AND Quant <= COALESCE(Stock_Min, 0)) AS LowCnt
+                            FROM RDB$DATABASE", suppressErrorDialog: true);
+                        if (dtWm.Rows.Count > 0)
+                        {
+                            var r = dtWm.Rows[0];
+                            txWm = $"{SafeRowLong(r, "LogMax")}|{SafeRowLong(r, "CPMax")}|{SafeRowLong(r, "FPMax")}|{SafeRowLong(r, "InvMax")}";
+                            alertWm = $"{SafeRowLong(r, "OutCnt")}|{SafeRowLong(r, "LowCnt")}";
+                        }
+                    }
+                    catch { }
+
+                    bool force = qs.TryGetValue("force", out var fVal) && fVal == "1";
+                    bool wantTx = force || !qs.TryGetValue("tx", out var prevTx) || string.IsNullOrEmpty(prevTx) || !string.Equals(prevTx, txWm, StringComparison.Ordinal);
+                    bool wantAlerts = force || !qs.TryGetValue("alert", out var prevAl) || string.IsNullOrEmpty(prevAl) || !string.Equals(prevAl, alertWm, StringComparison.Ordinal);
+
+                    List<FeedTransactionItemDto>? transactions = wantTx ? BuildRecentTransactionsFeed(15) : null;
+                    object? alertsPayload = null;
+
+                    if (wantAlerts)
+                    {
+                        var stockAlerts = new List<object>();
+                        try
+                        {
+                            var dtStock = DatabaseService.Query(
+                                @"SELECT FIRST 40 Reference, Designation, Quant, Stock_Min
+                                  FROM Stock
+                                  WHERE Quant <= 0 OR Quant <= COALESCE(Stock_Min, 0)
+                                  ORDER BY Quant ASC, Designation ASC",
+                                suppressErrorDialog: true);
+                            foreach (DataRow r in dtStock.Rows)
+                            {
+                                stockAlerts.Add(new
+                                {
+                                    reference = SafeRowStr(r, "Reference"),
+                                    designation = SafeRowStr(r, "Designation"),
+                                    quant = SafeRowDecimal(r, "Quant"),
+                                    stockMin = SafeRowDecimal(r, "Stock_Min")
+                                });
+                            }
+                        }
+                        catch { }
+
+                        int expDays = 14;
+                        decimal creditCeiling = 0m;
+                        try
+                        {
+                            var dtSet = DatabaseService.Query("SELECT FIRST 1 ExpiryAlertDays, CreditCeiling FROM AppSettings ORDER BY ID", suppressErrorDialog: true);
+                            if (dtSet.Rows.Count > 0)
+                            {
+                                int d = SafeRowInt(dtSet.Rows[0], "ExpiryAlertDays");
+                                if (d > 0) expDays = d;
+                                decimal cc = SafeRowDecimal(dtSet.Rows[0], "CreditCeiling");
+                                if (cc > 0) creditCeiling = cc;
+                            }
+                        }
+                        catch { }
+
+                        var expiryAlerts = new List<object>();
+                        try
+                        {
+                            var dtExp = DatabaseService.Query(
+                                @"SELECT FIRST 25 Reference, Designation, Quant, DATE_PEREMPTION
+                                  FROM Stock
+                                  WHERE DATE_PEREMPTION IS NOT NULL AND Quant > 0 AND DATE_PEREMPTION <= @lim
+                                  ORDER BY DATE_PEREMPTION ASC",
+                                new[] { new FbParameter("@lim", DateTime.Today.AddDays(expDays)) },
+                                suppressErrorDialog: true);
+                            foreach (DataRow r in dtExp.Rows)
+                            {
+                                string expIso = r["DATE_PEREMPTION"] != DBNull.Value && DateTime.TryParse(r["DATE_PEREMPTION"].ToString(), out var dExp)
+                                    ? dExp.ToString("yyyy-MM-dd")
+                                    : DateTime.Today.ToString("yyyy-MM-dd");
+                                expiryAlerts.Add(new
+                                {
+                                    reference = SafeRowStr(r, "Reference"),
+                                    designation = SafeRowStr(r, "Designation"),
+                                    quant = SafeRowDecimal(r, "Quant"),
+                                    expiryDate = expIso
+                                });
+                            }
+                        }
+                        catch { }
+
+                        var debtorAlerts = new List<object>();
+                        try
+                        {
+                            var dtDeb = DatabaseService.Query(
+                                @"SELECT FIRST 20 ID_Client, Nom_Client, Telephone, Credit, Versement
+                                  FROM Clients
+                                  WHERE (IsActive IS NULL OR IsActive = 1) AND (Credit - COALESCE(Versement, 0)) > 0
+                                  ORDER BY (Credit - COALESCE(Versement, 0)) DESC",
+                                suppressErrorDialog: true);
+                            foreach (DataRow r in dtDeb.Rows)
+                            {
+                                decimal rem = SafeRowDecimal(r, "Credit") - SafeRowDecimal(r, "Versement");
+                                if (creditCeiling > 0 && rem < creditCeiling) continue;
+                                debtorAlerts.Add(new
+                                {
+                                    id = SafeRowInt(r, "ID_Client"),
+                                    name = SafeRowStr(r, "Nom_Client"),
+                                    phone = SafeRowStr(r, "Telephone"),
+                                    debt = rem
+                                });
+                            }
+                        }
+                        catch { }
+
+                        alertsPayload = new { stockAlerts, expiryAlerts, debtorAlerts };
+                    }
+
+                    return (200, JsonSerializer.Serialize(new
+                    {
+                        success = true,
+                        txWatermark = txWm,
+                        alertWatermark = alertWm,
+                        txChanged = wantTx,
+                        alertsChanged = wantAlerts,
+                        transactions,
+                        alerts = alertsPayload
+                    }));
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Error("ApiNotifications", "Notification feed query failed.", ex);
+                    return JsonError(500, ex.Message);
+                }
+            });
+        }
+
         private static async Task<(int StatusCode, string Json)> HandleCentralBackupAsync()
         {
             try
@@ -1724,14 +2500,16 @@ namespace Nexus.Services
                             return JsonError(409, "Username already exists");
 
                         string hashed = PasswordHasher.Hash(req.Password);
+                        string assignedRole = NormalizeUserRole(req.UserRole);
                         int res = DatabaseService.Execute(
                             @"INSERT INTO Users (FullName, UserName, PasswordHash, UserRole, IsActive, CanSell, CanBuy, CanAccessStock, CanManageClients, CanManageSuppliers)
-                              VALUES (@f, @u, @p, 'User', 1, @cs, @cb, @cst, @cc, @csup)",
+                              VALUES (@f, @u, @p, @role, 1, @cs, @cb, @cst, @cc, @csup)",
                             new[]
                             {
                                 new FbParameter("@f", fullName),
                                 new FbParameter("@u", userName),
                                 new FbParameter("@p", hashed),
+                                new FbParameter("@role", assignedRole),
                                 new FbParameter("@cs", req.CanSell),
                                 new FbParameter("@cb", req.CanBuy),
                                 new FbParameter("@cst", req.CanAccessStock),
@@ -1782,6 +2560,19 @@ namespace Nexus.Services
                         {
                             setParts.Add("FullName=@fn");
                             p.Add(new FbParameter("@fn", fullName));
+                        }
+                        if (!string.IsNullOrWhiteSpace(req.UserRole))
+                        {
+                            var dtRoleCheck = DatabaseService.Query("SELECT FIRST 1 UserName, IsMainAdmin FROM Users WHERE UserID = @id",
+                                new[] { new FbParameter("@id", req.UserId) }, suppressErrorDialog: true);
+                            bool isProtectedMain = dtRoleCheck.Rows.Count > 0 &&
+                                ((dtRoleCheck.Rows[0]["UserName"]?.ToString()?.Trim().Equals("admin", StringComparison.OrdinalIgnoreCase) ?? false) ||
+                                 RowBool(dtRoleCheck.Rows[0], "IsMainAdmin"));
+                            if (!isProtectedMain)
+                            {
+                                setParts.Add("UserRole=@role");
+                                p.Add(new FbParameter("@role", NormalizeUserRole(req.UserRole)));
+                            }
                         }
                         if (!string.IsNullOrWhiteSpace(req.Password))
                         {
@@ -2542,13 +3333,13 @@ namespace Nexus.Services
 
         private static T? TryDeserialize<T>(string json) where T : class
         {
-            try { return JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }); }
+            try { return JsonSerializer.Deserialize<T>(json, _caseInsensitiveJsonOpts); }
             catch { return null; }
         }
 
         private static T? DeserializeOrNull<T>(string json) where T : class
         {
-            try { return JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }); }
+            try { return JsonSerializer.Deserialize<T>(json, _caseInsensitiveJsonOpts); }
             catch { return null; }
         }
 
@@ -2670,6 +3461,7 @@ namespace Nexus.Services
         public string FullName { get; set; } = "";
         public string UserName { get; set; } = "";
         public string Password { get; set; } = "";
+        public string? UserRole { get; set; }
         public bool CanSell { get; set; }
         public bool CanBuy { get; set; }
         public bool CanAccessStock { get; set; }
@@ -2804,5 +3596,11 @@ namespace Nexus.Services
         public decimal? StockMin { get; set; }
         public decimal? Tva { get; set; }
         public string? DatePeremption { get; set; }
+    }
+
+    public class ColumnVisibilityApiDto
+    {
+        public List<string>? HiddenColumns { get; set; }
+        public int? ExpiryAlertDays { get; set; }
     }
 }

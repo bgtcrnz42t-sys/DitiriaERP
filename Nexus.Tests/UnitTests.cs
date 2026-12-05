@@ -571,4 +571,102 @@ public class ShopRenameScannerAndReportTests
         Assert.Equal("", normalRow.DiscountInline);
         Assert.Equal(Visibility.Collapsed, normalRow.DiscountInlineVisibility);
     }
+
+    [Fact]
+    public void DeviceAuthCache_CachesLookup_DebouncesActivity_AndInvalidatesOnRevoke()
+    {
+        string devId = "test-dev-" + Guid.NewGuid().ToString("N");
+        int dbLookups = 0;
+        bool dbAuthorized = true;
+        DateTime t0 = new DateTime(2026, 12, 5, 12, 0, 0, DateTimeKind.Utc);
+
+        bool Lookup(string _) { dbLookups++; return dbAuthorized; }
+
+        try
+        {
+            Assert.True(ApiHostService.IsDeviceAuthorizedCached(devId, out bool flush1, Lookup, t0));
+            Assert.True(flush1);
+            Assert.Equal(1, dbLookups);
+
+            // Second request 10s later hits cache and skips LastActivity DB write
+            Assert.True(ApiHostService.IsDeviceAuthorizedCached(devId, out bool flush2, Lookup, t0.AddSeconds(10)));
+            Assert.False(flush2);
+            Assert.Equal(1, dbLookups);
+
+            // Request after 65s refreshes cache & flushes LastActivity
+            Assert.True(ApiHostService.IsDeviceAuthorizedCached(devId, out bool flush3, Lookup, t0.AddSeconds(65)));
+            Assert.True(flush3);
+            Assert.Equal(2, dbLookups);
+
+            // Revocation + explicit invalidation immediately blocks device before TTL expires
+            dbAuthorized = false;
+            ApiHostService.InvalidateDeviceAuthCache(devId);
+            Assert.False(ApiHostService.IsDeviceAuthorizedCached(devId, out bool flush4, Lookup, t0.AddSeconds(70)));
+            Assert.False(flush4);
+            Assert.Equal(3, dbLookups);
+        }
+        finally
+        {
+            ApiHostService.InvalidateDeviceAuthCache(devId);
+        }
+    }
+
+    [Fact]
+    public void PrintSettingsAndThermalTicket_PreserveDesktopParityFields_AndRender76mmWithTva()
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+        var orig = new DatabaseService.PrintSettings
+        {
+            PrintType = "Ticket",
+            TicketWidth = 215f,
+            ShowDebtSummary = true,
+            ThermalPrinterIp = "192.168.1.250",
+            ThermalPrinterPort = "9100",
+            OperationShowPriceHtColumn = true,
+            OperationShowTvaRateColumn = true,
+            OperationSaleTotalTtc = true
+        };
+
+        string json = JsonSerializer.Serialize(orig);
+        var roundtrip = JsonSerializer.Deserialize<DatabaseService.PrintSettings>(json);
+
+        Assert.NotNull(roundtrip);
+        Assert.Equal("192.168.1.250", roundtrip!.ThermalPrinterIp);
+        Assert.Equal("9100", roundtrip.ThermalPrinterPort);
+        Assert.True(roundtrip.ShowDebtSummary);
+        Assert.Equal(215f, roundtrip.TicketWidth);
+
+        var items = new List<WholesaleSaleItem>
+        {
+            new()
+            {
+                InvoiceNo = "T-76",
+                Date = DateTime.Now,
+                Client = "Test Client",
+                Reference = "REF-76",
+                Designation = "Article TVA",
+                Qty = 2m,
+                Price = 1190m,
+                OriginalPrice = 1190m,
+                TvaRate = 19m,
+                Unit = "Pcs"
+            }
+        };
+        var doc = new ThermalTicketReport(
+            items,
+            new ShopInfo { Name = "Ditiria 76" },
+            () => "Ticket",
+            () => "#T-76",
+            pageWidth: 215f)
+        {
+            ShowDebtSummary = true,
+            ShowPriceHtColumn = true,
+            ShowTvaRateColumn = true,
+            SaleTotalTtc = true
+        };
+
+        byte[] pdf = doc.GeneratePdf();
+        Assert.True(pdf.Length > 500);
+        Assert.Equal((byte)'%', pdf[0]);
+    }
 }

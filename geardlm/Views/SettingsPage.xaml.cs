@@ -494,12 +494,13 @@ namespace Nexus.Views
             catch { }
 
             string sql = @"
-                UPDATE OR INSERT INTO AppSettings (ID, ShopName, ShopAddress, ShopPhone, ShopEmail, ShopWebsite, FooterText, LogoImage, ShopTaxId, ShopICE, ShopRC, ShopNIS)
-                VALUES (1, @name, @addr, @phone, @email, @website, @footer, @logoImg, @taxid, @ice, @rc, @nis)
+                UPDATE OR INSERT INTO AppSettings (ID, ShopName, OwnerName, ShopAddress, ShopPhone, ShopEmail, ShopWebsite, FooterText, LogoImage, ShopTaxId, ShopICE, ShopRC, ShopNIS)
+                VALUES (1, @name, @owner, @addr, @phone, @email, @website, @footer, @logoImg, @taxid, @ice, @rc, @nis)
                 MATCHING (ID)";
             await DatabaseService.ExecuteAsync(sql, new[]
             {
                 new FbParameter("@name", txtShopName.Text?.Trim() ?? ""),
+                new FbParameter("@owner", txtShopOwner.Text?.Trim() ?? ""),
                 new FbParameter("@addr", txtShopAddress.Text?.Trim() ?? ""),
                 new FbParameter("@phone", txtShopPhone.Text?.Trim() ?? ""),
                 new FbParameter("@email", txtShopEmail.Text?.Trim() ?? ""),
@@ -1816,9 +1817,13 @@ namespace Nexus.Views
                 _ => 0f
             };
 
+            var existingPrint = PrintSettingsManager.GetSettings();
             var settings = new DatabaseService.PrintSettings
             {
                 DefaultPrinter = printer,
+                ShowDebtSummary = existingPrint.ShowDebtSummary,
+                ThermalPrinterIp = existingPrint.ThermalPrinterIp,
+                ThermalPrinterPort = existingPrint.ThermalPrinterPort,
                 DefaultCopies = copies,
                 DefaultLayout = "Portrait",
                 DefaultColor = color,
@@ -2273,6 +2278,7 @@ namespace Nexus.Views
                 if (MessageBox.Show(string.Format(Strings.settings_confirm_revoke, device.DeviceName), Strings.settings_revocation, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
                 {
                     await DatabaseService.ExecuteAsync("DELETE FROM MobileDevices WHERE DeviceID = @id", new[] { new FbParameter("@id", device.DeviceId) });
+                    ApiHostService.InvalidateDeviceAuthCache(device.DeviceId);
                     await UpdateConnectedDevicesAsync();
                 }
             }

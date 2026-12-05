@@ -39,6 +39,10 @@ namespace Nexus.Reports
         public string Title => _titleFactory?.Invoke() ?? "";
         public string SubTitle => _subTitleFactory?.Invoke() ?? "";
         public string PaymentType => _paymentTypeFactory?.Invoke() ?? "";
+        public bool ShowDebtSummary { get; set; }
+        public bool ShowPriceHtColumn { get; set; }
+        public bool ShowTvaRateColumn { get; set; }
+        public bool SaleTotalTtc { get; set; }
 
         private readonly Func<string> _titleFactory;
         private readonly Func<string> _subTitleFactory;
@@ -76,11 +80,11 @@ namespace Nexus.Reports
         {
             float lineH = _baseFont + 3f;
             float headerH = _nameFont + 6f + 3 * (lineH + 1f);
-            float infoH = 6f * lineH;
-            float footH = 4f * lineH + (_hasQr ? _qrSize + 20f : 0f) + _baseFont + 16f;
-            float itemsH = _itemCount * (lineH + 2f) + _discountedCount * (lineH * 0.5f) + (_totalSavings > 0m ? lineH + 4f : 0f);
-            float totalH = headerH + infoH + itemsH + footH + _margin * 3f + 30f;
-            return Math.Max(totalH, 200f);
+            float infoH = 8f * lineH;
+            float footH = 8f * lineH + (_hasQr ? _qrSize + 20f : 0f) + _baseFont + 24f;
+            float itemsH = _itemCount * (lineH + 4f) + _discountedCount * (lineH * 0.5f) + (_totalSavings > 0m ? lineH + 4f : 0f);
+            float totalH = headerH + infoH + itemsH + footH + _margin * 3f + 40f;
+            return Math.Max(totalH, 240f);
         }
 
         public void Compose(IDocumentContainer container)
@@ -175,7 +179,9 @@ namespace Nexus.Reports
                 {
                     r.ConstantItem(_colQty).Text(Strings.rpt_qty).SemiBold().FontSize(_baseFont);
                     r.RelativeItem().Text(Strings.rpt_designation).SemiBold().FontSize(_baseFont);
-                    r.ConstantItem(_colPrice).AlignRight().Text(Strings.rpt_unit_price).SemiBold().FontSize(_baseFont);
+                    r.ConstantItem(_colPrice).AlignRight().Text(ShowPriceHtColumn ? Strings.rpt_price_ht : Strings.rpt_unit_price).SemiBold().FontSize(_baseFont);
+                    if (ShowTvaRateColumn)
+                        r.ConstantItem(_colQty).AlignRight().Text("TVA").SemiBold().FontSize(_baseFont);
                     r.ConstantItem(_colTotal).AlignRight().Text(Strings.rpt_total).SemiBold().FontSize(_baseFont);
                 });
                 header.Item().LineHorizontal(0.5f);
@@ -188,7 +194,11 @@ namespace Nexus.Reports
                     r.ConstantItem(_colQty).Text(UnitHelper.FormatQuantity(item.Qty, item.Unit)).FontSize(_baseFont);
                     r.RelativeItem().Text(item.Designation).FontSize(_baseFont);
                     var priceBox = r.ConstantItem(_colPrice).AlignRight();
-                    if (item.DiscountPercent > 0m)
+                    if (ShowPriceHtColumn)
+                    {
+                        priceBox.Text(item.PriceHT.ToString("N2")).FontSize(_baseFont);
+                    }
+                    else if (item.DiscountPercent > 0m)
                     {
                         priceBox.Text(x =>
                         {
@@ -202,7 +212,11 @@ namespace Nexus.Reports
                     {
                         priceBox.Text(item.Price.ToString("N2")).FontSize(_baseFont);
                     }
-                    r.ConstantItem(_colTotal).AlignRight().Text(item.Total.ToString("N2")).FontSize(_baseFont);
+                    if (ShowTvaRateColumn && item.TvaRate > 0m)
+                    {
+                        r.ConstantItem(_colQty).AlignRight().Text($"{item.TvaRate:0}%").FontSize(Math.Max(4f, _baseFont - 1f));
+                    }
+                    r.ConstantItem(_colTotal).AlignRight().Text((SaleTotalTtc ? item.MontantTTC : item.Total).ToString("N2")).FontSize(_baseFont);
                 });
             }
 
@@ -215,13 +229,44 @@ namespace Nexus.Reports
                     .SemiBold().FontSize(_baseFont).FontColor("#059669");
             }
 
-            col.Item().PaddingBottom(2).Row(r =>
+            if (SaleTotalTtc)
             {
-                r.RelativeItem();
-                r.ConstantItem(_totalLabel).Text(Strings.rpt_total_label).SemiBold().FontSize(_titleFont);
-                r.ConstantItem(_totalValue).AlignRight().Text(Items.Sum(i => i.Total).ToString("N2"))
-                    .SemiBold().FontSize(_titleFont);
-            });
+                col.Item().PaddingBottom(1).Row(r =>
+                {
+                    r.RelativeItem();
+                    r.ConstantItem(_totalLabel).Text(Strings.rpt_montant_ht).FontSize(_baseFont);
+                    r.ConstantItem(_totalValue).AlignRight().Text(Items.Sum(i => i.MontantHT).ToString("N2")).FontSize(_baseFont);
+                });
+                col.Item().PaddingBottom(1).Row(r =>
+                {
+                    r.RelativeItem();
+                    r.ConstantItem(_totalLabel).Text(Strings.rpt_montant_tva).FontSize(_baseFont);
+                    r.ConstantItem(_totalValue).AlignRight().Text(Items.Sum(i => i.MontantTVA).ToString("N2")).FontSize(_baseFont);
+                });
+                col.Item().PaddingBottom(2).Row(r =>
+                {
+                    r.RelativeItem();
+                    r.ConstantItem(_totalLabel).Text(Strings.rpt_total_ttc).SemiBold().FontSize(_titleFont);
+                    r.ConstantItem(_totalValue).AlignRight().Text(Items.Sum(i => i.MontantTTC).ToString("N2"))
+                        .SemiBold().FontSize(_titleFont);
+                });
+            }
+            else
+            {
+                col.Item().PaddingBottom(2).Row(r =>
+                {
+                    r.RelativeItem();
+                    r.ConstantItem(_totalLabel).Text(Strings.rpt_total_label).SemiBold().FontSize(_titleFont);
+                    r.ConstantItem(_totalValue).AlignRight().Text(Items.Sum(i => i.Total).ToString("N2"))
+                        .SemiBold().FontSize(_titleFont);
+                });
+            }
+
+            if (ShowDebtSummary && Items.Any())
+            {
+                var first = Items.First();
+                ReportHelper.ComposeDebtBlock(col.Item(), first.AncienCredit, first.CreditApres, first.MontantPaye, first.MontantRestant);
+            }
 
             col.Item().PaddingBottom(2).Text(x =>
             {
