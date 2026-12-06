@@ -3728,6 +3728,8 @@ namespace Nexus.Resources {
                 return ResourceManager.GetString("login_trial_expired", resourceCulture);
             }
         }
+
+        public static string login_not_activated => ResourceManager.GetString("login_not_activated", resourceCulture) ?? "Not activated";
         
         /// <summary>
         ///   Looks up a localized string similar to The program needs an internet connection to start the free trial.\nPlease connect and try again. Server: {0}.
@@ -17423,7 +17425,7 @@ public static string report_purchase {
         public static string qr_paired_phones_label => ResourceManager.GetString("qr_paired_phones_label", resourceCulture) ?? "Paired Mobile Devices:";
         public static string qr_refresh_devices => ResourceManager.GetString("qr_refresh_devices", resourceCulture) ?? "Refresh";
         public static string qr_revoke_device => ResourceManager.GetString("qr_revoke_device", resourceCulture) ?? "Block Device ✕";
-        public static string qr_revoke_confirm => ResourceManager.GetString("qr_revoke_confirm", resourceCulture) ?? "Are you sure you want to block device '{0}' from accessing Nexus?";
+        public static string qr_revoke_confirm => ResourceManager.GetString("qr_revoke_confirm", resourceCulture) ?? "Are you sure you want to block device '{0}' from accessing Ditiria?";
         public static string qr_revoke_confirm_title => ResourceManager.GetString("qr_revoke_confirm_title", resourceCulture) ?? "Block Mobile Device";
         public static string qr_revoke_success => ResourceManager.GetString("qr_revoke_success", resourceCulture) ?? "Device blocked successfully.";
         public static string qr_no_devices => ResourceManager.GetString("qr_no_devices", resourceCulture) ?? "No devices paired yet. Scan the QR code to pair.";

@@ -47,6 +47,7 @@ namespace Nexus
             try
             {
                 InitializeComponent();
+                Title = FormatWindowTitle(null);
                 Enum.TryParse<FlowDirection>(Strings.app_flow_direction, out var dir);
                 RootGrid.FlowDirection = dir;
             }
@@ -77,6 +78,28 @@ namespace Nexus
             Loaded += MainWindow_Loaded;
         }
 
+        /// <summary>
+        /// Formats the main window title with the application version and appends the store
+        /// name only when it is not a legacy Nexus placeholder.
+        /// </summary>
+        public static string FormatWindowTitle(string? shopName, string? versionOverride = null)
+        {
+            string version = !string.IsNullOrWhiteSpace(versionOverride)
+                ? versionOverride.Trim()
+                : (System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "26.12.6");
+            string baseTitle = $"Ditiria Soft v{version}";
+            string trimmedShop = shopName?.Trim() ?? "";
+            if (string.IsNullOrWhiteSpace(trimmedShop) ||
+                string.Equals(trimmedShop, "Nexus", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(trimmedShop, "Nexus Shop", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(trimmedShop, "Nexus Store", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(trimmedShop, "Nexus Soft", StringComparison.OrdinalIgnoreCase))
+            {
+                return baseTitle;
+            }
+            return $"{baseTitle} - {trimmedShop}";
+        }
+
         private void AthkarTimer_Tick(object? sender, EventArgs e)
         {
             _notificationCount++;
@@ -105,16 +128,16 @@ namespace Nexus
             // Apply permissions based on current session
             ApplyPermissions();
 
-            // Update window title with shop name if available
+            // Update window title with version and custom store name if available
             try
             {
                 var shop = await DatabaseService.GetShopInfoAsync();
-                if (shop != null && !string.IsNullOrWhiteSpace(shop.Name))
-                {
-                    Title = $"Ditiria Soft - {shop.Name}";
-                }
+                Title = FormatWindowTitle(shop?.Name);
             }
-            catch { }
+            catch
+            {
+                Title = FormatWindowTitle(null);
+            }
 
             // Open the pinned Dashboard tab and make it active
             OpenTab("dashboard", Strings.nav_dashboard, () => new DashboardPage(), btnNavDashboard, pinned: true);

@@ -335,12 +335,16 @@ namespace Nexus
                 MigrateFile(Path.Combine(baseDir, "server_prefs.json"),
                             Path.Combine(AppDataDir, "server_prefs.json"));
 
-                // printsettings.json from old PrintSettingsManager path → AppData
+                // Clean up obsolete legacy file migration only if legacy printsettings.json still exists
+                // (never create the legacy Nexus folder).
                 string oldPrintDir = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     "Nexus");
-                MigrateFile(Path.Combine(oldPrintDir, "printsettings.json"),
-                            Path.Combine(AppDataDir, "printsettings.json"));
+                if (Directory.Exists(oldPrintDir))
+                {
+                    MigrateFile(Path.Combine(oldPrintDir, "printsettings.json"),
+                                Path.Combine(AppDataDir, "printsettings.json"));
+                }
             }
             catch { }
         }
@@ -870,7 +874,7 @@ namespace Nexus
             {
                 if (!string.IsNullOrEmpty(_integrityToken))
                 {
-                    string expectedPrefix = $"NEXUS-OK-{LicenseService.HWID}-";
+                    string expectedPrefix = $"DITIRIA-OK-{LicenseService.HWID}-";
                     string? decrypted = NativeBridge.Decrypt(_integrityToken, LicenseService.HWID)
                                         ?? EncryptionService.Decrypt(_integrityToken);
 

@@ -1079,6 +1079,9 @@ Scannez les articles et entrez les quantités physiques.</value>
   <data name="login_trial_expired" xml:space="preserve">
     <value>Essai expiré</value>
   </data>
+  <data name="login_not_activated" xml:space="preserve">
+    <value>Non activée</value>
+  </data>
   <data name="login_trial_title" xml:space="preserve">
     <value>Essai gratuit</value>
   </data>

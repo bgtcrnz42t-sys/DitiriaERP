@@ -277,8 +277,15 @@ namespace Nexus.Views
             }
             else
             {
-                txtLicenceStatus.Text = Strings.settings_status_expired;
-                txtLicenceStatus.Foreground = Brushes.Red;
+                txtLicenceStatus.Text = LicenseService.Status switch
+                {
+                    LicenseStatus.Expired => Strings.settings_status_expired,
+                    LicenseStatus.Tampered => Strings.login_invalid_key,
+                    _ => Strings.login_not_activated
+                };
+                txtLicenceStatus.Foreground = LicenseService.Status == LicenseStatus.Unlicensed
+                    ? Brushes.OrangeRed
+                    : Brushes.Red;
             }
         }
 
@@ -517,7 +524,7 @@ namespace Nexus.Views
             if (Application.Current?.MainWindow is MainWindow mainWin)
             {
                 string sName = txtShopName.Text?.Trim() ?? "";
-                mainWin.Title = !string.IsNullOrWhiteSpace(sName) ? $"Ditiria Soft - {sName}" : "Ditiria Soft";
+                mainWin.Title = MainWindow.FormatWindowTitle(sName);
             }
             MessageBox.Show(Strings.settings_info_saved, Strings.error_success, MessageBoxButton.OK, MessageBoxImage.Information);
             LogAction("Settings", Strings.settings_log_info);

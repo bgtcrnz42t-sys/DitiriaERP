@@ -669,4 +669,24 @@ public class ShopRenameScannerAndReportTests
         Assert.True(pdf.Length > 500);
         Assert.Equal((byte)'%', pdf[0]);
     }
+
+    [Fact]
+    public void LicenseService_FormatDitiriaHwid_ReplacesLegacyNexusPrefix()
+    {
+        Assert.Equal("DITIRIA-532D3C29A4CA97ED", LicenseService.FormatDitiriaHwid("NEXUS-532D3C29A4CA97ED"));
+        Assert.Equal("DITIRIA-532D3C29A4CA97ED", LicenseService.FormatDitiriaHwid("nexus-532D3C29A4CA97ED"));
+        Assert.Equal("DITIRIA-ABCDEF0123456789", LicenseService.FormatDitiriaHwid("DITIRIA-ABCDEF0123456789"));
+        Assert.Equal("DITIRIA-ABCDEF0123456789", LicenseService.FormatDitiriaHwid("  ABCDEF0123456789  "));
+        Assert.Equal("DITIRIA-UNKNOWN", LicenseService.FormatDitiriaHwid(""));
+        Assert.StartsWith("DITIRIA-", LicenseService.HWID, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MainWindow_FormatWindowTitle_ShowsVersionAndSuppressesLegacyNexus()
+    {
+        Assert.Equal("Ditiria Soft v26.12.6", MainWindow.FormatWindowTitle(null, "26.12.6"));
+        Assert.Equal("Ditiria Soft v26.12.6", MainWindow.FormatWindowTitle("Nexus", "26.12.6"));
+        Assert.Equal("Ditiria Soft v26.12.6", MainWindow.FormatWindowTitle("Nexus Soft", "26.12.6"));
+        Assert.Equal("Ditiria Soft v26.12.6 - Boutique Atlas", MainWindow.FormatWindowTitle("Boutique Atlas", "26.12.6"));
+    }
 }

@@ -69,8 +69,8 @@ namespace Nexus.Services
         {
             try
             {
-                const string testPayload = "NEXUS_SHIELD_2026";
-                const string testKey = "NEXUS_INTEGRITY_SALT";
+                const string testPayload = "DITIRIA_SHIELD_2026";
+                const string testKey = "DITIRIA_INTEGRITY_SALT";
 
                 string? cipher = NativeBridge.Encrypt(testPayload, testKey);
                 if (string.IsNullOrEmpty(cipher)) return false;

@@ -967,10 +967,22 @@ namespace Nexus.Views
                 txtLicenceType.Foreground = System.Windows.Media.Brushes.Orange;
                 txtLicenceDays.Text = string.Format(Strings.login_days_remaining, LicenseService.DaysRemaining);
             }
-            else
+            else if (LicenseService.Status == LicenseStatus.Expired)
             {
                 txtLicenceType.Text = Strings.login_trial_expired;
                 txtLicenceType.Foreground = System.Windows.Media.Brushes.Red;
+                txtLicenceDays.Text = "";
+            }
+            else if (LicenseService.Status == LicenseStatus.Tampered)
+            {
+                txtLicenceType.Text = Strings.login_invalid_key;
+                txtLicenceType.Foreground = System.Windows.Media.Brushes.Red;
+                txtLicenceDays.Text = "";
+            }
+            else
+            {
+                txtLicenceType.Text = Strings.login_not_activated;
+                txtLicenceType.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xEA, 0x58, 0x0C));
                 txtLicenceDays.Text = "";
             }
         }

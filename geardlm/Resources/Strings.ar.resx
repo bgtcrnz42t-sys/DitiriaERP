@@ -1079,6 +1079,9 @@
   <data name="login_trial_expired" xml:space="preserve">
     <value>انتهت الفترة التجريبية</value>
   </data>
+  <data name="login_not_activated" xml:space="preserve">
+    <value>غير مفعّل</value>
+  </data>
   <data name="login_trial_title" xml:space="preserve">
     <value>نسخة تجريبية مجانية</value>
   </data>

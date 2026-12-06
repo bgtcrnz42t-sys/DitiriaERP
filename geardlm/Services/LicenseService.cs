@@ -33,14 +33,8 @@ namespace Nexus.Services
         public const int TRIAL_MAX_PRODUCTS = 120;
         public const int TRIAL_MAX_INVOICES = 120;
 
-        private const string LICENSE_DIR = "Nexus";
-        private const string LICENSE_FILE = "license.bin";
-
-        // Public key only — private key is NEVER in the client app
-        private const string PUBLIC_KEY = "MIIBCgKCAQEAs01CZrKksPCHsurEkUBJM/5l4nSHycst+XGVFx+kAixWy7QepvUGq2zrk+3Qaw1LoGc85HYkibUxkhMqsrIonHwjDM5OubiQ5n7lJNzbCFpYf/yOJgbFtIpqtppKY63XLmUmfqAj4DoSNLI4I/6vmE/NW6ZtoyntoKS3yCEw57BbLmewC3FleKSlZqdNAaZBGH3MgfM93QeN9KBvKVrtsP/FW7vtIWAzc9Ma6KCQJDJyuhgVyEKTOb24qaJNEeaC9evdmnMOkBeCxG5a6QJbBVYuw2lFcJHsrk99JqucaGQIA41WfWHH3HfIpWx5XezrQwlSiybHz0UzSMjjI30EHQIDAQAB";
-
-        private static readonly string AppDataDir;
-        private static readonly string LicensePath;
+        private static readonly string AppDataDir = DatabaseService.DataDir;
+        private static readonly string LicensePath = Path.Combine(AppDataDir, "license.bin");
 
         public static LicenseStatus Status { get; private set; } = LicenseStatus.Unlicensed;
         public static string HWID { get; private set; } = "";
@@ -48,12 +42,11 @@ namespace Nexus.Services
         public static string LicenseType => "Pro";
         public static bool IsActivated => Status == LicenseStatus.Pro;
 
+        // Public key only — private key is NEVER in the client app
+        private const string PUBLIC_KEY = "MIIBCgKCAQEAs01CZrKksPCHsurEkUBJM/5l4nSHycst+XGVFx+kAixWy7QepvUGq2zrk+3Qaw1LoGc85HYkibUxkhMqsrIonHwjDM5OubiQ5n7lJNzbCFpYf/yOJgbFtIpqtppKY63XLmUmfqAj4DoSNLI4I/6vmE/NW6ZtoyntoKS3yCEw57BbLmewC3FleKSlZqdNAaZBGH3MgfM93QeN9KBvKVrtsP/FW7vtIWAzc9Ma6KCQJDJyuhgVyEKTOb24qaJNEeaC9evdmnMOkBeCxG5a6QJbBVYuw2lFcJHsrk99JqucaGQIA41WfWHH3HfIpWx5XezrQwlSiybHz0UzSMjjI30EHQIDAQAB";
+
         static LicenseService()
         {
-            AppDataDir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                LICENSE_DIR);
-            LicensePath = Path.Combine(AppDataDir, LICENSE_FILE);
             HWID = GenerateHWID();
 
             LicenseUtils.LoadLicensingSecrets(new LicensingSecrets
@@ -121,7 +114,7 @@ namespace Nexus.Services
                 if (Status == LicenseStatus.Pro || Status == LicenseStatus.Trial)
                 {
                     DatabaseService.SetLicenseIntegrityToken(
-                        EncryptionService.Encrypt($"NEXUS-OK-{HWID}-{(int)Status}"));
+                        EncryptionService.Encrypt($"DITIRIA-OK-{HWID}-{(int)Status}"));
                 }
                 else
                 {
@@ -195,13 +188,30 @@ namespace Nexus.Services
             return "";
         }
 
+        /// <summary>
+        /// Normalizes any hardware fingerprint (including native core output prefixed with NEXUS-)
+        /// to the unified Ditiria prefix (<c>DITIRIA-...</c>).
+        /// </summary>
+        public static string FormatDitiriaHwid(string rawHwid)
+        {
+            if (string.IsNullOrWhiteSpace(rawHwid))
+                return "DITIRIA-UNKNOWN";
+
+            string trimmed = rawHwid.Trim();
+            if (trimmed.StartsWith("DITIRIA-", StringComparison.OrdinalIgnoreCase))
+                return "DITIRIA-" + trimmed.Substring("DITIRIA-".Length);
+            if (trimmed.StartsWith("NEXUS-", StringComparison.OrdinalIgnoreCase))
+                return "DITIRIA-" + trimmed.Substring("NEXUS-".Length);
+            return "DITIRIA-" + trimmed;
+        }
+
         private static string GenerateHWID()
         {
             try
             {
                 string? nativeHwid = NativeBridge.GetHWID();
                 if (!string.IsNullOrEmpty(nativeHwid))
-                    return nativeHwid;
+                    return FormatDitiriaHwid(nativeHwid);
             }
             catch { }
             try
@@ -212,14 +222,14 @@ namespace Nexus.Services
                     if (!string.IsNullOrEmpty(guid))
                     {
                         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(guid));
-                        return "NEXUS-" + BitConverter.ToString(hash).Replace("-", "").Substring(0, 16);
+                        return "DITIRIA-" + BitConverter.ToString(hash).Replace("-", "").Substring(0, 16);
                     }
                 }
             }
             catch { }
 
             byte[] fb = SHA256.HashData(Encoding.UTF8.GetBytes(Environment.MachineName));
-            return "NEXUS-" + BitConverter.ToString(fb).Replace("-", "").Substring(0, 16);
+            return "DITIRIA-" + BitConverter.ToString(fb).Replace("-", "").Substring(0, 16);
         }
     }
 }
