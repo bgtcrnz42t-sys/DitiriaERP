@@ -6698,6 +6698,72 @@
   <data name="solde_pct_range_err" xml:space="preserve">
     <value>نسبة الـ Solde يجب أن تكون بين 0 و 100.</value>
   </data>
+  <data name="solde_tab_apply" xml:space="preserve">
+    <value>تطبيق / تعديل</value>
+  </data>
+  <data name="solde_tab_active_fmt" xml:space="preserve">
+    <value>العروض النشطة ({0})</value>
+  </data>
+  <data name="solde_subtitle_manage" xml:space="preserve">
+    <value>تطبيق التخفيضات حسب التحديد أو الفلتر أو الفئة وإدارة العروض الحالية</value>
+  </data>
+  <data name="solde_scope_selected_count_fmt" xml:space="preserve">
+    <value>المنتجات المحددة ({0})</value>
+  </data>
+  <data name="solde_scope_filtered_fmt" xml:space="preserve">
+    <value>نتائج الفلتر الحالي ({0})</value>
+  </data>
+  <data name="solde_dur_permanent" xml:space="preserve">
+    <value>دائم</value>
+  </data>
+  <data name="solde_dur_3d" xml:space="preserve">
+    <value>3 أيام</value>
+  </data>
+  <data name="solde_dur_7d" xml:space="preserve">
+    <value>7 أيام</value>
+  </data>
+  <data name="solde_dur_15d" xml:space="preserve">
+    <value>15 يوماً</value>
+  </data>
+  <data name="solde_dur_30d" xml:space="preserve">
+    <value>30 يوماً</value>
+  </data>
+  <data name="solde_preview_count_fmt" xml:space="preserve">
+    <value>سيتم تحديث {0} منتج(اً)</value>
+  </data>
+  <data name="solde_preview_empty" xml:space="preserve">
+    <value>لا توجد منتجات مطابقة لهذا النطاق.</value>
+  </data>
+  <data name="solde_preview_example_fmt" xml:space="preserve">
+    <value>{0}: {1:N2} DA ← {2:N2} DA</value>
+  </data>
+  <data name="solde_preview_below_cost_fmt" xml:space="preserve">
+    <value>تنبيه: {0} منتج(اً) سيصبح سعرها أقل من سعر الشراء!</value>
+  </data>
+  <data name="solde_confirm_bulk_fmt" xml:space="preserve">
+    <value>هل تريد تطبيق تخفيض -{0:0.##}% على {1} منتج(اً)؟</value>
+  </data>
+  <data name="solde_confirm_clear_fmt" xml:space="preserve">
+    <value>هل تريد إزالة التخفيض عن {0} منتج(اً)؟</value>
+  </data>
+  <data name="solde_zero_use_clear" xml:space="preserve">
+    <value>أدخل نسبة أكبر من 0، أو اضغط على «إلغاء Solde».</value>
+  </data>
+  <data name="solde_no_active" xml:space="preserve">
+    <value>لا توجد عروض تخفيض مسجلة حالياً.</value>
+  </data>
+  <data name="solde_active_search_hint" xml:space="preserve">
+    <value>بحث في العروض النشطة (المرجع، الاسم، الماركة)...</value>
+  </data>
+  <data name="solde_status_expired" xml:space="preserve">
+    <value>منتهي</value>
+  </data>
+  <data name="solde_action_edit" xml:space="preserve">
+    <value>تعديل</value>
+  </data>
+  <data name="solde_action_stop" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
   <data name="pay_col_paid" xml:space="preserve">
     <value>المدفوع</value>
   </data>

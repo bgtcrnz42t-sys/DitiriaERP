@@ -1606,15 +1606,48 @@ namespace Nexus.Views
 
         private async void BtnManageSolde_Click(object sender, RoutedEventArgs e)
         {
-            var sel = dgvStock?.SelectedItem as StockRow;
-            var dlg = new BulkSoldeDialog(sel?.IdArticle, sel?.Designation, sel?.SoldePct ?? 0m)
+            var selectedRows = dgvStock?.SelectedItems.OfType<StockRow>().ToList() ?? new List<StockRow>();
+            int[] selectedIds = selectedRows.Select(r => r.IdArticle).Where(id => id > 0).Distinct().ToArray();
+            StockRow? singleSel = selectedRows.Count == 1 ? selectedRows[0] : (dgvStock?.SelectedItem as StockRow);
+            string? selectedLabel = selectedRows.Count == 1
+                ? singleSel?.Designation
+                : (selectedIds.Length > 1 ? string.Format(Strings.solde_scope_selected_count_fmt, selectedIds.Length) : null);
+
+            bool hasActiveFilter = !string.IsNullOrWhiteSpace(_currentSearch)
+                || (!string.IsNullOrEmpty(_currentBrand) && _currentBrand != Strings.stock_all_brands)
+                || (!string.IsNullOrEmpty(_currentCategory) && _currentCategory != Strings.stock_all_categories)
+                || _currentStockState > 0
+                || (_expiryAlertsEnabled && _currentExpiryFilter > 0);
+
+            int[]? filteredIds = hasActiveFilter
+                ? (_indexReady && _filteredIds.Count > 0
+                    ? _filteredIds.ToArray()
+                    : _rows.Select(r => r.IdArticle).Where(id => id > 0).Distinct().ToArray())
+                : null;
+
+            string? activeCategory = (!string.IsNullOrEmpty(_currentCategory) && _currentCategory != Strings.stock_all_categories)
+                ? _currentCategory : null;
+            string? activeBrand = (!string.IsNullOrEmpty(_currentBrand) && _currentBrand != Strings.stock_all_brands)
+                ? _currentBrand : null;
+
+            var dlg = new BulkSoldeDialog(
+                selectedArticleIds: selectedIds,
+                selectedLabel: selectedLabel,
+                currentSoldePct: singleSel?.SoldePct ?? 0m,
+                currentSoldeEnd: singleSel?.SoldeEnd,
+                filteredArticleIds: filteredIds,
+                activeCategoryFilter: activeCategory,
+                activeBrandFilter: activeBrand)
             {
                 Owner = Window.GetWindow(this)
             };
-            if (dlg.ShowDialog() == true)
+
+            if (dlg.ShowDialog() == true || dlg.HasChanges)
             {
                 _indexDirty = true;
                 await LoadStockAsync(replace: true, refreshBrands: false);
+                if (lblStatusText != null && !string.IsNullOrEmpty(dlg.ResultMessage))
+                    lblStatusText.Text = dlg.ResultMessage;
             }
         }
 

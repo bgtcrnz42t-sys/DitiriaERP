@@ -689,4 +689,31 @@ public class ShopRenameScannerAndReportTests
         Assert.Equal("Ditiria Soft v26.12.6", MainWindow.FormatWindowTitle("Nexus Soft", "26.12.6"));
         Assert.Equal("Ditiria Soft v26.12.6 - Boutique Atlas", MainWindow.FormatWindowTitle("Boutique Atlas", "26.12.6"));
     }
+
+    [Fact]
+    public void SalesService_ComputeSoldeImpactPreview_ComputesCountSampleAndBelowCost()
+    {
+        var samples = new[]
+        {
+            new SoldePriceSample("Article A", 2500m, 1800m),
+            new SoldePriceSample("Article B", 1000m, 850m),
+            new SoldePriceSample("Article C", 1200m, 600m)
+        };
+
+        var preview = SalesService.ComputeSoldeImpactPreview(samples, 20m);
+        Assert.Equal(3, preview.TotalCount);
+        Assert.Equal(1, preview.BelowCostCount); // Article B: 1000 * 0.8 = 800 < 850
+        Assert.Equal("Article A", preview.SampleName);
+        Assert.Equal(2500m, preview.SamplePrice);
+        Assert.Equal(2000m, preview.SampleSoldePrice);
+
+        var (sql, parms) = SalesService.BuildBulkSoldeSql(
+            SoldeScope.SelectedIds,
+            null,
+            new[] { 10, 20, 30 },
+            25m,
+            new DateTime(2026, 12, 31));
+        Assert.Contains("WHERE ID_Article IN (@id0,@id1,@id2)", sql);
+        Assert.Equal(5, parms.Length);
+    }
 }

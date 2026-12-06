@@ -15,6 +15,28 @@ namespace Nexus.Services
         SelectedIds
     }
 
+    public readonly record struct SoldePriceSample(string Name, decimal Price, decimal CostPrice);
+
+    public sealed record SoldeImpactPreview(
+        int TotalCount,
+        int BelowCostCount,
+        string? SampleName,
+        decimal SamplePrice,
+        decimal SampleSoldePrice,
+        decimal SampleCost);
+
+    public sealed record ActiveSoldeItem(
+        int IdArticle,
+        string Reference,
+        string Designation,
+        string Category,
+        string Marque,
+        decimal SalePrice,
+        decimal SoldePct,
+        DateTime? SoldeEnd,
+        decimal NetPrice,
+        bool IsExpired);
+
     public readonly record struct SaleLineInput(
         int ArticleId,
         decimal Quant,
@@ -63,6 +85,38 @@ namespace Nexus.Services
             return await ApplyBulkSoldeAsync(SoldeScope.SelectedIds, null, new[] { articleId }, soldePct, soldeEnd);
         }
 
+        private static string BuildSoldeWhereClause(
+            SoldeScope scope,
+            string? filterValue,
+            IReadOnlyList<int>? articleIds,
+            List<FbParameter> parms,
+            out bool valid)
+        {
+            valid = true;
+            switch (scope)
+            {
+                case SoldeScope.Category:
+                    if (string.IsNullOrWhiteSpace(filterValue)) { valid = false; return ""; }
+                    parms.Add(new FbParameter("@val", filterValue.Trim()));
+                    return "WHERE Category = @val";
+                case SoldeScope.Brand:
+                    if (string.IsNullOrWhiteSpace(filterValue)) { valid = false; return ""; }
+                    parms.Add(new FbParameter("@val", filterValue.Trim()));
+                    return "WHERE Marque = @val";
+                case SoldeScope.SelectedIds:
+                    if (articleIds == null || articleIds.Count == 0) { valid = false; return ""; }
+                    var idParams = new string[articleIds.Count];
+                    for (int i = 0; i < articleIds.Count; i++)
+                    {
+                        idParams[i] = $"@id{i}";
+                        parms.Add(new FbParameter($"@id{i}", articleIds[i]));
+                    }
+                    return $"WHERE ID_Article IN ({string.Join(",", idParams)})";
+                default:
+                    return "";
+            }
+        }
+
         /// <summary>Builds the parameterized UPDATE Stock SQL and parameters for applying or clearing Solde %.</summary>
         public static (string Sql, FbParameter[] Params) BuildBulkSoldeSql(
             SoldeScope scope,
@@ -80,39 +134,14 @@ namespace Nexus.Services
                 new("@end", FbDbType.Date) { Value = endVal }
             };
 
-            string whereClause;
-            switch (scope)
-            {
-                case SoldeScope.Category:
-                    if (string.IsNullOrWhiteSpace(filterValue)) return ("", Array.Empty<FbParameter>());
-                    whereClause = "WHERE Category = @val";
-                    parms.Add(new FbParameter("@val", filterValue.Trim()));
-                    break;
-                case SoldeScope.Brand:
-                    if (string.IsNullOrWhiteSpace(filterValue)) return ("", Array.Empty<FbParameter>());
-                    whereClause = "WHERE Marque = @val";
-                    parms.Add(new FbParameter("@val", filterValue.Trim()));
-                    break;
-                case SoldeScope.SelectedIds:
-                    if (articleIds == null || articleIds.Count == 0) return ("", Array.Empty<FbParameter>());
-                    var idParams = new string[articleIds.Count];
-                    for (int i = 0; i < articleIds.Count; i++)
-                    {
-                        idParams[i] = $"@id{i}";
-                        parms.Add(new FbParameter($"@id{i}", articleIds[i]));
-                    }
-                    whereClause = $"WHERE ID_Article IN ({string.Join(",", idParams)})";
-                    break;
-                default:
-                    whereClause = "";
-                    break;
-            }
+            string whereClause = BuildSoldeWhereClause(scope, filterValue, articleIds, parms, out bool valid);
+            if (!valid) return ("", Array.Empty<FbParameter>());
 
             string sql = $"UPDATE Stock SET SOLDE_PCT = @pct, SOLDE_END = @end {whereClause}".Trim();
             return (sql, parms.ToArray());
         }
 
-        /// <summary>Applies or clears Solde % and optional end date across All Stock, a Category, a Brand, or selected IDs.</summary>
+        /// <summary>Applies or clears Solde % and optional end date across All Stock, a Category, a Brand, or selected IDs (batching safely for Firebird IN limits).</summary>
         public static async Task<int> ApplyBulkSoldeAsync(
             SoldeScope scope,
             string? filterValue,
@@ -120,9 +149,142 @@ namespace Nexus.Services
             decimal soldePct,
             DateTime? soldeEnd = null)
         {
+            if (scope == SoldeScope.SelectedIds && articleIds != null && articleIds.Count > 500)
+            {
+                int totalUpdated = 0;
+                for (int offset = 0; offset < articleIds.Count; offset += 500)
+                {
+                    var chunk = articleIds.Skip(offset).Take(500).ToList();
+                    var (chunkSql, chunkParms) = BuildBulkSoldeSql(SoldeScope.SelectedIds, null, chunk, soldePct, soldeEnd);
+                    if (!string.IsNullOrEmpty(chunkSql))
+                        totalUpdated += await DatabaseService.ExecuteAsync(chunkSql, chunkParms);
+                }
+                return totalUpdated;
+            }
+
             var (sql, parms) = BuildBulkSoldeSql(scope, filterValue, articleIds, soldePct, soldeEnd);
             if (string.IsNullOrEmpty(sql)) return 0;
             return await DatabaseService.ExecuteAsync(sql, parms);
+        }
+
+        /// <summary>Computes product impact count, sample discounted price, and below-cost warning count cleanly.</summary>
+        public static SoldeImpactPreview ComputeSoldeImpactPreview(IEnumerable<SoldePriceSample> rows, decimal soldePct)
+        {
+            int count = 0;
+            int belowCost = 0;
+            string? sampleName = null;
+            decimal samplePrice = 0m;
+            decimal sampleDiscounted = 0m;
+            decimal sampleCost = 0m;
+
+            foreach (var r in rows)
+            {
+                count++;
+                decimal discounted = ComputeDiscountedUnitPrice(r.Price, soldePct);
+                if (soldePct > 0m && r.CostPrice > 0m && r.Price > 0m && discounted < r.CostPrice)
+                    belowCost++;
+
+                if (sampleName == null || (samplePrice <= 0m && r.Price > 0m))
+                {
+                    sampleName = r.Name;
+                    samplePrice = r.Price;
+                    sampleDiscounted = discounted;
+                    sampleCost = r.CostPrice;
+                }
+            }
+
+            return new SoldeImpactPreview(count, belowCost, sampleName, samplePrice, sampleDiscounted, sampleCost);
+        }
+
+        /// <summary>Queries matching Stock rows cleanly for the Solde live preview banner.</summary>
+        public static async Task<SoldeImpactPreview> GetSoldeImpactPreviewAsync(
+            SoldeScope scope,
+            string? filterValue,
+            IReadOnlyList<int>? articleIds,
+            decimal soldePct)
+        {
+            var allSamples = new List<SoldePriceSample>();
+
+            if (scope == SoldeScope.SelectedIds && articleIds != null && articleIds.Count > 500)
+            {
+                for (int offset = 0; offset < articleIds.Count; offset += 500)
+                {
+                    var chunk = articleIds.Skip(offset).Take(500).ToList();
+                    var p = new List<FbParameter>();
+                    string w = BuildSoldeWhereClause(SoldeScope.SelectedIds, null, chunk, p, out bool ok);
+                    if (!ok) continue;
+                    await AppendPreviewChunkAsync(allSamples, w, p.ToArray());
+                }
+            }
+            else
+            {
+                var p = new List<FbParameter>();
+                string w = BuildSoldeWhereClause(scope, filterValue, articleIds, p, out bool ok);
+                if (!ok) return new SoldeImpactPreview(0, 0, null, 0m, 0m, 0m);
+                await AppendPreviewChunkAsync(allSamples, w, p.ToArray());
+            }
+
+            return ComputeSoldeImpactPreview(allSamples, soldePct);
+        }
+
+        private static async Task AppendPreviewChunkAsync(List<SoldePriceSample> target, string whereClause, FbParameter[] parms)
+        {
+            string sql = $"SELECT Designation, COALESCE(NULLIF(Prix_Detail, 0), Prix_Gros, 0) AS SalePrice, COALESCE(Prix_Achat, 0) AS CostPrice FROM Stock {whereClause}".Trim();
+            DataTable dt = await DatabaseService.QueryAsync(sql, parms);
+            foreach (DataRow row in dt.Rows)
+            {
+                string name = row["Designation"]?.ToString()?.Trim() ?? "";
+                decimal price = row["SalePrice"] != DBNull.Value ? Convert.ToDecimal(row["SalePrice"]) : 0m;
+                decimal cost = row["CostPrice"] != DBNull.Value ? Convert.ToDecimal(row["CostPrice"]) : 0m;
+                target.Add(new SoldePriceSample(name, price, cost));
+            }
+        }
+
+        /// <summary>Returns all Stock products currently configured with SOLDE_PCT &gt; 0 (active and expired).</summary>
+        public static async Task<List<ActiveSoldeItem>> GetActiveSoldeItemsAsync(string? searchFilter = null, DateTime? asOfDate = null)
+        {
+            var list = new List<ActiveSoldeItem>();
+            if (!await StockService.HasSoldeColumnsAsync())
+                return list;
+
+            var parms = new List<FbParameter>();
+            string extraWhere = "";
+            if (!string.IsNullOrWhiteSpace(searchFilter))
+            {
+                extraWhere = " AND (Reference STARTING WITH @q OR Designation CONTAINING @q OR Marque CONTAINING @q OR Category CONTAINING @q)";
+                parms.Add(new FbParameter("@q", searchFilter.Trim()));
+            }
+
+            string sql = $@"
+                SELECT ID_Article, Reference, Designation, Category, Marque,
+                       COALESCE(NULLIF(Prix_Detail, 0), Prix_Gros, 0) AS SalePrice,
+                       COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END
+                FROM Stock
+                WHERE COALESCE(SOLDE_PCT, 0) > 0{extraWhere}
+                ORDER BY SOLDE_PCT DESC, Designation ASC";
+
+            DataTable dt = await DatabaseService.QueryAsync(sql, parms.ToArray());
+            DateTime today = (asOfDate ?? DateTime.Today).Date;
+            foreach (DataRow r in dt.Rows)
+            {
+                decimal pct = r["SOLDE_PCT"] != DBNull.Value ? Convert.ToDecimal(r["SOLDE_PCT"]) : 0m;
+                decimal price = r["SalePrice"] != DBNull.Value ? Convert.ToDecimal(r["SalePrice"]) : 0m;
+                DateTime? end = r["SOLDE_END"] != DBNull.Value ? Convert.ToDateTime(r["SOLDE_END"]).Date : null;
+                bool expired = end.HasValue && end.Value < today;
+
+                list.Add(new ActiveSoldeItem(
+                    IdArticle: r["ID_Article"] != DBNull.Value ? Convert.ToInt32(r["ID_Article"]) : 0,
+                    Reference: r["Reference"]?.ToString()?.Trim() ?? "",
+                    Designation: r["Designation"]?.ToString()?.Trim() ?? "",
+                    Category: r["Category"]?.ToString()?.Trim() ?? "",
+                    Marque: r["Marque"]?.ToString()?.Trim() ?? "",
+                    SalePrice: price,
+                    SoldePct: pct,
+                    SoldeEnd: end,
+                    NetPrice: ComputeDiscountedUnitPrice(price, pct),
+                    IsExpired: expired));
+            }
+            return list;
         }
         public static async Task<DateTime?> GetProductExpiryDateAsync(int productId)
         {

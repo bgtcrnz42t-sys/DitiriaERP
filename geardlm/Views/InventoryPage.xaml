@@ -602,7 +602,7 @@
                 
                   <DataGrid Grid.Row="1" x:Name="dgvStock"
                            AutoGenerateColumns="False"
-                           SelectionMode="Single"
+                           SelectionMode="Extended"
                            CanUserSortColumns="True"
                            AlternationCount="2"
                            helpers:DataGridHelper.ShowRowNumbers="True"
