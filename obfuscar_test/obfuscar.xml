@@ -95,15 +95,23 @@
     <!-- ============================================================ -->
     <SkipType name="Nexus.Services.ApiHostService*"
               skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
-    <SkipType name="Nexus.Services.RpcRequest"
+    <SkipType name="Nexus.Services.InvoiceReportApiService*"
               skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
-    <SkipType name="Nexus.Services.DbParamDto"
+    <SkipType name="Nexus.Services.*Dto"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+    <SkipType name="Nexus.Services.RpcRequest"
               skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
     <SkipType name="Nexus.Services.EncryptedWrapper"
               skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
     <SkipType name="Nexus.Services.ScannerScanRequest"
               skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
-    <SkipType name="Nexus.Services.RpcResultDto"
+    <SkipType name="Nexus.Services.Thker"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+    <SkipType name="Nexus.Services.LicenseClient/MonitorState"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+    <SkipType name="Nexus.Services.TailscaleBridgeService/TailscaleConfig"
+              skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
+    <SkipType name="Nexus.DatabaseService/PrintSettings"
               skipMethods="true" skipProperties="true" skipEvents="true" skipFields="true" skipStringHiding="true" />
 
     <!-- ============================================================ -->

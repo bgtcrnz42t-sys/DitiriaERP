@@ -12,7 +12,7 @@
     <Title>Ditiria Soft</Title>
     <Company>Ditiria Soft</Company>
     <RootNamespace>Nexus</RootNamespace>
-    <Version>26.11.28</Version>
+    <Version>26.12.6</Version>
     <StartupObject>Nexus.Program</StartupObject>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
     <ApplicationIcon>Assets\ds_icon.ico</ApplicationIcon>
