@@ -405,7 +405,7 @@
                                                         </Border>
                                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                                             <TextBlock Text="{Binding PriceDisplay}" FontSize="11" FontWeight="Bold" Foreground="#334155" Margin="0,0,8,0"/>
-                                                            <fa:PackIconFontAwesome Kind="PlusCircleSolid" Width="13" Height="13" Foreground="#DC2626" VerticalAlignment="Center"/>
+                                                            <fa:PackIconFontAwesome Kind="CirclePlusSolid" Width="13" Height="13" Foreground="#DC2626" VerticalAlignment="Center"/>
                                                         </StackPanel>
                                                     </Grid>
                                                 </Button>

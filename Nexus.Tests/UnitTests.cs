@@ -749,4 +749,26 @@ public class ShopRenameScannerAndReportTests
         Assert.Equal(SoldePriceColumnPreference.DetailFirst, SalesService.ResolvePricePreference(hiddenGros));
         Assert.Contains("NULLIF(Prix_Detail, 0)", SalesService.GetSalePriceSqlExpression(SoldePriceColumnPreference.DetailFirst));
     }
+
+    [Fact]
+    public void BulkSoldeDialog_Xaml_AllFontAwesomeIconKindsAreValid()
+    {
+        string repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        string xamlPath = Path.Combine(repoRoot, "geardlm", "Views", "BulkSoldeDialog.xaml");
+        Assert.True(File.Exists(xamlPath), $"Missing {xamlPath}");
+
+        string xaml = File.ReadAllText(xamlPath);
+        var matches = System.Text.RegularExpressions.Regex.Matches(xaml, @"PackIconFontAwesome[^>]*?\bKind=""([^""]+)""");
+        Assert.NotEmpty(matches);
+
+        var invalid = new List<string>();
+        foreach (System.Text.RegularExpressions.Match m in matches)
+        {
+            string kind = m.Groups[1].Value;
+            if (!Enum.TryParse<MahApps.Metro.IconPacks.PackIconFontAwesomeKind>(kind, ignoreCase: false, out _))
+                invalid.Add(kind);
+        }
+
+        Assert.True(invalid.Count == 0, "Invalid PackIconFontAwesomeKind values: " + string.Join(", ", invalid));
+    }
 }
