@@ -6726,6 +6726,30 @@ Cordialement, {shop}</value>
   <data name="solde_action_stop" xml:space="preserve">
     <value>Retirer</value>
   </data>
+  <data name="solde_scope_expiring_fmt" xml:space="preserve">
+    <value>Expire bientôt ({0})</value>
+  </data>
+  <data name="solde_expiry_within_days_label" xml:space="preserve">
+    <value>Expire dans</value>
+  </data>
+  <data name="solde_expiry_days_unit" xml:space="preserve">
+    <value>jour(s)</value>
+  </data>
+  <data name="solde_expiry_include_expired" xml:space="preserve">
+    <value>Inclure déjà expirés</value>
+  </data>
+  <data name="solde_pick_products_hint" xml:space="preserve">
+    <value>Rechercher ou scanner un produit...</value>
+  </data>
+  <data name="solde_no_products_picked" xml:space="preserve">
+    <value>Recherchez ci-dessus pour ajouter un ou plusieurs articles.</value>
+  </data>
+  <data name="solde_action_save" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="solde_saved_inline_msg" xml:space="preserve">
+    <value>Enregistré !</value>
+  </data>
   <data name="pay_col_paid" xml:space="preserve">
     <value>Payé</value>
   </data>

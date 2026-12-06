@@ -15,7 +15,16 @@ namespace Nexus.Services
         SelectedIds
     }
 
+    public enum SoldePriceColumnPreference
+    {
+        Auto,
+        DetailFirst,
+        WholesaleFirst
+    }
+
     public readonly record struct SoldePriceSample(string Name, decimal Price, decimal CostPrice);
+
+    public readonly record struct ExpiringStockCandidate(int IdArticle, decimal Quant, DateTime? EffectiveExpiryDate);
 
     public sealed record SoldeImpactPreview(
         int TotalCount,
@@ -28,6 +37,7 @@ namespace Nexus.Services
     public sealed record ActiveSoldeItem(
         int IdArticle,
         string Reference,
+        string CodeBarres,
         string Designation,
         string Category,
         string Marque,
@@ -196,12 +206,75 @@ namespace Nexus.Services
             return new SoldeImpactPreview(count, belowCost, sampleName, samplePrice, sampleDiscounted, sampleCost);
         }
 
+        /// <summary>Resolves the display/preview sale price honoring hidden price column preferences.</summary>
+        public static SoldePriceColumnPreference ResolvePricePreference(IReadOnlyDictionary<string, bool>? hiddenColumns)
+        {
+            if (hiddenColumns == null) return SoldePriceColumnPreference.Auto;
+            bool hideDetail = hiddenColumns.ContainsKey("Stock_PrixDetail");
+            bool hideGros = hiddenColumns.ContainsKey("Stock_PrixGros");
+            if (hideDetail && !hideGros) return SoldePriceColumnPreference.WholesaleFirst;
+            if (hideGros && !hideDetail) return SoldePriceColumnPreference.DetailFirst;
+            return SoldePriceColumnPreference.Auto;
+        }
+
+        public static string GetSalePriceSqlExpression(SoldePriceColumnPreference pref) => pref switch
+        {
+            SoldePriceColumnPreference.WholesaleFirst => "COALESCE(NULLIF(Prix_Gros, 0), Prix_Detail, 0)",
+            _ => "COALESCE(NULLIF(Prix_Detail, 0), Prix_Gros, 0)"
+        };
+
+        /// <summary>Filters stocked candidates (Quant &gt; 0) whose effective expiry falls on or before asOfDate + withinDays.</summary>
+        public static List<int> FilterExpiringArticleIds(
+            IEnumerable<ExpiringStockCandidate> candidates,
+            int withinDays,
+            bool includeExpired = false,
+            DateTime? asOfDate = null)
+        {
+            var today = (asOfDate ?? DateTime.Today).Date;
+            var cutoff = today.AddDays(Math.Max(0, withinDays));
+            var ids = new List<int>();
+            foreach (var c in candidates)
+            {
+                if (c.IdArticle <= 0 || c.Quant <= 0m || !c.EffectiveExpiryDate.HasValue)
+                    continue;
+                var exp = c.EffectiveExpiryDate.Value.Date;
+                if (exp <= cutoff && (includeExpired || exp >= today))
+                    ids.Add(c.IdArticle);
+            }
+            return ids;
+        }
+
+        /// <summary>Queries stocked products expiring within the user-specified day window (honoring LOTS first).</summary>
+        public static async Task<List<int>> GetExpiringArticleIdsAsync(int withinDays, bool includeExpired = false)
+        {
+            const string sql = @"
+                SELECT ID_Article, Quant,
+                       COALESCE(
+                           (SELECT MIN(l.DATE_PEREMPTION) FROM LOTS l WHERE l.ID_ARTICLE = Stock.ID_Article AND l.QUANT_RESTANTE > 0 AND l.DATE_PEREMPTION IS NOT NULL),
+                           Stock.DATE_PEREMPTION
+                       ) AS EffectiveExpiryDate
+                FROM Stock
+                WHERE Quant > 0";
+
+            DataTable dt = await DatabaseService.QueryAsync(sql);
+            var candidates = new List<ExpiringStockCandidate>(dt.Rows.Count);
+            foreach (DataRow r in dt.Rows)
+            {
+                int id = r["ID_Article"] != DBNull.Value ? Convert.ToInt32(r["ID_Article"]) : 0;
+                decimal qty = r["Quant"] != DBNull.Value ? Convert.ToDecimal(r["Quant"]) : 0m;
+                DateTime? exp = r["EffectiveExpiryDate"] != DBNull.Value ? Convert.ToDateTime(r["EffectiveExpiryDate"]) : null;
+                candidates.Add(new ExpiringStockCandidate(id, qty, exp));
+            }
+            return FilterExpiringArticleIds(candidates, withinDays, includeExpired);
+        }
+
         /// <summary>Queries matching Stock rows cleanly for the Solde live preview banner.</summary>
         public static async Task<SoldeImpactPreview> GetSoldeImpactPreviewAsync(
             SoldeScope scope,
             string? filterValue,
             IReadOnlyList<int>? articleIds,
-            decimal soldePct)
+            decimal soldePct,
+            SoldePriceColumnPreference pricePref = SoldePriceColumnPreference.Auto)
         {
             var allSamples = new List<SoldePriceSample>();
 
@@ -213,7 +286,7 @@ namespace Nexus.Services
                     var p = new List<FbParameter>();
                     string w = BuildSoldeWhereClause(SoldeScope.SelectedIds, null, chunk, p, out bool ok);
                     if (!ok) continue;
-                    await AppendPreviewChunkAsync(allSamples, w, p.ToArray());
+                    await AppendPreviewChunkAsync(allSamples, w, p.ToArray(), pricePref);
                 }
             }
             else
@@ -221,15 +294,20 @@ namespace Nexus.Services
                 var p = new List<FbParameter>();
                 string w = BuildSoldeWhereClause(scope, filterValue, articleIds, p, out bool ok);
                 if (!ok) return new SoldeImpactPreview(0, 0, null, 0m, 0m, 0m);
-                await AppendPreviewChunkAsync(allSamples, w, p.ToArray());
+                await AppendPreviewChunkAsync(allSamples, w, p.ToArray(), pricePref);
             }
 
             return ComputeSoldeImpactPreview(allSamples, soldePct);
         }
 
-        private static async Task AppendPreviewChunkAsync(List<SoldePriceSample> target, string whereClause, FbParameter[] parms)
+        private static async Task AppendPreviewChunkAsync(
+            List<SoldePriceSample> target,
+            string whereClause,
+            FbParameter[] parms,
+            SoldePriceColumnPreference pricePref)
         {
-            string sql = $"SELECT Designation, COALESCE(NULLIF(Prix_Detail, 0), Prix_Gros, 0) AS SalePrice, COALESCE(Prix_Achat, 0) AS CostPrice FROM Stock {whereClause}".Trim();
+            string priceExpr = GetSalePriceSqlExpression(pricePref);
+            string sql = $"SELECT Designation, {priceExpr} AS SalePrice, COALESCE(Prix_Achat, 0) AS CostPrice FROM Stock {whereClause}".Trim();
             DataTable dt = await DatabaseService.QueryAsync(sql, parms);
             foreach (DataRow row in dt.Rows)
             {
@@ -241,40 +319,108 @@ namespace Nexus.Services
         }
 
         /// <summary>Returns all Stock products currently configured with SOLDE_PCT &gt; 0 (active and expired).</summary>
-        public static async Task<List<ActiveSoldeItem>> GetActiveSoldeItemsAsync(string? searchFilter = null, DateTime? asOfDate = null)
+        public static async Task<List<ActiveSoldeItem>> GetActiveSoldeItemsAsync(
+            string? searchFilter = null,
+            DateTime? asOfDate = null,
+            SoldePriceColumnPreference pricePref = SoldePriceColumnPreference.Auto)
         {
-            var list = new List<ActiveSoldeItem>();
             if (!await StockService.HasSoldeColumnsAsync())
-                return list;
+                return new List<ActiveSoldeItem>();
 
             var parms = new List<FbParameter>();
             string extraWhere = "";
             if (!string.IsNullOrWhiteSpace(searchFilter))
             {
-                extraWhere = " AND (Reference STARTING WITH @q OR Designation CONTAINING @q OR Marque CONTAINING @q OR Category CONTAINING @q)";
+                extraWhere = " AND (Reference STARTING WITH @q OR Code_barres = @q OR Designation CONTAINING @q OR Marque CONTAINING @q OR Category CONTAINING @q)";
                 parms.Add(new FbParameter("@q", searchFilter.Trim()));
             }
 
+            string priceExpr = GetSalePriceSqlExpression(pricePref);
             string sql = $@"
-                SELECT ID_Article, Reference, Designation, Category, Marque,
-                       COALESCE(NULLIF(Prix_Detail, 0), Prix_Gros, 0) AS SalePrice,
+                SELECT ID_Article, Reference, Code_barres, Designation, Category, Marque,
+                       {priceExpr} AS SalePrice,
                        COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END
                 FROM Stock
                 WHERE COALESCE(SOLDE_PCT, 0) > 0{extraWhere}
                 ORDER BY SOLDE_PCT DESC, Designation ASC";
 
             DataTable dt = await DatabaseService.QueryAsync(sql, parms.ToArray());
+            return MapSoldeItems(dt, hasSoldeCols: true, asOfDate);
+        }
+
+        /// <summary>Searches products directly inside BulkSoldeDialog by name, reference, barcode, or brand.</summary>
+        public static async Task<List<ActiveSoldeItem>> SearchProductsForSoldeAsync(
+            string query,
+            SoldePriceColumnPreference pricePref = SoldePriceColumnPreference.Auto,
+            int limit = 15)
+        {
+            if (string.IsNullOrWhiteSpace(query))
+                return new List<ActiveSoldeItem>();
+
+            bool hasSolde = await StockService.HasSoldeColumnsAsync();
+            string soldeCols = hasSolde ? ", COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END" : "";
+            string priceExpr = GetSalePriceSqlExpression(pricePref);
+            string q = query.Trim();
+            int safeLimit = Math.Clamp(limit, 1, 50);
+
+            string sql = $@"
+                SELECT FIRST {safeLimit} ID_Article, Reference, Code_barres, Designation, Category, Marque,
+                       {priceExpr} AS SalePrice{soldeCols}
+                FROM Stock
+                WHERE Code_barres = @q OR Reference STARTING WITH @q OR Designation CONTAINING @q OR Marque CONTAINING @q
+                ORDER BY CASE WHEN Code_barres = @q THEN 0 WHEN Reference STARTING WITH @q THEN 1 ELSE 2 END, Designation ASC";
+
+            DataTable dt = await DatabaseService.QueryAsync(sql, new[] { new FbParameter("@q", q) });
+            return MapSoldeItems(dt, hasSolde, null);
+        }
+
+        /// <summary>Loads full Solde metadata for an explicit list of selected product IDs.</summary>
+        public static async Task<List<ActiveSoldeItem>> GetProductsByIdsForSoldeAsync(
+            IReadOnlyList<int> articleIds,
+            SoldePriceColumnPreference pricePref = SoldePriceColumnPreference.Auto)
+        {
+            var result = new List<ActiveSoldeItem>();
+            if (articleIds == null || articleIds.Count == 0)
+                return result;
+
+            bool hasSolde = await StockService.HasSoldeColumnsAsync();
+            string soldeCols = hasSolde ? ", COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END" : "";
+            string priceExpr = GetSalePriceSqlExpression(pricePref);
+
+            for (int offset = 0; offset < articleIds.Count; offset += 500)
+            {
+                var chunk = articleIds.Skip(offset).Take(500).ToList();
+                var parms = new List<FbParameter>();
+                string whereClause = BuildSoldeWhereClause(SoldeScope.SelectedIds, null, chunk, parms, out bool ok);
+                if (!ok) continue;
+
+                string sql = $@"
+                    SELECT ID_Article, Reference, Code_barres, Designation, Category, Marque,
+                           {priceExpr} AS SalePrice{soldeCols}
+                    FROM Stock {whereClause}";
+                DataTable dt = await DatabaseService.QueryAsync(sql, parms.ToArray());
+                result.AddRange(MapSoldeItems(dt, hasSolde, null));
+            }
+            return result;
+        }
+
+        private static List<ActiveSoldeItem> MapSoldeItems(DataTable dt, bool hasSoldeCols, DateTime? asOfDate)
+        {
+            var list = new List<ActiveSoldeItem>(dt.Rows.Count);
             DateTime today = (asOfDate ?? DateTime.Today).Date;
             foreach (DataRow r in dt.Rows)
             {
-                decimal pct = r["SOLDE_PCT"] != DBNull.Value ? Convert.ToDecimal(r["SOLDE_PCT"]) : 0m;
+                decimal pct = hasSoldeCols && dt.Columns.Contains("SOLDE_PCT") && r["SOLDE_PCT"] != DBNull.Value
+                    ? Convert.ToDecimal(r["SOLDE_PCT"]) : 0m;
                 decimal price = r["SalePrice"] != DBNull.Value ? Convert.ToDecimal(r["SalePrice"]) : 0m;
-                DateTime? end = r["SOLDE_END"] != DBNull.Value ? Convert.ToDateTime(r["SOLDE_END"]).Date : null;
+                DateTime? end = hasSoldeCols && dt.Columns.Contains("SOLDE_END") && r["SOLDE_END"] != DBNull.Value
+                    ? Convert.ToDateTime(r["SOLDE_END"]).Date : null;
                 bool expired = end.HasValue && end.Value < today;
 
                 list.Add(new ActiveSoldeItem(
                     IdArticle: r["ID_Article"] != DBNull.Value ? Convert.ToInt32(r["ID_Article"]) : 0,
                     Reference: r["Reference"]?.ToString()?.Trim() ?? "",
+                    CodeBarres: r["Code_barres"]?.ToString()?.Trim() ?? "",
                     Designation: r["Designation"]?.ToString()?.Trim() ?? "",
                     Category: r["Category"]?.ToString()?.Trim() ?? "",
                     Marque: r["Marque"]?.ToString()?.Trim() ?? "",

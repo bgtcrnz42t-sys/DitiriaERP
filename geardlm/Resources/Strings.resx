@@ -6721,6 +6721,30 @@ Regards, {shop}</value>
   <data name="solde_action_stop" xml:space="preserve">
     <value>Stop</value>
   </data>
+  <data name="solde_scope_expiring_fmt" xml:space="preserve">
+    <value>Expiring Soon ({0})</value>
+  </data>
+  <data name="solde_expiry_within_days_label" xml:space="preserve">
+    <value>Expiring within</value>
+  </data>
+  <data name="solde_expiry_days_unit" xml:space="preserve">
+    <value>day(s)</value>
+  </data>
+  <data name="solde_expiry_include_expired" xml:space="preserve">
+    <value>Include already expired</value>
+  </data>
+  <data name="solde_pick_products_hint" xml:space="preserve">
+    <value>Search or scan barcode to add products...</value>
+  </data>
+  <data name="solde_no_products_picked" xml:space="preserve">
+    <value>Search above to pick one or more products.</value>
+  </data>
+  <data name="solde_action_save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="solde_saved_inline_msg" xml:space="preserve">
+    <value>Saved!</value>
+  </data>
   <data name="pay_col_paid" xml:space="preserve">
     <value>Paid</value>
   </data>

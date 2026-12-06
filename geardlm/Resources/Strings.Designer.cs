@@ -17522,6 +17522,14 @@ public static string report_purchase {
         public static string solde_status_expired => ResourceManager.GetString("solde_status_expired", resourceCulture) ?? "Expired";
         public static string solde_action_edit => ResourceManager.GetString("solde_action_edit", resourceCulture) ?? "Edit";
         public static string solde_action_stop => ResourceManager.GetString("solde_action_stop", resourceCulture) ?? "Stop";
+        public static string solde_scope_expiring_fmt => ResourceManager.GetString("solde_scope_expiring_fmt", resourceCulture) ?? "Expiring Soon ({0})";
+        public static string solde_expiry_within_days_label => ResourceManager.GetString("solde_expiry_within_days_label", resourceCulture) ?? "Expiring within";
+        public static string solde_expiry_days_unit => ResourceManager.GetString("solde_expiry_days_unit", resourceCulture) ?? "day(s)";
+        public static string solde_expiry_include_expired => ResourceManager.GetString("solde_expiry_include_expired", resourceCulture) ?? "Include already expired";
+        public static string solde_pick_products_hint => ResourceManager.GetString("solde_pick_products_hint", resourceCulture) ?? "Search or scan barcode to add products...";
+        public static string solde_no_products_picked => ResourceManager.GetString("solde_no_products_picked", resourceCulture) ?? "Search above to pick one or more products.";
+        public static string solde_action_save => ResourceManager.GetString("solde_action_save", resourceCulture) ?? "Save";
+        public static string solde_saved_inline_msg => ResourceManager.GetString("solde_saved_inline_msg", resourceCulture) ?? "Saved!";
         public static string pay_col_paid => ResourceManager.GetString("pay_col_paid", resourceCulture) ?? "Paid";
         public static string pay_col_remaining => ResourceManager.GetString("pay_col_remaining", resourceCulture) ?? "Remaining";
         public static string pay_col_status => ResourceManager.GetString("pay_col_status", resourceCulture) ?? "Payment Status";

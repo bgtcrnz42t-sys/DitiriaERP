@@ -716,4 +716,37 @@ public class ShopRenameScannerAndReportTests
         Assert.Contains("WHERE ID_Article IN (@id0,@id1,@id2)", sql);
         Assert.Equal(5, parms.Length);
     }
+
+    [Fact]
+    public void SalesService_FilterExpiringArticleIds_RespectsCustomDaysQuantAndIncludeExpired()
+    {
+        var today = new DateTime(2026, 12, 6);
+        var candidates = new[]
+        {
+            new ExpiringStockCandidate(1, 5m, today.AddDays(-2)),  // already expired
+            new ExpiringStockCandidate(2, 10m, today),             // expires today
+            new ExpiringStockCandidate(3, 8m, today.AddDays(20)),  // exact 20-day cutoff
+            new ExpiringStockCandidate(4, 4m, today.AddDays(21)),  // outside 20-day window
+            new ExpiringStockCandidate(5, 0m, today.AddDays(5)),   // out of stock -> ignored
+            new ExpiringStockCandidate(6, 12m, null)               // no expiry date -> ignored
+        };
+
+        var excludingExpired = SalesService.FilterExpiringArticleIds(candidates, withinDays: 20, includeExpired: false, asOfDate: today);
+        Assert.Equal(new[] { 2, 3 }, excludingExpired);
+
+        var includingExpired = SalesService.FilterExpiringArticleIds(candidates, withinDays: 20, includeExpired: true, asOfDate: today);
+        Assert.Equal(new[] { 1, 2, 3 }, includingExpired);
+    }
+
+    [Fact]
+    public void SalesService_ResolvePricePreference_MatchesHiddenStockColumns()
+    {
+        var hiddenDetail = new Dictionary<string, bool> { ["Stock_PrixDetail"] = true };
+        Assert.Equal(SoldePriceColumnPreference.WholesaleFirst, SalesService.ResolvePricePreference(hiddenDetail));
+        Assert.Contains("NULLIF(Prix_Gros, 0)", SalesService.GetSalePriceSqlExpression(SoldePriceColumnPreference.WholesaleFirst));
+
+        var hiddenGros = new Dictionary<string, bool> { ["Stock_PrixGros"] = true };
+        Assert.Equal(SoldePriceColumnPreference.DetailFirst, SalesService.ResolvePricePreference(hiddenGros));
+        Assert.Contains("NULLIF(Prix_Detail, 0)", SalesService.GetSalePriceSqlExpression(SoldePriceColumnPreference.DetailFirst));
+    }
 }

@@ -1637,7 +1637,8 @@ namespace Nexus.Views
                 currentSoldeEnd: singleSel?.SoldeEnd,
                 filteredArticleIds: filteredIds,
                 activeCategoryFilter: activeCategory,
-                activeBrandFilter: activeBrand)
+                activeBrandFilter: activeBrand,
+                defaultExpiryAlertDays: _expiryAlertDays)
             {
                 Owner = Window.GetWindow(this)
             };

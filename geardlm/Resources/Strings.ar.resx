@@ -6764,6 +6764,30 @@
   <data name="solde_action_stop" xml:space="preserve">
     <value>إيقاف</value>
   </data>
+  <data name="solde_scope_expiring_fmt" xml:space="preserve">
+    <value>قريبة الانتهاء ({0})</value>
+  </data>
+  <data name="solde_expiry_within_days_label" xml:space="preserve">
+    <value>تنتهي خلال</value>
+  </data>
+  <data name="solde_expiry_days_unit" xml:space="preserve">
+    <value>يوم</value>
+  </data>
+  <data name="solde_expiry_include_expired" xml:space="preserve">
+    <value>شمل المنتهية فعلاً</value>
+  </data>
+  <data name="solde_pick_products_hint" xml:space="preserve">
+    <value>ابحث بالاسم/المرجع أو امسح الباركود لإضافة منتجات...</value>
+  </data>
+  <data name="solde_no_products_picked" xml:space="preserve">
+    <value>ابحث في الأعلى لإضافة منتج أو أكثر.</value>
+  </data>
+  <data name="solde_action_save" xml:space="preserve">
+    <value>حفظ</value>
+  </data>
+  <data name="solde_saved_inline_msg" xml:space="preserve">
+    <value>تم الحفظ!</value>
+  </data>
   <data name="pay_col_paid" xml:space="preserve">
     <value>المدفوع</value>
   </data>
