@@ -771,4 +771,40 @@ public class ShopRenameScannerAndReportTests
 
         Assert.True(invalid.Count == 0, "Invalid PackIconFontAwesomeKind values: " + string.Join(", ", invalid));
     }
+
+    [Fact]
+    public async Task DebounceSlot_RapidRunCancelRunCycle_DoesNotThrowAndRunsLatest()
+    {
+        using var slot = new DebounceSlot();
+        var executed = new List<string>();
+
+        Task t1 = slot.RunAsync(80, _ => { executed.Add("a"); return Task.CompletedTask; });
+        slot.Cancel(); // simulates clearing search box to empty string
+        Task t2 = slot.RunAsync(60, _ => { executed.Add("b"); return Task.CompletedTask; });
+        Task t3 = slot.RunAsync(20, _ => { executed.Add("bc"); return Task.CompletedTask; });
+
+        await Task.WhenAll(t1, t2, t3);
+        Assert.Equal(new[] { "bc" }, executed);
+
+        // Clearing again after completion and typing a new query must also succeed cleanly.
+        slot.Cancel();
+        await slot.RunAsync(10, _ => { executed.Add("d"); return Task.CompletedTask; });
+        Assert.Equal(new[] { "bc", "d" }, executed);
+    }
+
+    [Fact]
+    public async Task DebounceSlot_Dispose_CancelsPendingRunAndIgnoresSubsequentRuns()
+    {
+        var slot = new DebounceSlot();
+        bool ran = false;
+
+        Task pending = slot.RunAsync(500, _ => { ran = true; return Task.CompletedTask; });
+        slot.Dispose();
+        await slot.RunAsync(10, _ => { ran = true; return Task.CompletedTask; });
+        slot.Cancel();
+        slot.Dispose();
+
+        await pending;
+        Assert.False(ran);
+    }
 }

@@ -11,6 +11,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using Nexus.Helpers;
 using Nexus.Resources;
 using Nexus.Services;
 
@@ -32,11 +33,11 @@ namespace Nexus.Views
         private readonly bool _showExpiry;
         private readonly SoldePriceColumnPreference _pricePref;
 
-        private CancellationTokenSource? _previewCts;
-        private CancellationTokenSource? _pickSearchCts;
-        private CancellationTokenSource? _expiringCts;
-        private CancellationTokenSource? _activeSearchCts;
-        private CancellationTokenSource? _toastCts;
+        private readonly DebounceSlot _previewDebounce = new();
+        private readonly DebounceSlot _pickSearchDebounce = new();
+        private readonly DebounceSlot _expiringDebounce = new();
+        private readonly DebounceSlot _activeSearchDebounce = new();
+        private readonly DebounceSlot _toastDebounce = new();
 
         private int _lastPreviewCount = 0;
         private bool _isInitializing = true;
@@ -456,33 +457,21 @@ namespace Nexus.Views
             lblPickHint.Visibility = q.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             btnClearPickSearch.Visibility = q.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-            _pickSearchCts?.Cancel();
-            _pickSearchCts?.Dispose();
             if (string.IsNullOrWhiteSpace(q))
             {
+                _pickSearchDebounce.Cancel();
                 brdPickResults.Visibility = Visibility.Collapsed;
                 lstPickResults.ItemsSource = null;
                 return;
             }
-            var cts = _pickSearchCts = new CancellationTokenSource();
-            _ = DebouncedPickSearchAsync(q, cts.Token);
-        }
-
-        private async Task DebouncedPickSearchAsync(string query, CancellationToken ct)
-        {
-            try
-            {
-                await Task.Delay(140, ct);
-                if (ct.IsCancellationRequested) return;
-                await RunPickSearchAsync(query, autoAddSingleExact: false, ct);
-            }
-            catch (TaskCanceledException) { }
+            _ = _pickSearchDebounce.RunAsync(140, ct => RunPickSearchAsync(q, autoAddSingleExact: false, ct));
         }
 
         private async void TxtPickSearch_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key != Key.Enter) return;
             e.Handled = true;
+            _pickSearchDebounce.Cancel();
             string q = txtPickSearch.Text?.Trim() ?? "";
             if (!string.IsNullOrEmpty(q))
                 await RunPickSearchAsync(q, autoAddSingleExact: true);
@@ -632,25 +621,12 @@ namespace Nexus.Views
 
         private void QueueExpiringRefresh()
         {
-            _expiringCts?.Cancel();
-            _expiringCts?.Dispose();
-            var cts = _expiringCts = new CancellationTokenSource();
-            _ = DebouncedExpiringRefreshAsync(cts.Token);
-        }
-
-        private async Task DebouncedExpiringRefreshAsync(CancellationToken ct)
-        {
-            try
+            _ = _expiringDebounce.RunAsync(120, async ct =>
             {
-                await Task.Delay(120, ct);
-                if (!ct.IsCancellationRequested)
-                {
-                    await RefreshExpiringIdsAsync(ct);
-                    if (rbExpiringSoon?.IsChecked == true)
-                        await RefreshPreviewAsync(ct);
-                }
-            }
-            catch (TaskCanceledException) { }
+                await RefreshExpiringIdsAsync(ct);
+                if (!ct.IsCancellationRequested && rbExpiringSoon?.IsChecked == true)
+                    await RefreshPreviewAsync(ct);
+            });
         }
 
         private async Task RefreshExpiringIdsAsync(CancellationToken ct = default)
@@ -768,21 +744,7 @@ namespace Nexus.Views
 
         private void QueuePreviewRefresh()
         {
-            _previewCts?.Cancel();
-            _previewCts?.Dispose();
-            var cts = _previewCts = new CancellationTokenSource();
-            _ = DebouncedPreviewAsync(cts.Token);
-        }
-
-        private async Task DebouncedPreviewAsync(CancellationToken ct)
-        {
-            try
-            {
-                await Task.Delay(90, ct);
-                if (!ct.IsCancellationRequested)
-                    await RefreshPreviewAsync(ct);
-            }
-            catch (TaskCanceledException) { }
+            _ = _previewDebounce.RunAsync(90, RefreshPreviewAsync);
         }
 
         private async Task RefreshPreviewAsync(CancellationToken ct = default)
@@ -989,21 +951,7 @@ namespace Nexus.Views
             lblActiveSearchHint.Visibility = q.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             btnClearActiveSearch.Visibility = q.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-            _activeSearchCts?.Cancel();
-            _activeSearchCts?.Dispose();
-            var cts = _activeSearchCts = new CancellationTokenSource();
-            _ = DebouncedActiveSearchAsync(q, cts.Token);
-        }
-
-        private async Task DebouncedActiveSearchAsync(string query, CancellationToken ct)
-        {
-            try
-            {
-                await Task.Delay(160, ct);
-                if (!ct.IsCancellationRequested)
-                    await LoadActiveSoldesAsync(query);
-            }
-            catch (TaskCanceledException) { }
+            _ = _activeSearchDebounce.RunAsync(160, _ => LoadActiveSoldesAsync(q));
         }
 
         private void BtnClearActiveSearch_Click(object sender, RoutedEventArgs e)
@@ -1046,22 +994,12 @@ namespace Nexus.Views
 
         private void ShowInlineSavedToast()
         {
-            _toastCts?.Cancel();
-            _toastCts?.Dispose();
-            var cts = _toastCts = new CancellationTokenSource();
             brdInlineSavedToast.Visibility = Visibility.Visible;
-            _ = HideToastAfterDelayAsync(cts.Token);
-        }
-
-        private async Task HideToastAfterDelayAsync(CancellationToken ct)
-        {
-            try
+            _ = _toastDebounce.RunAsync(1800, _ =>
             {
-                await Task.Delay(1800, ct);
-                if (!ct.IsCancellationRequested)
-                    brdInlineSavedToast.Visibility = Visibility.Collapsed;
-            }
-            catch (TaskCanceledException) { }
+                brdInlineSavedToast.Visibility = Visibility.Collapsed;
+                return Task.CompletedTask;
+            });
         }
 
         private async Task LoadActiveCountBadgeAsync()
@@ -1098,6 +1036,16 @@ namespace Nexus.Views
             if (HasChanges)
                 DialogResult = true;
             Close();
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            _previewDebounce.Dispose();
+            _pickSearchDebounce.Dispose();
+            _expiringDebounce.Dispose();
+            _activeSearchDebounce.Dispose();
+            _toastDebounce.Dispose();
+            base.OnClosed(e);
         }
     }
 }
