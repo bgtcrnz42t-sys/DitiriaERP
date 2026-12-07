@@ -6896,4 +6896,133 @@
   <data name="settings_enable_discount_desc" xml:space="preserve">
     <value>عند التعطيل، يتم إخفاء أزرار الخصم % وشارات الصولد في شاشات البيع والمخزون دون المساس بالفواتير والتقارير السابقة.</value>
   </data>
+  <data name="solde_reset_form_btn" xml:space="preserve">
+    <value>إعادة ضبط الحقول</value>
+  </data>
+  <data name="solde_staged_title" xml:space="preserve">
+    <value>مراجعة وتخصيص المنتجات قبل التأكيد</value>
+  </data>
+  <data name="solde_staged_search_hint" xml:space="preserve">
+    <value>تصفية المنتجات المجهزة...</value>
+  </data>
+  <data name="solde_skip_already_solded" xml:space="preserve">
+    <value>تخطي المخفضة مسبقاً</value>
+  </data>
+  <data name="solde_uncheck_below_cost" xml:space="preserve">
+    <value>استبعاد الأقل من التكلفة</value>
+  </data>
+  <data name="solde_sync_all_btn" xml:space="preserve">
+    <value>مزامنة للقاعدة</value>
+  </data>
+  <data name="solde_filter_all_fmt" xml:space="preserve">
+    <value>الكل ({0})</value>
+  </data>
+  <data name="solde_filter_included_fmt" xml:space="preserve">
+    <value>المحددة ({0})</value>
+  </data>
+  <data name="solde_filter_below_cost_fmt" xml:space="preserve">
+    <value>أقل من التكلفة ({0})</value>
+  </data>
+  <data name="solde_filter_already_fmt" xml:space="preserve">
+    <value>مخفضة مسبقاً ({0})</value>
+  </data>
+  <data name="solde_col_current" xml:space="preserve">
+    <value>الحالي</value>
+  </data>
+  <data name="solde_col_new_pct" xml:space="preserve">
+    <value>الجديد %</value>
+  </data>
+  <data name="solde_col_net_price" xml:space="preserve">
+    <value>السعر الصافي</value>
+  </data>
+  <data name="solde_col_status" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="solde_col_sale_price_generic" xml:space="preserve">
+    <value>سعر البيع</value>
+  </data>
+  <data name="solde_apply_count_fmt" xml:space="preserve">
+    <value>تطبيق التخفيض ({0})</value>
+  </data>
+  <data name="solde_remove_checked_fmt" xml:space="preserve">
+    <value>إزالة التخفيض ({0} مخفّض)</value>
+  </data>
+  <data name="solde_zero_remove_hint" xml:space="preserve">
+    <value>النسبة 0% — اضغط «تأكيد الإزالة» لإلغاء الخصم عن {0} منتج مخفّض حالياً.</value>
+  </data>
+  <data name="solde_zero_remove_btn_fmt" xml:space="preserve">
+    <value>تأكيد الإزالة ({0})</value>
+  </data>
+  <data name="solde_none_solded_in_selection" xml:space="preserve">
+    <value>لا يوجد أي تخفيض حالي في المنتجات المحددة.</value>
+  </data>
+  <data name="solde_status_active" xml:space="preserve">
+    <value>ساري</value>
+  </data>
+  <data name="solde_status_ending_soon" xml:space="preserve">
+    <value>ينتهي قريباً</value>
+  </data>
+  <data name="solde_status_permanent" xml:space="preserve">
+    <value>دائم</value>
+  </data>
+  <data name="solde_status_modified" xml:space="preserve">
+    <value>معدّلة ({0})</value>
+  </data>
+  <data name="solde_kpi_active_fmt" xml:space="preserve">
+    <value>ساري ({0})</value>
+  </data>
+  <data name="solde_kpi_ending_fmt" xml:space="preserve">
+    <value>ينتهي ≤3ي ({0})</value>
+  </data>
+  <data name="solde_kpi_expired_fmt" xml:space="preserve">
+    <value>منتهي ({0})</value>
+  </data>
+  <data name="solde_kpi_permanent_fmt" xml:space="preserve">
+    <value>دائم ({0})</value>
+  </data>
+  <data name="solde_clean_expired_fmt" xml:space="preserve">
+    <value>تنظيف المنتهية ({0})</value>
+  </data>
+  <data name="solde_confirm_clean_expired_fmt" xml:space="preserve">
+    <value>هل تريد إزالة التخفيض المنتهي الصلاحية من {0} منتج؟</value>
+  </data>
+  <data name="solde_bulk_selected_fmt" xml:space="preserve">
+    <value>{0} محدد</value>
+  </data>
+  <data name="solde_bulk_set_pct" xml:space="preserve">
+    <value>تطبيق %</value>
+  </data>
+  <data name="solde_bulk_set_date" xml:space="preserve">
+    <value>تطبيق التاريخ</value>
+  </data>
+  <data name="solde_bulk_remove_fmt" xml:space="preserve">
+    <value>إزالة ({0})</value>
+  </data>
+  <data name="solde_save_all_fmt" xml:space="preserve">
+    <value>حفظ الكل ({0})</value>
+  </data>
+  <data name="solde_revert_edits" xml:space="preserve">
+    <value>تراجع عن التعديلات</value>
+  </data>
+  <data name="solde_revert_row_tip" xml:space="preserve">
+    <value>تراجع عن تعديل الصف</value>
+  </data>
+  <data name="solde_remove_all_active_btn" xml:space="preserve">
+    <value>إزالة كل التخفيضات النشطة</value>
+  </data>
+  <data name="solde_confirm_remove_all_fmt" xml:space="preserve">
+    <value>هل تريد إعادة ضبط وإزالة التخفيض من جميع المنتجات المخفّضة ({0} منتج) في المخزون؟</value>
+  </data>
+  <data name="solde_below_cost_row_tip_fmt" xml:space="preserve">
+    <value>تحذير: السعر الصافي أقل من سعر الشراء ({0:N2} دج)</value>
+  </data>
+  <data name="solde_ctx_manage" xml:space="preserve">
+    <value>إدارة / تطبيق التخفيض (%)...</value>
+  </data>
+  <data name="solde_ctx_remove_fmt" xml:space="preserve">
+    <value>إزالة التخفيض ({0} محدد)</value>
+  </data>
+  <data name="solde_confirm_apply_below_cost_fmt" xml:space="preserve">
+    <value>تطبيق التخفيض على {0} منتج؟ تنبيه: {1} منتج سيكون سعره الصافي أقل من سعر الشراء.</value>
+  </data>
 </root>

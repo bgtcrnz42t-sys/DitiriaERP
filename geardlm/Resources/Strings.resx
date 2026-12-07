@@ -6853,4 +6853,133 @@ Regards, {shop}</value>
   <data name="settings_enable_discount_desc" xml:space="preserve">
     <value>When disabled, % discount buttons and Solde badges are hidden in POS and Stock screens (past invoices remain preserved).</value>
   </data>
+  <data name="solde_reset_form_btn" xml:space="preserve">
+    <value>Reset Form</value>
+  </data>
+  <data name="solde_staged_title" xml:space="preserve">
+    <value>Review &amp; Customize Before Confirm</value>
+  </data>
+  <data name="solde_staged_search_hint" xml:space="preserve">
+    <value>Filter staged products...</value>
+  </data>
+  <data name="solde_skip_already_solded" xml:space="preserve">
+    <value>Skip already solded</value>
+  </data>
+  <data name="solde_uncheck_below_cost" xml:space="preserve">
+    <value>Uncheck below cost</value>
+  </data>
+  <data name="solde_sync_all_btn" xml:space="preserve">
+    <value>Sync All to Rule</value>
+  </data>
+  <data name="solde_filter_all_fmt" xml:space="preserve">
+    <value>All ({0})</value>
+  </data>
+  <data name="solde_filter_included_fmt" xml:space="preserve">
+    <value>Included ({0})</value>
+  </data>
+  <data name="solde_filter_below_cost_fmt" xml:space="preserve">
+    <value>Below Cost ({0})</value>
+  </data>
+  <data name="solde_filter_already_fmt" xml:space="preserve">
+    <value>Already Solded ({0})</value>
+  </data>
+  <data name="solde_col_current" xml:space="preserve">
+    <value>Current</value>
+  </data>
+  <data name="solde_col_new_pct" xml:space="preserve">
+    <value>New %</value>
+  </data>
+  <data name="solde_col_net_price" xml:space="preserve">
+    <value>Net Price</value>
+  </data>
+  <data name="solde_col_status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="solde_col_sale_price_generic" xml:space="preserve">
+    <value>Sale Price</value>
+  </data>
+  <data name="solde_apply_count_fmt" xml:space="preserve">
+    <value>Apply Solde ({0})</value>
+  </data>
+  <data name="solde_remove_checked_fmt" xml:space="preserve">
+    <value>Remove Solde ({0} solded)</value>
+  </data>
+  <data name="solde_zero_remove_hint" xml:space="preserve">
+    <value>Discount is 0% — use Confirm Remove to clear discounts on {0} currently solded product(s).</value>
+  </data>
+  <data name="solde_zero_remove_btn_fmt" xml:space="preserve">
+    <value>Confirm Remove ({0})</value>
+  </data>
+  <data name="solde_none_solded_in_selection" xml:space="preserve">
+    <value>None of the selected products currently have an active or scheduled Solde.</value>
+  </data>
+  <data name="solde_status_active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="solde_status_ending_soon" xml:space="preserve">
+    <value>Ending Soon</value>
+  </data>
+  <data name="solde_status_permanent" xml:space="preserve">
+    <value>Permanent</value>
+  </data>
+  <data name="solde_status_modified" xml:space="preserve">
+    <value>Modified ({0})</value>
+  </data>
+  <data name="solde_kpi_active_fmt" xml:space="preserve">
+    <value>Active ({0})</value>
+  </data>
+  <data name="solde_kpi_ending_fmt" xml:space="preserve">
+    <value>Ending ≤3d ({0})</value>
+  </data>
+  <data name="solde_kpi_expired_fmt" xml:space="preserve">
+    <value>Expired ({0})</value>
+  </data>
+  <data name="solde_kpi_permanent_fmt" xml:space="preserve">
+    <value>Permanent ({0})</value>
+  </data>
+  <data name="solde_clean_expired_fmt" xml:space="preserve">
+    <value>Clean Expired ({0})</value>
+  </data>
+  <data name="solde_confirm_clean_expired_fmt" xml:space="preserve">
+    <value>Remove expired Solde discount from {0} product(s)?</value>
+  </data>
+  <data name="solde_bulk_selected_fmt" xml:space="preserve">
+    <value>{0} selected</value>
+  </data>
+  <data name="solde_bulk_set_pct" xml:space="preserve">
+    <value>Set %</value>
+  </data>
+  <data name="solde_bulk_set_date" xml:space="preserve">
+    <value>Set Date</value>
+  </data>
+  <data name="solde_bulk_remove_fmt" xml:space="preserve">
+    <value>Remove ({0})</value>
+  </data>
+  <data name="solde_save_all_fmt" xml:space="preserve">
+    <value>Save All ({0})</value>
+  </data>
+  <data name="solde_revert_edits" xml:space="preserve">
+    <value>Revert Edits</value>
+  </data>
+  <data name="solde_revert_row_tip" xml:space="preserve">
+    <value>Revert row changes</value>
+  </data>
+  <data name="solde_remove_all_active_btn" xml:space="preserve">
+    <value>Remove All Active Soldes</value>
+  </data>
+  <data name="solde_confirm_remove_all_fmt" xml:space="preserve">
+    <value>Reset and remove Solde discounts from ALL {0} solded product(s) in stock?</value>
+  </data>
+  <data name="solde_below_cost_row_tip_fmt" xml:space="preserve">
+    <value>Warning: Net price is below purchase cost ({0:N2} DA)</value>
+  </data>
+  <data name="solde_ctx_manage" xml:space="preserve">
+    <value>Manage / Apply Solde (%)...</value>
+  </data>
+  <data name="solde_ctx_remove_fmt" xml:space="preserve">
+    <value>Remove Solde ({0} selected)</value>
+  </data>
+  <data name="solde_confirm_apply_below_cost_fmt" xml:space="preserve">
+    <value>Apply Solde to {0} product(s)? Notice: {1} product(s) will have a net price below purchase cost.</value>
+  </data>
 </root>

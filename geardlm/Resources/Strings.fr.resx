@@ -6858,4 +6858,133 @@ Cordialement, {shop}</value>
   <data name="settings_enable_discount_desc" xml:space="preserve">
     <value>Lorsque désactivé, les boutons de remise % et badges Solde sont masqués en caisse et stock (l'historique reste conservé).</value>
   </data>
+  <data name="solde_reset_form_btn" xml:space="preserve">
+    <value>Réinit. champs</value>
+  </data>
+  <data name="solde_staged_title" xml:space="preserve">
+    <value>Vérifier et ajuster avant confirmation</value>
+  </data>
+  <data name="solde_staged_search_hint" xml:space="preserve">
+    <value>Filtrer les produits préparés...</value>
+  </data>
+  <data name="solde_skip_already_solded" xml:space="preserve">
+    <value>Ignorer déjà soldés</value>
+  </data>
+  <data name="solde_uncheck_below_cost" xml:space="preserve">
+    <value>Décocher à perte</value>
+  </data>
+  <data name="solde_sync_all_btn" xml:space="preserve">
+    <value>Tout synchroniser</value>
+  </data>
+  <data name="solde_filter_all_fmt" xml:space="preserve">
+    <value>Tous ({0})</value>
+  </data>
+  <data name="solde_filter_included_fmt" xml:space="preserve">
+    <value>Inclus ({0})</value>
+  </data>
+  <data name="solde_filter_below_cost_fmt" xml:space="preserve">
+    <value>À perte ({0})</value>
+  </data>
+  <data name="solde_filter_already_fmt" xml:space="preserve">
+    <value>Déjà soldés ({0})</value>
+  </data>
+  <data name="solde_col_current" xml:space="preserve">
+    <value>Actuel</value>
+  </data>
+  <data name="solde_col_new_pct" xml:space="preserve">
+    <value>Nouveau %</value>
+  </data>
+  <data name="solde_col_net_price" xml:space="preserve">
+    <value>Prix Net</value>
+  </data>
+  <data name="solde_col_status" xml:space="preserve">
+    <value>Statut</value>
+  </data>
+  <data name="solde_col_sale_price_generic" xml:space="preserve">
+    <value>Prix Vente</value>
+  </data>
+  <data name="solde_apply_count_fmt" xml:space="preserve">
+    <value>Appliquer Solde ({0})</value>
+  </data>
+  <data name="solde_remove_checked_fmt" xml:space="preserve">
+    <value>Retirer Solde ({0} soldés)</value>
+  </data>
+  <data name="solde_zero_remove_hint" xml:space="preserve">
+    <value>Remise à 0 % — cliquez sur Confirmer retrait pour annuler sur {0} produit(s) soldé(s).</value>
+  </data>
+  <data name="solde_zero_remove_btn_fmt" xml:space="preserve">
+    <value>Confirmer retrait ({0})</value>
+  </data>
+  <data name="solde_none_solded_in_selection" xml:space="preserve">
+    <value>Aucun des produits sélectionnés n'a de solde actuellement.</value>
+  </data>
+  <data name="solde_status_active" xml:space="preserve">
+    <value>Actif</value>
+  </data>
+  <data name="solde_status_ending_soon" xml:space="preserve">
+    <value>Expire bientôt</value>
+  </data>
+  <data name="solde_status_permanent" xml:space="preserve">
+    <value>Permanent</value>
+  </data>
+  <data name="solde_status_modified" xml:space="preserve">
+    <value>Modifiés ({0})</value>
+  </data>
+  <data name="solde_kpi_active_fmt" xml:space="preserve">
+    <value>Actifs ({0})</value>
+  </data>
+  <data name="solde_kpi_ending_fmt" xml:space="preserve">
+    <value>Fin ≤3j ({0})</value>
+  </data>
+  <data name="solde_kpi_expired_fmt" xml:space="preserve">
+    <value>Expirés ({0})</value>
+  </data>
+  <data name="solde_kpi_permanent_fmt" xml:space="preserve">
+    <value>Permanents ({0})</value>
+  </data>
+  <data name="solde_clean_expired_fmt" xml:space="preserve">
+    <value>Nettoyer expirés ({0})</value>
+  </data>
+  <data name="solde_confirm_clean_expired_fmt" xml:space="preserve">
+    <value>Supprimer le solde expiré de {0} produit(s) ?</value>
+  </data>
+  <data name="solde_bulk_selected_fmt" xml:space="preserve">
+    <value>{0} sélectionné(s)</value>
+  </data>
+  <data name="solde_bulk_set_pct" xml:space="preserve">
+    <value>Appliquer %</value>
+  </data>
+  <data name="solde_bulk_set_date" xml:space="preserve">
+    <value>Fixer date</value>
+  </data>
+  <data name="solde_bulk_remove_fmt" xml:space="preserve">
+    <value>Retirer ({0})</value>
+  </data>
+  <data name="solde_save_all_fmt" xml:space="preserve">
+    <value>Tout enregistrer ({0})</value>
+  </data>
+  <data name="solde_revert_edits" xml:space="preserve">
+    <value>Annuler modifs</value>
+  </data>
+  <data name="solde_revert_row_tip" xml:space="preserve">
+    <value>Annuler la ligne</value>
+  </data>
+  <data name="solde_remove_all_active_btn" xml:space="preserve">
+    <value>Tout réinitialiser (0%)</value>
+  </data>
+  <data name="solde_confirm_remove_all_fmt" xml:space="preserve">
+    <value>Réinitialiser et supprimer le solde de TOUS les {0} produit(s) soldé(s) en stock ?</value>
+  </data>
+  <data name="solde_below_cost_row_tip_fmt" xml:space="preserve">
+    <value>Attention : Prix net inférieur au prix d'achat ({0:N2} DA)</value>
+  </data>
+  <data name="solde_ctx_manage" xml:space="preserve">
+    <value>Gérer / Appliquer Solde (%)...</value>
+  </data>
+  <data name="solde_ctx_remove_fmt" xml:space="preserve">
+    <value>Retirer Solde ({0} sélectionné(s))</value>
+  </data>
+  <data name="solde_confirm_apply_below_cost_fmt" xml:space="preserve">
+    <value>Appliquer le solde à {0} produit(s) ? Attention : {1} produit(s) seront sous le prix d'achat.</value>
+  </data>
 </root>

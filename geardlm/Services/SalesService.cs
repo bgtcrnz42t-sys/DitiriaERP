@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using FirebirdSql.Data.FirebirdClient;
 
@@ -21,6 +22,25 @@ namespace Nexus.Services
         DetailFirst,
         WholesaleFirst
     }
+
+    public enum SoldeStatus
+    {
+        None,
+        Expired,
+        EndingSoon,
+        Active,
+        Permanent
+    }
+
+    public readonly record struct StagedSoldeCommitLine(
+        int IdArticle,
+        decimal SoldePct,
+        DateTime? SoldeEnd);
+
+    public sealed record StagedSoldeCommitBatch(
+        decimal SoldePct,
+        DateTime? SoldeEnd,
+        IReadOnlyList<int> ArticleIds);
 
     public readonly record struct SoldePriceSample(string Name, decimal Price, decimal CostPrice);
 
@@ -45,7 +65,9 @@ namespace Nexus.Services
         decimal SoldePct,
         DateTime? SoldeEnd,
         decimal NetPrice,
-        bool IsExpired);
+        bool IsExpired,
+        decimal CostPrice = 0m,
+        DateTime? EffectiveExpiryDate = null);
 
     public readonly record struct SaleLineInput(
         int ArticleId,
@@ -78,6 +100,98 @@ namespace Nexus.Services
             if (!soldeEnd.HasValue) return true;
             var today = (asOfDate ?? DateTime.Today).Date;
             return soldeEnd.Value.Date >= today;
+        }
+
+        /// <summary>Classifies a product's Solde state for status pills and KPI filter chips.</summary>
+        public static SoldeStatus ClassifySoldeStatus(
+            decimal soldePct,
+            DateTime? soldeEnd,
+            DateTime? asOfDate = null,
+            int endingSoonDays = 3)
+        {
+            if (soldePct <= 0m) return SoldeStatus.None;
+            if (!soldeEnd.HasValue) return SoldeStatus.Permanent;
+            var today = (asOfDate ?? DateTime.Today).Date;
+            var end = soldeEnd.Value.Date;
+            if (end < today) return SoldeStatus.Expired;
+            if (end <= today.AddDays(Math.Max(0, endingSoonDays))) return SoldeStatus.EndingSoon;
+            return SoldeStatus.Active;
+        }
+
+        /// <summary>Groups staged Solde commit lines into minimal identical (Pct, EndDate) batches for fast bulk SQL updates.</summary>
+        public static List<StagedSoldeCommitBatch> BuildStagedSoldeCommitBatches(IEnumerable<StagedSoldeCommitLine> lines)
+        {
+            if (lines == null) return new List<StagedSoldeCommitBatch>();
+
+            var normalizedByArticle = new Dictionary<int, (decimal Pct, DateTime? EndDate)>();
+            var orderedIds = new List<int>();
+            foreach (var line in lines)
+            {
+                if (line.IdArticle <= 0) continue;
+                decimal safePct = Math.Round(Math.Clamp(line.SoldePct, 0m, 100m), 2, MidpointRounding.AwayFromZero);
+                DateTime? safeEnd = safePct > 0m && line.SoldeEnd.HasValue ? line.SoldeEnd.Value.Date : null;
+                if (!normalizedByArticle.ContainsKey(line.IdArticle))
+                    orderedIds.Add(line.IdArticle);
+                normalizedByArticle[line.IdArticle] = (safePct, safeEnd);
+            }
+
+            var grouped = new Dictionary<(decimal Pct, DateTime? EndDate), List<int>>();
+            var keyOrder = new List<(decimal Pct, DateTime? EndDate)>();
+            foreach (int id in orderedIds)
+            {
+                var key = normalizedByArticle[id];
+                if (!grouped.TryGetValue(key, out var list))
+                {
+                    list = new List<int>();
+                    grouped[key] = list;
+                    keyOrder.Add(key);
+                }
+                list.Add(id);
+            }
+
+            return keyOrder
+                .Select(k => new StagedSoldeCommitBatch(k.Pct, k.EndDate, grouped[k]))
+                .ToList();
+        }
+
+        /// <summary>Builds parameterized SQL to reset only expired product Soldes back to 0.</summary>
+        public static (string Sql, FbParameter[] Params) BuildClearExpiredSoldeSql(DateTime? asOfDate = null)
+        {
+            DateTime today = (asOfDate ?? DateTime.Today).Date;
+            const string sql = "UPDATE Stock SET SOLDE_PCT = 0, SOLDE_END = NULL WHERE COALESCE(SOLDE_PCT, 0) > 0 AND SOLDE_END IS NOT NULL AND SOLDE_END < @today";
+            return (sql, new[] { new FbParameter("@today", FbDbType.Date) { Value = today } });
+        }
+
+        /// <summary>Executes pre-reviewed staged Solde updates batched cleanly by (SoldePct, SoldeEnd).</summary>
+        public static async Task<int> ApplyStagedSoldeAsync(IEnumerable<StagedSoldeCommitLine> lines)
+        {
+            var batches = BuildStagedSoldeCommitBatches(lines);
+            int totalUpdated = 0;
+            foreach (var batch in batches)
+            {
+                totalUpdated += await ApplyBulkSoldeAsync(
+                    SoldeScope.SelectedIds,
+                    null,
+                    batch.ArticleIds,
+                    batch.SoldePct,
+                    batch.SoldeEnd);
+            }
+            return totalUpdated;
+        }
+
+        /// <summary>Clears only expired product Soldes (SOLDE_END &lt; asOfDate) and returns updated row count.</summary>
+        public static async Task<int> ClearExpiredSoldesAsync(DateTime? asOfDate = null)
+        {
+            if (!await StockService.HasSoldeColumnsAsync()) return 0;
+            var (sql, parms) = BuildClearExpiredSoldeSql(asOfDate);
+            return await DatabaseService.ExecuteAsync(sql, parms);
+        }
+
+        /// <summary>Clears all currently-configured product Soldes (COALESCE(SOLDE_PCT, 0) &gt; 0) and returns cleared count.</summary>
+        public static async Task<int> ClearAllActiveSoldesAsync()
+        {
+            if (!await StockService.HasSoldeColumnsAsync()) return 0;
+            return await DatabaseService.ExecuteAsync("UPDATE Stock SET SOLDE_PCT = 0, SOLDE_END = NULL WHERE COALESCE(SOLDE_PCT, 0) > 0");
         }
 
         /// <summary>Computes the net unit price after applying a percentage discount (clamped cleanly to [0, 100]).</summary>
@@ -339,6 +453,7 @@ namespace Nexus.Services
             string sql = $@"
                 SELECT ID_Article, Reference, Code_barres, Designation, Category, Marque,
                        {priceExpr} AS SalePrice,
+                       COALESCE(Prix_Achat, 0) AS CostPrice,
                        COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END
                 FROM Stock
                 WHERE COALESCE(SOLDE_PCT, 0) > 0{extraWhere}
@@ -346,6 +461,70 @@ namespace Nexus.Services
 
             DataTable dt = await DatabaseService.QueryAsync(sql, parms.ToArray());
             return MapSoldeItems(dt, hasSoldeCols: true, asOfDate);
+        }
+
+        /// <summary>Resolves all candidate products matching a SoldeScope with price, cost, current Solde, and optional expiry for pre-confirm staging.</summary>
+        public static async Task<List<ActiveSoldeItem>> ResolveStagedProductsForSoldeAsync(
+            SoldeScope scope,
+            string? filterValue,
+            IReadOnlyList<int>? articleIds,
+            SoldePriceColumnPreference pricePref = SoldePriceColumnPreference.Auto,
+            bool includeProductExpiry = false,
+            CancellationToken ct = default)
+        {
+            var result = new List<ActiveSoldeItem>();
+            bool hasSolde = await StockService.HasSoldeColumnsAsync();
+            if (ct.IsCancellationRequested) return result;
+
+            if (scope == SoldeScope.SelectedIds && articleIds != null && articleIds.Count > 500)
+            {
+                for (int offset = 0; offset < articleIds.Count; offset += 500)
+                {
+                    if (ct.IsCancellationRequested) return result;
+                    var chunk = articleIds.Skip(offset).Take(500).ToList();
+                    var p = new List<FbParameter>();
+                    string w = BuildSoldeWhereClause(SoldeScope.SelectedIds, null, chunk, p, out bool ok);
+                    if (!ok) continue;
+                    await AppendSoldeItemsChunkAsync(result, w, p.ToArray(), pricePref, hasSolde, includeProductExpiry);
+                }
+            }
+            else
+            {
+                var p = new List<FbParameter>();
+                string w = BuildSoldeWhereClause(scope, filterValue, articleIds, p, out bool ok);
+                if (!ok) return result;
+                await AppendSoldeItemsChunkAsync(result, w, p.ToArray(), pricePref, hasSolde, includeProductExpiry);
+            }
+
+            result.Sort((a, b) => string.Compare(a.Designation, b.Designation, StringComparison.OrdinalIgnoreCase));
+            return result;
+        }
+
+        private static async Task AppendSoldeItemsChunkAsync(
+            List<ActiveSoldeItem> target,
+            string whereClause,
+            FbParameter[] parms,
+            SoldePriceColumnPreference pricePref,
+            bool hasSolde,
+            bool includeProductExpiry)
+        {
+            string soldeCols = hasSolde ? ", COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END" : "";
+            string expiryCol = includeProductExpiry
+                ? @", COALESCE(
+                       (SELECT MIN(l.DATE_PEREMPTION) FROM LOTS l WHERE l.ID_ARTICLE = Stock.ID_Article AND l.QUANT_RESTANTE > 0 AND l.DATE_PEREMPTION IS NOT NULL),
+                       Stock.DATE_PEREMPTION
+                   ) AS EffectiveExpiryDate"
+                : "";
+            string priceExpr = GetSalePriceSqlExpression(pricePref);
+            string sql = $@"
+                SELECT ID_Article, Reference, Code_barres, Designation, Category, Marque,
+                       {priceExpr} AS SalePrice,
+                       COALESCE(Prix_Achat, 0) AS CostPrice{soldeCols}{expiryCol}
+                FROM Stock {whereClause}
+                ORDER BY Designation ASC".Trim();
+
+            DataTable dt = await DatabaseService.QueryAsync(sql, parms);
+            target.AddRange(MapSoldeItems(dt, hasSolde, null));
         }
 
         /// <summary>Searches products directly inside BulkSoldeDialog by name, reference, barcode, or brand.</summary>
@@ -365,7 +544,8 @@ namespace Nexus.Services
 
             string sql = $@"
                 SELECT FIRST {safeLimit} ID_Article, Reference, Code_barres, Designation, Category, Marque,
-                       {priceExpr} AS SalePrice{soldeCols}
+                       {priceExpr} AS SalePrice,
+                       COALESCE(Prix_Achat, 0) AS CostPrice{soldeCols}
                 FROM Stock
                 WHERE Code_barres = @q OR Reference STARTING WITH @q OR Designation CONTAINING @q OR Marque CONTAINING @q
                 ORDER BY CASE WHEN Code_barres = @q THEN 0 WHEN Reference STARTING WITH @q THEN 1 ELSE 2 END, Designation ASC";
@@ -384,9 +564,6 @@ namespace Nexus.Services
                 return result;
 
             bool hasSolde = await StockService.HasSoldeColumnsAsync();
-            string soldeCols = hasSolde ? ", COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END" : "";
-            string priceExpr = GetSalePriceSqlExpression(pricePref);
-
             for (int offset = 0; offset < articleIds.Count; offset += 500)
             {
                 var chunk = articleIds.Skip(offset).Take(500).ToList();
@@ -394,12 +571,7 @@ namespace Nexus.Services
                 string whereClause = BuildSoldeWhereClause(SoldeScope.SelectedIds, null, chunk, parms, out bool ok);
                 if (!ok) continue;
 
-                string sql = $@"
-                    SELECT ID_Article, Reference, Code_barres, Designation, Category, Marque,
-                           {priceExpr} AS SalePrice{soldeCols}
-                    FROM Stock {whereClause}";
-                DataTable dt = await DatabaseService.QueryAsync(sql, parms.ToArray());
-                result.AddRange(MapSoldeItems(dt, hasSolde, null));
+                await AppendSoldeItemsChunkAsync(result, whereClause, parms.ToArray(), pricePref, hasSolde, includeProductExpiry: false);
             }
             return result;
         }
@@ -408,13 +580,18 @@ namespace Nexus.Services
         {
             var list = new List<ActiveSoldeItem>(dt.Rows.Count);
             DateTime today = (asOfDate ?? DateTime.Today).Date;
+            bool hasCost = dt.Columns.Contains("CostPrice");
+            bool hasExp = dt.Columns.Contains("EffectiveExpiryDate");
             foreach (DataRow r in dt.Rows)
             {
                 decimal pct = hasSoldeCols && dt.Columns.Contains("SOLDE_PCT") && r["SOLDE_PCT"] != DBNull.Value
                     ? Convert.ToDecimal(r["SOLDE_PCT"]) : 0m;
                 decimal price = r["SalePrice"] != DBNull.Value ? Convert.ToDecimal(r["SalePrice"]) : 0m;
+                decimal cost = hasCost && r["CostPrice"] != DBNull.Value ? Convert.ToDecimal(r["CostPrice"]) : 0m;
                 DateTime? end = hasSoldeCols && dt.Columns.Contains("SOLDE_END") && r["SOLDE_END"] != DBNull.Value
                     ? Convert.ToDateTime(r["SOLDE_END"]).Date : null;
+                DateTime? prodExp = hasExp && r["EffectiveExpiryDate"] != DBNull.Value
+                    ? Convert.ToDateTime(r["EffectiveExpiryDate"]).Date : null;
                 bool expired = end.HasValue && end.Value < today;
 
                 list.Add(new ActiveSoldeItem(
@@ -428,7 +605,9 @@ namespace Nexus.Services
                     SoldePct: pct,
                     SoldeEnd: end,
                     NetPrice: ComputeDiscountedUnitPrice(price, pct),
-                    IsExpired: expired));
+                    IsExpired: expired,
+                    CostPrice: cost,
+                    EffectiveExpiryDate: prodExp));
             }
             return list;
         }

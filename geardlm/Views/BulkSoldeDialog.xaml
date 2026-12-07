@@ -4,9 +4,9 @@
         xmlns:fa="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.FontAwesome"
         xmlns:res="clr-namespace:Nexus.Resources"
         Title="{x:Static res:Strings.solde_dialog_title}"
-        Width="740" MaxHeight="740" SizeToContent="Height"
+        Width="910" Height="680" MinWidth="820" MinHeight="620" MaxHeight="760"
         WindowStartupLocation="CenterOwner"
-        ResizeMode="NoResize"
+        ResizeMode="CanResize"
         Background="Transparent"
         AllowsTransparency="True"
         WindowStyle="None"
@@ -25,8 +25,8 @@
                 <Setter Property="BorderBrush" Value="#E2E8F0"/>
                 <Setter Property="BorderThickness" Value="1"/>
                 <Setter Property="CornerRadius" Value="12"/>
-                <Setter Property="Padding" Value="14,11"/>
-                <Setter Property="Margin" Value="0,0,0,9"/>
+                <Setter Property="Padding" Value="13,10"/>
+                <Setter Property="Margin" Value="0,0,0,8"/>
                 <Setter Property="Effect">
                     <Setter.Value>
                         <DropShadowEffect Color="#0F172A" Direction="270" ShadowDepth="1" BlurRadius="6" Opacity="0.04"/>
@@ -35,28 +35,28 @@
             </Style>
 
             <Style x:Key="FieldLabel" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="FontSize" Value="10.5"/>
                 <Setter Property="FontWeight" Value="Bold"/>
                 <Setter Property="Foreground" Value="#64748B"/>
-                <Setter Property="Margin" Value="0,0,0,5"/>
+                <Setter Property="Margin" Value="0,0,0,4"/>
             </Style>
 
             <Style x:Key="ScopePillRadioStyle" TargetType="RadioButton">
-                <Setter Property="Margin" Value="0,0,7,7"/>
+                <Setter Property="Margin" Value="0,0,6,5"/>
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                 <Setter Property="Foreground" Value="#334155"/>
-                <Setter Property="FontSize" Value="11.5"/>
+                <Setter Property="FontSize" Value="11"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="RadioButton">
                             <Border x:Name="Bd" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1.2"
-                                    CornerRadius="9" Padding="10,6">
+                                    CornerRadius="8" Padding="9,5">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Border x:Name="DotOuter" Width="13" Height="13" CornerRadius="7"
+                                    <Border x:Name="DotOuter" Width="12" Height="12" CornerRadius="6"
                                             BorderBrush="#94A3B8" BorderThickness="1.5" Background="White" Margin="0,0,6,0">
-                                        <Ellipse x:Name="DotInner" Width="6" Height="6" Fill="#DC2626" Visibility="Collapsed"/>
+                                        <Ellipse x:Name="DotInner" Width="5" Height="5" Fill="#DC2626" Visibility="Collapsed"/>
                                     </Border>
                                     <ContentPresenter VerticalAlignment="Center"/>
                                 </StackPanel>
@@ -80,23 +80,53 @@
                 </Setter>
             </Style>
 
+            <Style x:Key="CompactFilterChipStyle" TargetType="RadioButton">
+                <Setter Property="Margin" Value="0,0,5,0"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Foreground" Value="#475569"/>
+                <Setter Property="FontSize" Value="10.5"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Border x:Name="Bd" Background="#F1F5F9" BorderBrush="#E2E8F0" BorderThickness="1"
+                                    CornerRadius="13" Padding="9,4">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="#E2E8F0"/>
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="#FEF2F2"/>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#DC2626"/>
+                                    <Setter Property="Foreground" Value="#B91C1C"/>
+                                    <Setter Property="FontWeight" Value="Bold"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
             <Style x:Key="PctChipBtn" TargetType="Button">
                 <Setter Property="Background" Value="#FEF2F2"/>
                 <Setter Property="Foreground" Value="#DC2626"/>
                 <Setter Property="BorderBrush" Value="#FECACA"/>
                 <Setter Property="BorderThickness" Value="1"/>
                 <Setter Property="FontWeight" Value="Bold"/>
-                <Setter Property="FontSize" Value="11"/>
-                <Setter Property="Height" Value="29"/>
-                <Setter Property="Padding" Value="11,0"/>
-                <Setter Property="Margin" Value="0,0,6,4"/>
+                <Setter Property="FontSize" Value="10.5"/>
+                <Setter Property="Height" Value="26"/>
+                <Setter Property="Padding" Value="9,0"/>
+                <Setter Property="Margin" Value="0,0,4,0"/>
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="14" Padding="{TemplateBinding Padding}">
+                                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="13" Padding="{TemplateBinding Padding}">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
@@ -119,17 +149,17 @@
                 <Setter Property="BorderBrush" Value="#CBD5E1"/>
                 <Setter Property="BorderThickness" Value="1"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="FontSize" Value="11"/>
-                <Setter Property="Height" Value="29"/>
-                <Setter Property="Padding" Value="10,0"/>
-                <Setter Property="Margin" Value="0,0,6,4"/>
+                <Setter Property="FontSize" Value="10.5"/>
+                <Setter Property="Height" Value="26"/>
+                <Setter Property="Padding" Value="8,0"/>
+                <Setter Property="Margin" Value="0,0,4,0"/>
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
@@ -139,6 +169,38 @@
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
                                     <Setter TargetName="bd" Property="Background" Value="#E2E8F0"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="SoftHelperBtn" TargetType="Button">
+                <Setter Property="Background" Value="#F8FAFC"/>
+                <Setter Property="Foreground" Value="#334155"/>
+                <Setter Property="BorderBrush" Value="#CBD5E1"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="FontSize" Value="10.5"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Height" Value="26"/>
+                <Setter Property="Padding" Value="9,0"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="bd" Property="Background" Value="#F1F5F9"/>
+                                    <Setter TargetName="bd" Property="BorderBrush" Value="#94A3B8"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -169,7 +231,7 @@
                                     <Setter TargetName="bd" Property="Background" Value="#991B1B"/>
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
-                                    <Setter TargetName="bd" Property="Opacity" Value="0.5"/>
+                                    <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -202,6 +264,9 @@
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
                                     <Setter TargetName="bd" Property="Background" Value="#FECACA"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -266,6 +331,21 @@
                     </Setter.Value>
                 </Setter>
             </Style>
+
+            <Style x:Key="SoldeGridRowStyle" TargetType="DataGridRow">
+                <Setter Property="Height" Value="42"/>
+                <Setter Property="Background" Value="White"/>
+                <Setter Property="Foreground" Value="#1E293B"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Style.Triggers>
+                    <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                        <Setter Property="Background" Value="#F8FAFC"/>
+                    </Trigger>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="#FFF1F2"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </Window.Resources>
 
@@ -281,7 +361,7 @@
             </Grid.RowDefinitions>
 
             <!-- Header -->
-            <Border Grid.Row="0" Background="White" Padding="18,12" CornerRadius="16,16,0,0"
+            <Border Grid.Row="0" Background="White" Padding="18,11" CornerRadius="16,16,0,0"
                     BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -298,7 +378,7 @@
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{x:Static res:Strings.solde_dialog_title}" FontSize="14.5" FontWeight="ExtraBold" Foreground="#0F172A"/>
                             <TextBlock x:Name="lblSubtitle" Text="{x:Static res:Strings.solde_subtitle_manage}" FontSize="10.5" Foreground="#64748B"
-                                       TextTrimming="CharacterEllipsis" MaxWidth="360"/>
+                                       TextTrimming="CharacterEllipsis" MaxWidth="420"/>
                         </StackPanel>
                     </StackPanel>
 
@@ -333,210 +413,188 @@
                 </Grid>
             </Border>
 
-            <!-- TAB 1: Apply / Edit Solde -->
-            <ScrollViewer Grid.Row="1" x:Name="pnlTabApply" VerticalScrollBarVisibility="Auto" MaxHeight="565">
-                <StackPanel Margin="16,11,16,4">
-                    <!-- Scope Selection Card -->
-                    <Border Style="{StaticResource SectionCard}">
-                        <StackPanel>
-                            <WrapPanel>
-                                <RadioButton x:Name="rbSelected" Style="{StaticResource ScopePillRadioStyle}" Checked="ScopeChanged"/>
-                                <RadioButton x:Name="rbFiltered" Style="{StaticResource ScopePillRadioStyle}" Checked="ScopeChanged" Visibility="Collapsed"/>
-                                <RadioButton x:Name="rbExpiringSoon" Style="{StaticResource ScopePillRadioStyle}" Checked="ScopeChanged" Visibility="Collapsed"/>
-                                <RadioButton x:Name="rbCategory" Style="{StaticResource ScopePillRadioStyle}" Content="{x:Static res:Strings.solde_scope_category}" Checked="ScopeChanged"/>
-                                <RadioButton x:Name="rbBrand" Style="{StaticResource ScopePillRadioStyle}" Content="{x:Static res:Strings.solde_scope_brand}" Checked="ScopeChanged"/>
-                                <RadioButton x:Name="rbAll" Style="{StaticResource ScopePillRadioStyle}" Content="{x:Static res:Strings.solde_scope_all}" Checked="ScopeChanged"/>
-                            </WrapPanel>
+            <!-- TAB 1: Stage, Customize Before Confirm, Apply or Remove -->
+            <Grid Grid.Row="1" x:Name="pnlTabApply" Margin="16,10,16,4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-                            <!-- Sub-panel A: Product Search & Multi-Pick (Shown when rbSelected is checked) -->
-                            <StackPanel x:Name="pnlSelectedPicker" Margin="0,4,0,0" Visibility="Collapsed">
-                                <Border Background="#F6F8FC" BorderBrush="#DDE3EC" BorderThickness="1" CornerRadius="8" Padding="9,5">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <fa:PackIconFontAwesome Grid.Column="0" Kind="BarcodeSolid" Width="12" Height="12" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                        <Grid Grid.Column="1">
-                                            <TextBox x:Name="txtPickSearch" BorderThickness="0" Background="Transparent" FontSize="12"
-                                                     VerticalContentAlignment="Center" TextChanged="TxtPickSearch_TextChanged"
-                                                     PreviewKeyDown="TxtPickSearch_PreviewKeyDown"/>
-                                            <TextBlock x:Name="lblPickHint" Text="{x:Static res:Strings.solde_pick_products_hint}"
-                                                       FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" IsHitTestVisible="False"/>
-                                        </Grid>
-                                        <Button Grid.Column="2" x:Name="btnClearPickSearch" Background="Transparent" BorderThickness="0"
-                                                Cursor="Hand" Visibility="Collapsed" Click="BtnClearPickSearch_Click" Padding="3">
-                                            <fa:PackIconFontAwesome Kind="CircleXmarkSolid" Width="12" Height="12" Foreground="#94A3B8"/>
-                                        </Button>
-                                    </Grid>
-                                </Border>
+                <!-- Row 0: Scope & Product Search Picker -->
+                <Border Grid.Row="0" Style="{StaticResource SectionCard}" Padding="12,8" Margin="0,0,0,7">
+                    <StackPanel>
+                        <WrapPanel>
+                            <RadioButton x:Name="rbSelected" Style="{StaticResource ScopePillRadioStyle}" Checked="ScopeChanged"/>
+                            <RadioButton x:Name="rbFiltered" Style="{StaticResource ScopePillRadioStyle}" Checked="ScopeChanged" Visibility="Collapsed"/>
+                            <RadioButton x:Name="rbExpiringSoon" Style="{StaticResource ScopePillRadioStyle}" Checked="ScopeChanged" Visibility="Collapsed"/>
+                            <RadioButton x:Name="rbCategory" Style="{StaticResource ScopePillRadioStyle}" Content="{x:Static res:Strings.solde_scope_category}" Checked="ScopeChanged"/>
+                            <RadioButton x:Name="rbBrand" Style="{StaticResource ScopePillRadioStyle}" Content="{x:Static res:Strings.solde_scope_brand}" Checked="ScopeChanged"/>
+                            <RadioButton x:Name="rbAll" Style="{StaticResource ScopePillRadioStyle}" Content="{x:Static res:Strings.solde_scope_all}" Checked="ScopeChanged"/>
+                        </WrapPanel>
 
-                                <!-- Quick Pick Search Results -->
-                                <Border x:Name="brdPickResults" Background="White" BorderBrush="#DDE3EC" BorderThickness="1"
-                                        CornerRadius="8" Margin="0,4,0,0" MaxHeight="135" Visibility="Collapsed">
-                                    <ListBox x:Name="lstPickResults" BorderThickness="0" Background="Transparent"
-                                             ScrollViewer.VerticalScrollBarVisibility="Auto">
-                                        <ListBox.ItemContainerStyle>
-                                            <Style TargetType="ListBoxItem">
-                                                <Setter Property="Padding" Value="0"/>
-                                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                                <Setter Property="Background" Value="Transparent"/>
-                                                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-                                            </Style>
-                                        </ListBox.ItemContainerStyle>
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <Button Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalContentAlignment="Stretch"
-                                                        Padding="8,5" Tag="{Binding}" Click="BtnAddPickResult_Click">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <StackPanel Grid.Column="0">
-                                                            <TextBlock Text="{Binding Designation}" FontSize="11.5" FontWeight="SemiBold" Foreground="#0F172A" TextTrimming="CharacterEllipsis"/>
-                                                            <TextBlock Text="{Binding SubLabel}" FontSize="9.5" Foreground="#64748B" TextTrimming="CharacterEllipsis"/>
-                                                        </StackPanel>
-                                                        <Border Grid.Column="1" Background="#FEF2F2" CornerRadius="5" Padding="5,1" Margin="8,0"
-                                                                VerticalAlignment="Center" Visibility="{Binding HasSoldeVis}">
-                                                            <TextBlock Text="{Binding SoldeTag}" FontSize="10" FontWeight="Bold" Foreground="#DC2626"/>
-                                                        </Border>
-                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding PriceDisplay}" FontSize="11" FontWeight="Bold" Foreground="#334155" Margin="0,0,8,0"/>
-                                                            <fa:PackIconFontAwesome Kind="CirclePlusSolid" Width="13" Height="13" Foreground="#DC2626" VerticalAlignment="Center"/>
-                                                        </StackPanel>
-                                                    </Grid>
-                                                </Button>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox>
-                                </Border>
-
-                                <!-- Selected Product Chips -->
-                                <ScrollViewer MaxHeight="76" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
-                                    <ItemsControl x:Name="icPickedChips">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <WrapPanel/>
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="7" Padding="8,4" Margin="0,0,6,5">
-                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding DisplayText}" FontSize="11" FontWeight="SemiBold" Foreground="#991B1B"
-                                                                   MaxWidth="210" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                                        <Button Tag="{Binding IdArticle}" Click="BtnRemovePickedChip_Click" Background="Transparent" BorderThickness="0"
-                                                                Cursor="Hand" Margin="6,0,0,0" Padding="2" VerticalAlignment="Center" IsTabStop="False">
-                                                            <fa:PackIconFontAwesome Kind="XmarkSolid" Width="9" Height="9" Foreground="#DC2626"/>
-                                                        </Button>
-                                                    </StackPanel>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </ScrollViewer>
-
-                                <TextBlock x:Name="lblNoProductsPicked" Text="{x:Static res:Strings.solde_no_products_picked}"
-                                           FontSize="11" Foreground="#94A3B8" FontStyle="Italic" Margin="2,2,0,0"/>
-                            </StackPanel>
-
-                            <!-- Sub-panel B: Expiring Soon Options (Custom days input like 20 days + quick pills) -->
-                            <Border x:Name="pnlExpiringOptions" Background="#FFFBEB" BorderBrush="#FDE68A" BorderThickness="1"
-                                    CornerRadius="9" Padding="10,8" Margin="0,6,0,2" Visibility="Collapsed">
+                        <!-- Sub-panel A: Product Search & Barcode Add -->
+                        <StackPanel x:Name="pnlSelectedPicker" Margin="0,2,0,0" Visibility="Collapsed">
+                            <Border Background="#F6F8FC" BorderBrush="#DDE3EC" BorderThickness="1" CornerRadius="8" Padding="9,4">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <fa:PackIconFontAwesome Kind="ClockRegular" Width="12" Height="12" Foreground="#D97706" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <TextBlock Text="{x:Static res:Strings.solde_expiry_within_days_label}" FontSize="11.5" FontWeight="Bold" Foreground="#92400E" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <Border Background="White" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="6" Width="54" Height="28">
-                                            <TextBox x:Name="txtExpiryDays" Text="20" Background="Transparent" BorderThickness="0"
-                                                     FontSize="13" FontWeight="ExtraBold" Foreground="#B45309" TextAlignment="Center"
-                                                     VerticalContentAlignment="Center" PreviewTextInput="IntOnly_PreviewTextInput"
-                                                     GotFocus="TxtExpiryDays_GotFocus" TextChanged="TxtExpiryDays_TextChanged"/>
-                                        </Border>
-                                        <TextBlock Text="{x:Static res:Strings.solde_expiry_days_unit}" FontSize="11.5" FontWeight="SemiBold" Foreground="#92400E" VerticalAlignment="Center" Margin="6,0,10,0"/>
-                                    </StackPanel>
-
-                                    <WrapPanel Grid.Column="1" x:Name="pnlExpiryDayChips" VerticalAlignment="Center">
-                                        <Button Content="7" Tag="7" Style="{StaticResource DurationChipBtn}" Height="26" Padding="9,0" Margin="0,0,4,0" Click="ExpiryDayChip_Click"/>
-                                        <Button Content="15" Tag="15" Style="{StaticResource DurationChipBtn}" Height="26" Padding="9,0" Margin="0,0,4,0" Click="ExpiryDayChip_Click"/>
-                                        <Button Content="20" Tag="20" Style="{StaticResource DurationChipBtn}" Height="26" Padding="9,0" Margin="0,0,4,0" Click="ExpiryDayChip_Click"/>
-                                        <Button Content="30" Tag="30" Style="{StaticResource DurationChipBtn}" Height="26" Padding="9,0" Margin="0,0,4,0" Click="ExpiryDayChip_Click"/>
-                                    </WrapPanel>
-
-                                    <CheckBox Grid.Column="2" x:Name="chkIncludeExpired" Content="{x:Static res:Strings.solde_expiry_include_expired}"
-                                              FontSize="11" FontWeight="SemiBold" Foreground="#92400E" VerticalAlignment="Center"
-                                              Checked="ChkIncludeExpired_Changed" Unchecked="ChkIncludeExpired_Changed"/>
+                                    <fa:PackIconFontAwesome Grid.Column="0" Kind="BarcodeSolid" Width="12" Height="12" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <Grid Grid.Column="1">
+                                        <TextBox x:Name="txtPickSearch" BorderThickness="0" Background="Transparent" FontSize="11.5"
+                                                 VerticalContentAlignment="Center" TextChanged="TxtPickSearch_TextChanged"
+                                                 PreviewKeyDown="TxtPickSearch_PreviewKeyDown"/>
+                                        <TextBlock x:Name="lblPickHint" Text="{x:Static res:Strings.solde_pick_products_hint}"
+                                                   FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                    </Grid>
+                                    <Button Grid.Column="2" x:Name="btnClearPickSearch" Background="Transparent" BorderThickness="0"
+                                            Cursor="Hand" Visibility="Collapsed" Click="BtnClearPickSearch_Click" Padding="3">
+                                        <fa:PackIconFontAwesome Kind="CircleXmarkSolid" Width="12" Height="12" Foreground="#94A3B8"/>
+                                    </Button>
                                 </Grid>
                             </Border>
 
-                            <!-- Sub-panel C: Category & Brand Lookups (Respects ColumnVisibility!) -->
-                            <Grid x:Name="pnlLookupSelectors" Margin="0,6,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="10"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-
-                                <StackPanel x:Name="pnlCategoryPicker" Grid.Column="0" Background="Transparent"
-                                            PreviewMouseLeftButtonDown="CategoryPicker_PreviewMouseLeftButtonDown" Cursor="Hand">
-                                    <TextBlock Text="{x:Static res:Strings.solde_scope_category}" Style="{StaticResource FieldLabel}" Margin="0,0,0,4"/>
-                                    <ComboBox x:Name="cmbCategory" Style="{StaticResource FilterComboBoxStyle}"
-                                              ItemContainerStyle="{StaticResource FilterComboBoxItemStyle}"
-                                              IsEnabled="False" SelectionChanged="LookupSelection_Changed"/>
-                                </StackPanel>
-
-                                <StackPanel x:Name="pnlBrandPicker" Grid.Column="2" Background="Transparent"
-                                            PreviewMouseLeftButtonDown="BrandPicker_PreviewMouseLeftButtonDown" Cursor="Hand">
-                                    <TextBlock Text="{x:Static res:Strings.solde_scope_brand}" Style="{StaticResource FieldLabel}" Margin="0,0,0,4"/>
-                                    <ComboBox x:Name="cmbBrand" Style="{StaticResource FilterComboBoxStyle}"
-                                              ItemContainerStyle="{StaticResource FilterComboBoxItemStyle}"
-                                              IsEnabled="False" SelectionChanged="LookupSelection_Changed"/>
-                                </StackPanel>
-                            </Grid>
+                            <!-- Quick Pick Search Results Dropdown -->
+                            <Border x:Name="brdPickResults" Background="White" BorderBrush="#DDE3EC" BorderThickness="1"
+                                    CornerRadius="8" Margin="0,4,0,0" MaxHeight="118" Visibility="Collapsed">
+                                <ListBox x:Name="lstPickResults" BorderThickness="0" Background="Transparent"
+                                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Padding" Value="0"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                            <Setter Property="Background" Value="Transparent"/>
+                                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalContentAlignment="Stretch"
+                                                    Padding="8,4" Tag="{Binding}" Click="BtnAddPickResult_Click">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0">
+                                                        <TextBlock Text="{Binding Designation}" FontSize="11.5" FontWeight="SemiBold" Foreground="#0F172A" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding SubLabel}" FontSize="9.5" Foreground="#64748B" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                    <Border Grid.Column="1" Background="#FEF2F2" CornerRadius="5" Padding="5,1" Margin="8,0"
+                                                            VerticalAlignment="Center" Visibility="{Binding HasSoldeVis}">
+                                                        <TextBlock Text="{Binding SoldeTag}" FontSize="10" FontWeight="Bold" Foreground="#DC2626"/>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding PriceDisplay}" FontSize="11" FontWeight="Bold" Foreground="#334155" Margin="0,0,8,0"/>
+                                                        <fa:PackIconFontAwesome Kind="CirclePlusSolid" Width="13" Height="13" Foreground="#DC2626" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Border>
                         </StackPanel>
-                    </Border>
 
-                    <!-- Discount % + Schedule Card -->
-                    <Border Style="{StaticResource SectionCard}">
-                        <StackPanel>
-                            <TextBlock Text="{x:Static res:Strings.solde_col_header}" Style="{StaticResource FieldLabel}"/>
-                            <Grid Margin="0,0,0,7">
+                        <!-- Sub-panel B: Expiring Soon Options -->
+                        <Border x:Name="pnlExpiringOptions" Background="#FFFBEB" BorderBrush="#FDE68A" BorderThickness="1"
+                                CornerRadius="8" Padding="9,6" Margin="0,4,0,0" Visibility="Collapsed">
+                            <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="156"/>
-                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <Border Grid.Column="0" Background="#F8FAFC" BorderBrush="#FECACA" BorderThickness="1.2" CornerRadius="8" Height="34">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <fa:PackIconFontAwesome Kind="ClockRegular" Width="12" Height="12" Foreground="#D97706" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{x:Static res:Strings.solde_expiry_within_days_label}" FontSize="11" FontWeight="Bold" Foreground="#92400E" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <Border Background="White" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="6" Width="48" Height="25">
+                                        <TextBox x:Name="txtExpiryDays" Text="20" Background="Transparent" BorderThickness="0"
+                                                 FontSize="12" FontWeight="ExtraBold" Foreground="#B45309" TextAlignment="Center"
+                                                 VerticalContentAlignment="Center" PreviewTextInput="IntOnly_PreviewTextInput"
+                                                 GotFocus="TxtExpiryDays_GotFocus" TextChanged="TxtExpiryDays_TextChanged"/>
+                                    </Border>
+                                    <TextBlock Text="{x:Static res:Strings.solde_expiry_days_unit}" FontSize="11" FontWeight="SemiBold" Foreground="#92400E" VerticalAlignment="Center" Margin="5,0,10,0"/>
+                                </StackPanel>
+
+                                <WrapPanel Grid.Column="1" x:Name="pnlExpiryDayChips" VerticalAlignment="Center">
+                                    <Button Content="7" Tag="7" Style="{StaticResource DurationChipBtn}" Height="24" Padding="8,0" Click="ExpiryDayChip_Click"/>
+                                    <Button Content="15" Tag="15" Style="{StaticResource DurationChipBtn}" Height="24" Padding="8,0" Click="ExpiryDayChip_Click"/>
+                                    <Button Content="20" Tag="20" Style="{StaticResource DurationChipBtn}" Height="24" Padding="8,0" Click="ExpiryDayChip_Click"/>
+                                    <Button Content="30" Tag="30" Style="{StaticResource DurationChipBtn}" Height="24" Padding="8,0" Click="ExpiryDayChip_Click"/>
+                                </WrapPanel>
+
+                                <CheckBox Grid.Column="2" x:Name="chkIncludeExpired" Content="{x:Static res:Strings.solde_expiry_include_expired}"
+                                          FontSize="10.5" FontWeight="SemiBold" Foreground="#92400E" VerticalAlignment="Center"
+                                          Checked="ChkIncludeExpired_Changed" Unchecked="ChkIncludeExpired_Changed"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Sub-panel C: Category & Brand Lookups -->
+                        <Grid x:Name="pnlLookupSelectors" Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel x:Name="pnlCategoryPicker" Grid.Column="0" Background="Transparent"
+                                        PreviewMouseLeftButtonDown="CategoryPicker_PreviewMouseLeftButtonDown" Cursor="Hand">
+                                <ComboBox x:Name="cmbCategory" Style="{StaticResource FilterComboBoxStyle}"
+                                          ItemContainerStyle="{StaticResource FilterComboBoxItemStyle}" Height="30"
+                                          IsEnabled="False" SelectionChanged="LookupSelection_Changed"/>
+                            </StackPanel>
+
+                            <StackPanel x:Name="pnlBrandPicker" Grid.Column="2" Background="Transparent"
+                                        PreviewMouseLeftButtonDown="BrandPicker_PreviewMouseLeftButtonDown" Cursor="Hand">
+                                <ComboBox x:Name="cmbBrand" Style="{StaticResource FilterComboBoxStyle}"
+                                          ItemContainerStyle="{StaticResource FilterComboBoxItemStyle}" Height="30"
+                                          IsEnabled="False" SelectionChanged="LookupSelection_Changed"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Row 1: Global Solde % + Duration Rule + Reset Form -->
+                <Border Grid.Row="1" Style="{StaticResource SectionCard}" Padding="12,8" Margin="0,0,0,7">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left: % Input + Chips -->
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="{x:Static res:Strings.solde_col_header}" Style="{StaticResource FieldLabel}"/>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Background="#F8FAFC" BorderBrush="#FECACA" BorderThickness="1.2" CornerRadius="8" Width="128" Height="30" Margin="0,0,6,0">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="30"/>
+                                            <ColumnDefinition Width="26"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="30"/>
+                                            <ColumnDefinition Width="26"/>
                                         </Grid.ColumnDefinitions>
-                                        <Button Grid.Column="0" Content="-" Background="Transparent" BorderThickness="0" Foreground="#DC2626" FontSize="15" FontWeight="Bold"
+                                        <Button Grid.Column="0" Content="-" Background="Transparent" BorderThickness="0" Foreground="#DC2626" FontSize="14" FontWeight="Bold"
                                                 Cursor="Hand" IsTabStop="False" Click="BtnPctMinus_Click"/>
                                         <TextBox Grid.Column="1" x:Name="txtSoldePct" Text="10" Background="Transparent" BorderThickness="0"
-                                                 FontSize="15" FontWeight="ExtraBold" Foreground="#DC2626" TextAlignment="Center"
+                                                 FontSize="13.5" FontWeight="ExtraBold" Foreground="#DC2626" TextAlignment="Center"
                                                  VerticalContentAlignment="Center" PreviewTextInput="NumericOnly_PreviewTextInput"
                                                  GotFocus="TxtSoldePct_GotFocus" TextChanged="TxtSoldePct_TextChanged"/>
-                                        <TextBlock Grid.Column="2" Text="%" FontSize="12" FontWeight="ExtraBold" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                        <Button Grid.Column="3" Content="+" Background="Transparent" BorderThickness="0" Foreground="#DC2626" FontSize="15" FontWeight="Bold"
+                                        <TextBlock Grid.Column="2" Text="%" FontSize="11" FontWeight="ExtraBold" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,3,0"/>
+                                        <Button Grid.Column="3" Content="+" Background="Transparent" BorderThickness="0" Foreground="#DC2626" FontSize="14" FontWeight="Bold"
                                                 Cursor="Hand" IsTabStop="False" Click="BtnPctPlus_Click"/>
                                     </Grid>
                                 </Border>
-
-                                <WrapPanel Grid.Column="2" x:Name="pnlPctChips" VerticalAlignment="Center" Margin="0,3,0,-2">
+                                <WrapPanel x:Name="pnlPctChips" VerticalAlignment="Center">
                                     <Button Content="5%" Tag="5" Style="{StaticResource PctChipBtn}" Click="QuickChip_Click"/>
                                     <Button Content="10%" Tag="10" Style="{StaticResource PctChipBtn}" Click="QuickChip_Click"/>
                                     <Button Content="15%" Tag="15" Style="{StaticResource PctChipBtn}" Click="QuickChip_Click"/>
@@ -544,34 +602,28 @@
                                     <Button Content="30%" Tag="30" Style="{StaticResource PctChipBtn}" Click="QuickChip_Click"/>
                                     <Button Content="50%" Tag="50" Style="{StaticResource PctChipBtn}" Click="QuickChip_Click"/>
                                 </WrapPanel>
-                            </Grid>
+                            </StackPanel>
+                        </StackPanel>
 
+                        <!-- Middle: Duration + End Date Picker -->
+                        <StackPanel Grid.Column="2">
                             <TextBlock Text="{x:Static res:Strings.solde_end_date}" Style="{StaticResource FieldLabel}"/>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="10"/>
-                                    <ColumnDefinition Width="170"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-
-                                <WrapPanel Grid.Column="0" x:Name="pnlDurationChips" VerticalAlignment="Center" Margin="0,2,0,-2">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <WrapPanel x:Name="pnlDurationChips" VerticalAlignment="Center">
                                     <Button Content="{x:Static res:Strings.solde_dur_permanent}" Tag="0" Style="{StaticResource DurationChipBtn}" Click="DurationChip_Click"/>
                                     <Button Content="{x:Static res:Strings.solde_dur_3d}" Tag="3" Style="{StaticResource DurationChipBtn}" Click="DurationChip_Click"/>
                                     <Button Content="{x:Static res:Strings.solde_dur_7d}" Tag="7" Style="{StaticResource DurationChipBtn}" Click="DurationChip_Click"/>
                                     <Button Content="{x:Static res:Strings.solde_dur_15d}" Tag="15" Style="{StaticResource DurationChipBtn}" Click="DurationChip_Click"/>
                                     <Button Content="{x:Static res:Strings.solde_dur_30d}" Tag="30" Style="{StaticResource DurationChipBtn}" Click="DurationChip_Click"/>
                                 </WrapPanel>
-
-                                <DatePicker x:Name="dpEndDate" Grid.Column="2" Style="{StaticResource FilterDatePicker}"
-                                            SelectedDateChanged="DpEndDate_SelectedDateChanged"/>
-
-                                <Button Grid.Column="3" Width="32" Height="32" Margin="6,0,0,0" Click="BtnClearDate_Click"
+                                <DatePicker x:Name="dpEndDate" Style="{StaticResource FilterDatePicker}" Width="126" Height="28"
+                                            Margin="2,0,0,0" SelectedDateChanged="DpEndDate_SelectedDateChanged"/>
+                                <Button Width="28" Height="28" Margin="4,0,0,0" Click="BtnClearDate_Click"
                                         Cursor="Hand" IsTabStop="False" ToolTip="{x:Static res:Strings.solde_dur_permanent}">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
-                                            <Border x:Name="cbd" Background="#F6F8FC" BorderBrush="#DDE3EC" BorderThickness="1" CornerRadius="8">
-                                                <fa:PackIconFontAwesome x:Name="cico" Kind="XmarkSolid" Width="11" Height="11" Foreground="#64748B"
+                                            <Border x:Name="cbd" Background="#F6F8FC" BorderBrush="#DDE3EC" BorderThickness="1" CornerRadius="7">
+                                                <fa:PackIconFontAwesome x:Name="cico" Kind="XmarkSolid" Width="10" Height="10" Foreground="#64748B"
                                                                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
                                             <ControlTemplate.Triggers>
@@ -584,51 +636,287 @@
                                         </ControlTemplate>
                                     </Button.Template>
                                 </Button>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Right: Non-Destructive UI Form Reset -->
+                        <Button Grid.Column="3" x:Name="btnResetForm" Style="{StaticResource SoftHelperBtn}"
+                                VerticalAlignment="Bottom" Height="28" Margin="8,0,0,1" Click="BtnResetForm_Click"
+                                ToolTip="{x:Static res:Strings.solde_reset_form_btn}">
+                            <StackPanel Orientation="Horizontal">
+                                <fa:PackIconFontAwesome Kind="RotateLeftSolid" Width="10" Height="10" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock Text="{x:Static res:Strings.solde_reset_form_btn}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Row 2: PRE-CONFIRM Staged Products Review & Customization Card -->
+                <Border Grid.Row="2" Style="{StaticResource SectionCard}" Padding="12,9" Margin="0,0,0,6">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Staging Header + Filter Chips + Staged Search -->
+                        <Grid Grid.Row="0" Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <fa:PackIconFontAwesome Kind="TagsSolid" Width="12" Height="12" Foreground="#DC2626" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="{x:Static res:Strings.solde_staged_title}" FontSize="11.5" FontWeight="ExtraBold" Foreground="#0F172A" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <RadioButton x:Name="rbStageFilterAll" GroupName="StagedFilter" Style="{StaticResource CompactFilterChipStyle}" IsChecked="True" Checked="StagedFilter_Changed"/>
+                                <RadioButton x:Name="rbStageFilterIncluded" GroupName="StagedFilter" Style="{StaticResource CompactFilterChipStyle}" Checked="StagedFilter_Changed"/>
+                                <RadioButton x:Name="rbStageFilterBelowCost" GroupName="StagedFilter" Style="{StaticResource CompactFilterChipStyle}" Checked="StagedFilter_Changed" Visibility="Collapsed"/>
+                                <RadioButton x:Name="rbStageFilterAlready" GroupName="StagedFilter" Style="{StaticResource CompactFilterChipStyle}" Checked="StagedFilter_Changed" Visibility="Collapsed"/>
+                            </StackPanel>
+
+                            <Border Grid.Column="1" Background="#F6F8FC" BorderBrush="#DDE3EC" BorderThickness="1" CornerRadius="7" Padding="8,2" Width="210" Height="27">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <fa:PackIconFontAwesome Grid.Column="0" Kind="MagnifyingGlassSolid" Width="10" Height="10" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                    <Grid Grid.Column="1">
+                                        <TextBox x:Name="txtStagedSearch" BorderThickness="0" Background="Transparent" FontSize="11"
+                                                 VerticalContentAlignment="Center" TextChanged="TxtStagedSearch_TextChanged"/>
+                                        <TextBlock x:Name="lblStagedSearchHint" Text="{x:Static res:Strings.solde_staged_search_hint}"
+                                                   FontSize="10.5" Foreground="#94A3B8" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                    </Grid>
+                                    <Button Grid.Column="2" x:Name="btnClearStagedSearch" Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                            Visibility="Collapsed" Click="BtnClearStagedSearch_Click" Padding="2">
+                                        <fa:PackIconFontAwesome Kind="CircleXmarkSolid" Width="10" Height="10" Foreground="#94A3B8"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <!-- Quick Batch Controls Before Confirm -->
+                        <Grid Grid.Row="1" Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <CheckBox x:Name="chkSkipAlreadySolded" Content="{x:Static res:Strings.solde_skip_already_solded}"
+                                          FontSize="10.5" FontWeight="SemiBold" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,12,0"
+                                          Checked="ChkSkipAlreadySolded_Changed" Unchecked="ChkSkipAlreadySolded_Changed"/>
+                                <Button x:Name="btnUncheckBelowCost" Style="{StaticResource SoftHelperBtn}" Height="24" Margin="0,0,6,0"
+                                        Background="#FFFBEB" BorderBrush="#FDE68A" Foreground="#B45309" Visibility="Collapsed"
+                                        Click="BtnUncheckBelowCost_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <fa:PackIconFontAwesome Kind="TriangleExclamationSolid" Width="10" Height="10" Foreground="#D97706" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                        <TextBlock Text="{x:Static res:Strings.solde_uncheck_below_cost}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="btnSyncAllToRule" Style="{StaticResource SoftHelperBtn}" Height="24"
+                                        Visibility="Collapsed" Click="BtnSyncAllToRule_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <fa:PackIconFontAwesome Kind="RotateLeftSolid" Width="9" Height="9" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                        <TextBlock Text="{x:Static res:Strings.solde_sync_all_btn}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+
+                            <TextBlock Grid.Column="1" x:Name="lblStagedSummary" FontSize="10.5" FontWeight="SemiBold" Foreground="#64748B" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <!-- Staged Products DataGrid -->
+                        <Border Grid.Row="2" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Background="White">
+                            <Grid>
+                                <DataGrid x:Name="dgStagedProducts" AutoGenerateColumns="False" CanUserAddRows="False"
+                                          Background="Transparent" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#F1F5F9"
+                                          HeadersVisibility="Column" AlternationCount="2" RowHeight="42" ColumnHeaderHeight="30"
+                                          EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                          RowStyle="{StaticResource SoldeGridRowStyle}"
+                                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Width="34">
+                                            <DataGridTemplateColumn.HeaderTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox x:Name="chkStagedHeaderSelectAll" Loaded="ChkStagedHeaderSelectAll_Loaded" Click="ChkStagedHeaderSelectAll_Click"
+                                                              VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.HeaderTemplate>
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox IsChecked="{Binding IsIncluded, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              HorizontalAlignment="Center" VerticalAlignment="Center" Cursor="Hand"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn Header="{x:Static res:Strings.stock_col_designation}" Width="*" IsReadOnly="True">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel VerticalAlignment="Center" Margin="2,0" Opacity="{Binding RowOpacity}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding Designation}" FontSize="11" FontWeight="Bold" Foreground="#0F172A" TextTrimming="CharacterEllipsis" MaxWidth="230"/>
+                                                            <Border Background="#FFFBEB" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="4" Padding="4,0" Margin="6,0,0,0"
+                                                                    VerticalAlignment="Center" Visibility="{Binding ProductExpiryVis}">
+                                                                <TextBlock Text="{Binding ProductExpiryText}" FontSize="9" FontWeight="Bold" Foreground="#B45309"/>
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding SubLabel}" FontSize="9.5" Foreground="#64748B" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn x:Name="colStagedSalePrice" Header="{x:Static res:Strings.solde_col_sale_price_generic}" Width="82" IsReadOnly="True">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding SalePriceDisplay}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                               Foreground="#475569" FontSize="11" Opacity="{Binding RowOpacity}"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn Header="{x:Static res:Strings.solde_col_current}" Width="70" IsReadOnly="True">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{Binding CurrentSoldeBg}" CornerRadius="5" Padding="5,2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding CurrentSoldeText}" FontSize="10" FontWeight="Bold" Foreground="{Binding CurrentSoldeFg}"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn Header="{x:Static res:Strings.solde_col_new_pct}" Width="74">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{Binding PctBoxBg}" BorderBrush="{Binding PctBoxBorder}" BorderThickness="1" CornerRadius="6" Height="26" Padding="3,0" VerticalAlignment="Center">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBox Grid.Column="0" Text="{Binding EditPctText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                     Background="Transparent" BorderThickness="0" Foreground="#DC2626" FontWeight="ExtraBold"
+                                                                     FontSize="11" TextAlignment="Center" VerticalContentAlignment="Center"
+                                                                     PreviewTextInput="NumericOnly_PreviewTextInput"/>
+                                                            <TextBlock Grid.Column="1" Text="%" FontSize="9.5" FontWeight="Bold" Foreground="#DC2626" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn Header="{x:Static res:Strings.solde_col_net_price}" Width="92" IsReadOnly="True">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                        <fa:PackIconFontAwesome Kind="TriangleExclamationSolid" Width="10" Height="10" Foreground="#D97706"
+                                                                                Margin="0,0,4,0" VerticalAlignment="Center"
+                                                                                Visibility="{Binding BelowCostVis}" ToolTip="{Binding BelowCostTip}"/>
+                                                        <TextBlock Text="{Binding NetPriceDisplay}" FontWeight="Bold" FontSize="11" Foreground="{Binding NetPriceBrush}"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn Header="{x:Static res:Strings.solde_end_date}" Width="146">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <DatePicker Style="{StaticResource FilterDatePicker}" Width="114" Height="26" FontSize="10"
+                                                                    SelectedDate="{Binding EditEndDate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                        <Button Width="20" Height="20" Margin="3,0,0,0" Background="#F8FAFC" BorderBrush="#DDE3EC" BorderThickness="1"
+                                                                Cursor="Hand" Tag="{Binding}" Click="BtnStagedRowClearDate_Click"
+                                                                ToolTip="{x:Static res:Strings.solde_dur_permanent}">
+                                                            <fa:PackIconFontAwesome Kind="XmarkSolid" Width="8" Height="8" Foreground="#64748B"/>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn Header="" Width="54">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Button Style="{StaticResource ActionButton}" Width="21" Height="21" Margin="0,0,3,0"
+                                                                Tag="{Binding}" Click="BtnStagedRowRevert_Click"
+                                                                ToolTip="{x:Static res:Strings.solde_revert_row_tip}"
+                                                                Visibility="{Binding CustomOverrideVis}">
+                                                            <fa:PackIconFontAwesome Kind="RotateLeftSolid" Width="9" Height="9" Foreground="#D97706"/>
+                                                        </Button>
+                                                        <Button Style="{StaticResource ActionButton}" Width="21" Height="21"
+                                                                Tag="{Binding}" Click="BtnStagedRowExclude_Click">
+                                                            <fa:PackIconFontAwesome Kind="XmarkSolid" Width="9" Height="9" Foreground="#64748B"/>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <!-- Empty Staged Overlay -->
+                                <StackPanel x:Name="pnlStagedEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+                                    <fa:PackIconFontAwesome Kind="TagsSolid" Width="24" Height="24" Foreground="#CBD5E1" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                    <TextBlock x:Name="lblStagedEmpty" Text="{x:Static res:Strings.solde_no_products_picked}" FontSize="11.5" Foreground="#64748B" FontWeight="SemiBold"/>
+                                </StackPanel>
                             </Grid>
-                        </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Row 3: Validation & Zero-% Guidance Banner -->
+                <StackPanel Grid.Row="3">
+                    <Border x:Name="brdZeroPctHelp" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="8"
+                            Padding="10,6" Margin="0,0,0,4" Visibility="Collapsed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <fa:PackIconFontAwesome Kind="CircleExclamationSolid" Width="12" Height="12" Foreground="#2563EB" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                <TextBlock x:Name="lblZeroPctHelp" FontSize="11" FontWeight="SemiBold" Foreground="#1E40AF" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" x:Name="btnQuickRemoveZero" Style="{StaticResource SoftHelperBtn}" Height="24"
+                                    Background="#FEF2F2" BorderBrush="#FECACA" Foreground="#DC2626" Click="BtnClearSolde_Click" Margin="8,0,0,0">
+                                <TextBlock x:Name="lblQuickRemoveZero" FontWeight="Bold" FontSize="10.5"/>
+                            </Button>
+                        </Grid>
                     </Border>
 
-                    <!-- Live Impact Preview Card -->
-                    <Border x:Name="brdPreview" Background="#FFF8F8" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="10" Padding="12,9" Margin="0,0,0,7">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <fa:PackIconFontAwesome Kind="ChartSimpleSolid" Width="12" Height="12" Foreground="#DC2626" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock x:Name="lblPreviewCount" FontSize="12" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <TextBlock x:Name="lblPreviewSample" FontSize="11" FontWeight="SemiBold" Foreground="#475569" Margin="20,3,0,0"
-                                       TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
-                            <StackPanel x:Name="pnlBelowCostWarn" Orientation="Horizontal" Margin="20,4,0,0" Visibility="Collapsed">
-                                <fa:PackIconFontAwesome Kind="TriangleExclamationSolid" Width="11" Height="11" Foreground="#D97706" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBlock x:Name="lblBelowCostWarn" FontSize="11" FontWeight="Bold" Foreground="#B45309"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Inline Validation Banner -->
                     <Border x:Name="brdValidation" Background="#FEF2F2" BorderBrush="#FCA5A5" BorderThickness="1" CornerRadius="8"
-                            Padding="10,7" Margin="0,0,0,6" Visibility="Collapsed">
+                            Padding="10,6" Margin="0,0,0,2" Visibility="Collapsed">
                         <StackPanel Orientation="Horizontal">
                             <fa:PackIconFontAwesome Kind="CircleExclamationSolid" Width="12" Height="12" Foreground="#DC2626" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <TextBlock x:Name="lblValidation" FontSize="11" FontWeight="SemiBold" Foreground="#991B1B" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
-            </ScrollViewer>
+            </Grid>
 
-            <!-- TAB 2: Active Soldes Inline Editor -->
-            <Grid Grid.Row="1" x:Name="pnlTabActive" Margin="16,12" Visibility="Collapsed">
+            <!-- TAB 2: Full Solded Products Manager -->
+            <Grid Grid.Row="1" x:Name="pnlTabActive" Margin="16,10,16,6" Visibility="Collapsed">
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="0,0,0,10">
+                <!-- Row 0: Search + Clean Expired + Save All + Revert Edits -->
+                <Grid Grid.Row="0" Margin="0,0,0,7">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="10,6">
+                    <Border Grid.Column="0" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="9" Padding="10,5">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -640,7 +928,7 @@
                                 <TextBox x:Name="txtActiveSearch" BorderThickness="0" Background="Transparent" FontSize="12" VerticalContentAlignment="Center"
                                          TextChanged="TxtActiveSearch_TextChanged"/>
                                 <TextBlock x:Name="lblActiveSearchHint" Text="{x:Static res:Strings.solde_active_search_hint}"
-                                           FontSize="12" Foreground="#94A3B8" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                           FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" IsHitTestVisible="False"/>
                             </Grid>
                             <Button Grid.Column="2" x:Name="btnClearActiveSearch" Background="Transparent" BorderThickness="0" Cursor="Hand"
                                     Visibility="Collapsed" Click="BtnClearActiveSearch_Click" Padding="4">
@@ -649,24 +937,124 @@
                         </Grid>
                     </Border>
 
-                    <!-- Inline Saved Toast -->
-                    <Border x:Name="brdInlineSavedToast" Grid.Column="1" Background="#DCFCE7" BorderBrush="#86EFAC" BorderThickness="1"
-                            CornerRadius="9" Padding="10,5" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
-                        <StackPanel Orientation="Horizontal">
-                            <fa:PackIconFontAwesome Kind="CircleCheckSolid" Width="12" Height="12" Foreground="#16A34A" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBlock x:Name="lblInlineSavedToast" Text="{x:Static res:Strings.solde_saved_inline_msg}"
-                                       FontSize="11.5" FontWeight="Bold" Foreground="#166534" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                        <!-- Inline Saved Toast -->
+                        <Border x:Name="brdInlineSavedToast" Background="#DCFCE7" BorderBrush="#86EFAC" BorderThickness="1"
+                                CornerRadius="8" Padding="9,4" Margin="0,0,6,0" VerticalAlignment="Center" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                                <fa:PackIconFontAwesome Kind="CircleCheckSolid" Width="11" Height="11" Foreground="#16A34A" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock x:Name="lblInlineSavedToast" Text="{x:Static res:Strings.solde_saved_inline_msg}"
+                                           FontSize="11" FontWeight="Bold" Foreground="#166534" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Clean Expired 1-Click Button -->
+                        <Button x:Name="btnCleanExpired" Style="{StaticResource SoftHelperBtn}" Height="30" Margin="0,0,6,0"
+                                Background="#FFFBEB" BorderBrush="#FDE68A" Foreground="#B45309" Visibility="Collapsed"
+                                Click="BtnCleanExpired_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <fa:PackIconFontAwesome Kind="ClockRegular" Width="11" Height="11" Foreground="#D97706" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock x:Name="lblCleanExpiredBtn" FontWeight="Bold" FontSize="11" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Revert Unsaved Edits -->
+                        <Button x:Name="btnRevertAllActive" Style="{StaticResource SoftHelperBtn}" Height="30" Margin="0,0,6,0"
+                                Visibility="Collapsed" Click="BtnRevertAllActive_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <fa:PackIconFontAwesome Kind="RotateLeftSolid" Width="10" Height="10" Foreground="#475569" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock Text="{x:Static res:Strings.solde_revert_edits}" FontSize="11" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Save All Modified -->
+                        <Button x:Name="btnSaveAllActive" Style="{StaticResource SoftHelperBtn}" Height="30"
+                                Background="#16A34A" BorderBrush="#16A34A" Foreground="White" Visibility="Collapsed"
+                                Click="BtnSaveAllActive_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <fa:PackIconFontAwesome Kind="CheckSolid" Width="10" Height="10" Foreground="White" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock x:Name="lblSaveAllActiveBtn" FontWeight="Bold" FontSize="11" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </Grid>
 
-                <Border Grid.Row="1" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="12" Height="370">
+                <!-- Row 1: KPI Status Filter Strip -->
+                <WrapPanel Grid.Row="1" Margin="0,0,0,7">
+                    <RadioButton x:Name="rbActiveAll" GroupName="ActiveStatusFilter" Style="{StaticResource CompactFilterChipStyle}" IsChecked="True" Checked="ActiveStatusFilter_Changed"/>
+                    <RadioButton x:Name="rbActiveRunning" GroupName="ActiveStatusFilter" Style="{StaticResource CompactFilterChipStyle}" Checked="ActiveStatusFilter_Changed"/>
+                    <RadioButton x:Name="rbActiveEndingSoon" GroupName="ActiveStatusFilter" Style="{StaticResource CompactFilterChipStyle}" Checked="ActiveStatusFilter_Changed"/>
+                    <RadioButton x:Name="rbActiveExpired" GroupName="ActiveStatusFilter" Style="{StaticResource CompactFilterChipStyle}" Checked="ActiveStatusFilter_Changed"/>
+                    <RadioButton x:Name="rbActivePermanent" GroupName="ActiveStatusFilter" Style="{StaticResource CompactFilterChipStyle}" Checked="ActiveStatusFilter_Changed"/>
+                    <RadioButton x:Name="rbActiveModified" GroupName="ActiveStatusFilter" Style="{StaticResource CompactFilterChipStyle}" Checked="ActiveStatusFilter_Changed" Visibility="Collapsed"/>
+                </WrapPanel>
+
+                <!-- Row 2: Multi-Select Bulk Action Bar (Shown when >= 1 checked) -->
+                <Border Grid.Row="2" x:Name="brdActiveBulkBar" Background="#FFF1F2" BorderBrush="#FECACA" BorderThickness="1"
+                        CornerRadius="9" Padding="10,6" Margin="0,0,0,7" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0" x:Name="lblActiveBulkCount" FontSize="11.5" FontWeight="ExtraBold" Foreground="#991B1B"
+                                   VerticalAlignment="Center" Margin="0,0,12,0"/>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Background="White" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="6" Width="56" Height="26" Margin="0,0,4,0">
+                                <TextBox x:Name="txtBulkActivePct" Text="10" Background="Transparent" BorderThickness="0"
+                                         FontSize="11.5" FontWeight="Bold" Foreground="#DC2626" TextAlignment="Center"
+                                         VerticalContentAlignment="Center" PreviewTextInput="NumericOnly_PreviewTextInput"/>
+                            </Border>
+                            <Button Style="{StaticResource SoftHelperBtn}" Height="26" Margin="0,0,10,0" Click="BtnBulkSetPct_Click">
+                                <TextBlock Text="{x:Static res:Strings.solde_bulk_set_pct}" VerticalAlignment="Center"/>
+                            </Button>
+
+                            <DatePicker x:Name="dpBulkActiveEndDate" Style="{StaticResource FilterDatePicker}" Width="122" Height="26" Margin="0,0,4,0"/>
+                            <Button Style="{StaticResource SoftHelperBtn}" Height="26" Margin="0,0,4,0" Click="BtnBulkSetDate_Click">
+                                <TextBlock Text="{x:Static res:Strings.solde_bulk_set_date}" VerticalAlignment="Center"/>
+                            </Button>
+                            <Button Style="{StaticResource SoftHelperBtn}" Height="26" Click="BtnBulkSetPermanent_Click"
+                                    Content="{x:Static res:Strings.solde_dur_permanent}"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="2" Style="{StaticResource SoldeDangerOutlineBtn}" Height="28" Padding="12,0"
+                                Click="BtnBulkRemoveActive_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <fa:PackIconFontAwesome Kind="TrashCanRegular" Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock x:Name="lblBulkRemoveBtn" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Row 3: Active Soldes DataGrid -->
+                <Border Grid.Row="3" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="11">
                     <Grid>
                         <DataGrid x:Name="dgActiveSoldes" AutoGenerateColumns="False" CanUserAddRows="False"
                                   Background="Transparent" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#F1F5F9"
-                                  HeadersVisibility="Column" AlternationCount="2" RowHeight="42" ColumnHeaderHeight="32"
+                                  HeadersVisibility="Column" AlternationCount="2" RowHeight="42" ColumnHeaderHeight="30"
+                                  EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                  RowStyle="{StaticResource SoldeGridRowStyle}"
                                   ScrollViewer.VerticalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
+                                <DataGridTemplateColumn Width="34">
+                                    <DataGridTemplateColumn.HeaderTemplate>
+                                        <DataTemplate>
+                                            <CheckBox x:Name="chkActiveHeaderSelectAll" Loaded="ChkActiveHeaderSelectAll_Loaded" Click="ChkActiveHeaderSelectAll_Click"
+                                                      VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.HeaderTemplate>
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center" Cursor="Hand"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
                                 <DataGridTemplateColumn Header="{x:Static res:Strings.stock_col_designation}" Width="*" IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -677,7 +1065,8 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="{x:Static res:Strings.stock_col_wholesale_price}" Width="78" IsReadOnly="True">
+
+                                <DataGridTemplateColumn x:Name="colActiveSalePrice" Header="{x:Static res:Strings.solde_col_sale_price_generic}" Width="78" IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding SalePriceDisplay}" HorizontalAlignment="Right" VerticalAlignment="Center"
@@ -685,10 +1074,21 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="{x:Static res:Strings.solde_col_header}" Width="76">
+
+                                <DataGridTemplateColumn Header="{x:Static res:Strings.solde_col_status}" Width="84" IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="6" Height="28" Padding="4,0" VerticalAlignment="Center">
+                                            <Border Background="{Binding StatusBg}" CornerRadius="10" Padding="7,2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding StatusLabel}" FontSize="9.5" FontWeight="Bold" Foreground="{Binding StatusFg}"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTemplateColumn Header="{x:Static res:Strings.solde_col_header}" Width="68">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="6" Height="27" Padding="3,0" VerticalAlignment="Center">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*"/>
@@ -696,49 +1096,64 @@
                                                     </Grid.ColumnDefinitions>
                                                     <TextBox Grid.Column="0" Text="{Binding EditPctText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                              Background="Transparent" BorderThickness="0" Foreground="#DC2626" FontWeight="ExtraBold"
-                                                             FontSize="11.5" TextAlignment="Center" VerticalContentAlignment="Center"
+                                                             FontSize="11" TextAlignment="Center" VerticalContentAlignment="Center"
                                                              PreviewTextInput="NumericOnly_PreviewTextInput"/>
-                                                    <TextBlock Grid.Column="1" Text="%" FontSize="10" FontWeight="Bold" Foreground="#DC2626" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                                                    <TextBlock Grid.Column="1" Text="%" FontSize="9.5" FontWeight="Bold" Foreground="#DC2626" VerticalAlignment="Center" Margin="0,0,2,0"/>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="Net" Width="80" IsReadOnly="True">
+
+                                <DataGridTemplateColumn Header="{x:Static res:Strings.solde_col_net_price}" Width="88" IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding NetPriceDisplay}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                       FontWeight="Bold" Foreground="#16A34A" FontSize="11.5"/>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <fa:PackIconFontAwesome Kind="TriangleExclamationSolid" Width="10" Height="10" Foreground="#D97706"
+                                                                        Margin="0,0,4,0" VerticalAlignment="Center"
+                                                                        Visibility="{Binding BelowCostVis}" ToolTip="{Binding BelowCostTip}"/>
+                                                <TextBlock Text="{Binding NetPriceDisplay}" FontWeight="Bold" Foreground="{Binding NetPriceBrush}" FontSize="11"/>
+                                            </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="{x:Static res:Strings.solde_end_date}" Width="168">
+
+                                <DataGridTemplateColumn Header="{x:Static res:Strings.solde_end_date}" Width="154">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <DatePicker Style="{StaticResource FilterDatePicker}" Width="134" Height="28" FontSize="10.5"
+                                                <DatePicker Style="{StaticResource FilterDatePicker}" Width="122" Height="26" FontSize="10"
                                                             SelectedDate="{Binding EditEndDate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                                                <Button Width="22" Height="22" Margin="4,0,0,0" Background="#F8FAFC" BorderBrush="#DDE3EC" BorderThickness="1"
+                                                <Button Width="20" Height="20" Margin="3,0,0,0" Background="#F8FAFC" BorderBrush="#DDE3EC" BorderThickness="1"
                                                         Cursor="Hand" Tag="{Binding}" Click="BtnRowClearEndDate_Click"
                                                         ToolTip="{x:Static res:Strings.solde_dur_permanent}">
-                                                    <fa:PackIconFontAwesome Kind="XmarkSolid" Width="9" Height="9" Foreground="#64748B"/>
+                                                    <fa:PackIconFontAwesome Kind="XmarkSolid" Width="8" Height="8" Foreground="#64748B"/>
                                                 </Button>
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="" Width="68">
+
+                                <DataGridTemplateColumn Header="" Width="82">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                <Button Style="{StaticResource ActionButton}" ToolTip="{x:Static res:Strings.solde_action_save}"
-                                                        Tag="{Binding}" Click="BtnSaveActiveRow_Click" Margin="0,0,4,0"
+                                                <Button Style="{StaticResource ActionButton}" Width="22" Height="22" Margin="0,0,3,0"
+                                                        ToolTip="{x:Static res:Strings.solde_revert_row_tip}"
+                                                        Tag="{Binding}" Click="BtnRevertActiveRow_Click"
                                                         IsEnabled="{Binding IsDirty}">
-                                                    <fa:PackIconFontAwesome Kind="CheckSolid" Width="10" Height="10" Foreground="{Binding SaveIconBrush}"/>
+                                                    <fa:PackIconFontAwesome Kind="RotateLeftSolid" Width="9" Height="9" Foreground="{Binding RevertIconBrush}"/>
                                                 </Button>
-                                                <Button Style="{StaticResource ActionButton}" ToolTip="{x:Static res:Strings.solde_action_stop}"
+                                                <Button Style="{StaticResource ActionButton}" Width="22" Height="22" Margin="0,0,3,0"
+                                                        ToolTip="{x:Static res:Strings.solde_action_save}"
+                                                        Tag="{Binding}" Click="BtnSaveActiveRow_Click"
+                                                        IsEnabled="{Binding IsDirty}">
+                                                    <fa:PackIconFontAwesome Kind="CheckSolid" Width="9" Height="9" Foreground="{Binding SaveIconBrush}"/>
+                                                </Button>
+                                                <Button Style="{StaticResource ActionButton}" Width="22" Height="22"
+                                                        ToolTip="{x:Static res:Strings.solde_action_stop}"
                                                         Tag="{Binding}" Click="BtnStopActiveRow_Click">
-                                                    <fa:PackIconFontAwesome Kind="TrashCanRegular" Width="10" Height="10" Foreground="#DC2626"/>
+                                                    <fa:PackIconFontAwesome Kind="TrashCanRegular" Width="9" Height="9" Foreground="#DC2626"/>
                                                 </Button>
                                             </StackPanel>
                                         </DataTemplate>
@@ -756,25 +1171,36 @@
             </Grid>
 
             <!-- Footer -->
-            <Border Grid.Row="2" Background="White" Padding="18,12" CornerRadius="0,0,16,16" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0">
+            <Border Grid.Row="2" Background="White" Padding="18,11" CornerRadius="0,0,16,16" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0">
                 <Grid>
+                    <!-- Left: Destructive Remove Actions per Tab -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-                        <Button x:Name="btnClearSolde" Style="{StaticResource SoldeDangerOutlineBtn}" Click="BtnClearSolde_Click" Margin="0,0,12,0">
+                        <Button x:Name="btnClearSolde" Style="{StaticResource SoldeDangerOutlineBtn}" Click="BtnClearSolde_Click" Margin="0,0,10,0">
                             <StackPanel Orientation="Horizontal">
-                                <fa:PackIconFontAwesome Kind="RotateLeftSolid" Width="11" Height="11" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                                <TextBlock Text="{x:Static res:Strings.solde_clear_btn}" VerticalAlignment="Center"/>
+                                <fa:PackIconFontAwesome Kind="TrashCanRegular" Width="11" Height="11" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                <TextBlock x:Name="lblClearSoldeBtn" Text="{x:Static res:Strings.solde_clear_btn}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
+
+                        <Button x:Name="btnRemoveAllActive" Style="{StaticResource SoldeDangerOutlineBtn}" Click="BtnRemoveAllActive_Click"
+                                Margin="0,0,10,0" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                                <fa:PackIconFontAwesome Kind="TrashCanRegular" Width="11" Height="11" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                <TextBlock Text="{x:Static res:Strings.solde_remove_all_active_btn}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
                         <TextBlock x:Name="lblShortcutsHint" Text="Esc · Enter" FontSize="10.5" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center"/>
                     </StackPanel>
 
+                    <!-- Right: Cancel + Confirm Apply -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button x:Name="btnCancel" Style="{StaticResource SoldeCloseBtn}" Click="BtnClose_Click"
-                                Content="{x:Static res:Strings.stock_dialog_cancel}" Margin="0,0,8,0" IsCancel="True"/>
+                                Content="{x:Static res:Strings.stock_dialog_cancel}" Margin="0,0,8,0"/>
                         <Button x:Name="btnApply" Style="{StaticResource SoldePrimaryBtn}" Click="BtnApply_Click" IsDefault="True">
                             <StackPanel Orientation="Horizontal">
                                 <fa:PackIconFontAwesome Kind="TagSolid" Width="11" Height="11" Foreground="White" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock Text="{x:Static res:Strings.solde_apply_btn}" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="lblApplyBtn" Text="{x:Static res:Strings.solde_apply_btn}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>

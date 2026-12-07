@@ -499,6 +499,14 @@
                                                     Margin="6,0,0,0" Foreground="#DC2626" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
+                    <Button x:Name="btnFilterSolde" Style="{StaticResource GridToolButton}" Margin="0,4,8,4" Click="BtnFilterSolde_Click"
+                            ToolTip="{x:Static res:Strings.solde_filter_tooltip}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <fa:PackIconFontAwesome x:Name="icoFilterSolde" Kind="TagSolid" Width="11" Height="11"
+                                                    Margin="0,0,6,0" Foreground="#DC2626" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="lblFilterSolde" Text="{x:Static res:Strings.solde_filter_only}" Foreground="#334155" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                     <Button Style="{StaticResource GridToolButton}" Margin="0,4,8,4" Click="BtnRefresh_Click">
                         <fa:PackIconFontAwesome Kind="ArrowsRotateSolid" Width="14" Height="14" Foreground="#3B82F6" VerticalAlignment="Center"/>
                     </Button>
@@ -626,7 +634,22 @@
                           FontWeight="SemiBold"
                           VerticalContentAlignment="Center"
                           ToolTipService.InitialShowDelay="500"
-                          ToolTipService.ShowDuration="9000">
+                          ToolTipService.ShowDuration="9000"
+                          ContextMenuOpening="DgvStock_ContextMenuOpening">
+                    <DataGrid.ContextMenu>
+                        <ContextMenu x:Name="ctxStockMenu">
+                            <MenuItem x:Name="mnuCtxManageSolde" Header="{x:Static res:Strings.solde_ctx_manage}" Click="BtnManageSolde_Click">
+                                <MenuItem.Icon>
+                                    <fa:PackIconFontAwesome Kind="PercentSolid" Width="11" Height="11" Foreground="#DC2626"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem x:Name="mnuCtxRemoveSolde" Click="BtnCtxRemoveSolde_Click">
+                                <MenuItem.Icon>
+                                    <fa:PackIconFontAwesome Kind="TrashCanRegular" Width="11" Height="11" Foreground="#DC2626"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
                     <DataGrid.Resources>
                         <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#DBEAFE"/>
                     </DataGrid.Resources>

@@ -750,11 +750,13 @@ public class ShopRenameScannerAndReportTests
         Assert.Contains("NULLIF(Prix_Detail, 0)", SalesService.GetSalePriceSqlExpression(SoldePriceColumnPreference.DetailFirst));
     }
 
-    [Fact]
-    public void BulkSoldeDialog_Xaml_AllFontAwesomeIconKindsAreValid()
+    [Theory]
+    [InlineData("geardlm", "Views", "BulkSoldeDialog.xaml")]
+    [InlineData("geardlm", "Views", "InventoryPage.xaml")]
+    public void XamlViews_AllFontAwesomeIconKindsAreValid(string dir1, string dir2, string fileName)
     {
         string repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
-        string xamlPath = Path.Combine(repoRoot, "geardlm", "Views", "BulkSoldeDialog.xaml");
+        string xamlPath = Path.Combine(repoRoot, dir1, dir2, fileName);
         Assert.True(File.Exists(xamlPath), $"Missing {xamlPath}");
 
         string xaml = File.ReadAllText(xamlPath);
@@ -769,7 +771,7 @@ public class ShopRenameScannerAndReportTests
                 invalid.Add(kind);
         }
 
-        Assert.True(invalid.Count == 0, "Invalid PackIconFontAwesomeKind values: " + string.Join(", ", invalid));
+        Assert.True(invalid.Count == 0, $"Invalid PackIconFontAwesomeKind values in {fileName}: " + string.Join(", ", invalid));
     }
 
     [Fact]
@@ -806,5 +808,65 @@ public class ShopRenameScannerAndReportTests
 
         await pending;
         Assert.False(ran);
+    }
+
+    [Fact]
+    public void SalesService_ClassifySoldeStatus_HandlesAllStates()
+    {
+        var today = new DateTime(2026, 12, 7);
+        Assert.Equal(SoldeStatus.None, SalesService.ClassifySoldeStatus(0m, null, today));
+        Assert.Equal(SoldeStatus.Permanent, SalesService.ClassifySoldeStatus(15m, null, today));
+        Assert.Equal(SoldeStatus.Expired, SalesService.ClassifySoldeStatus(15m, today.AddDays(-1), today));
+        Assert.Equal(SoldeStatus.EndingSoon, SalesService.ClassifySoldeStatus(15m, today, today));
+        Assert.Equal(SoldeStatus.EndingSoon, SalesService.ClassifySoldeStatus(15m, today.AddDays(3), today));
+        Assert.Equal(SoldeStatus.Active, SalesService.ClassifySoldeStatus(15m, today.AddDays(4), today));
+    }
+
+    [Fact]
+    public void SalesService_BuildStagedSoldeCommitBatches_GroupsAndNormalizesCorrectly()
+    {
+        var end = new DateTime(2026, 12, 20, 14, 30, 0);
+        var lines = new[]
+        {
+            new StagedSoldeCommitLine(0, 10m, end),     // invalid ID -> ignored
+            new StagedSoldeCommitLine(1, 20m, end),     // group A
+            new StagedSoldeCommitLine(2, 10m, end),     // initially 10, overridden later below
+            new StagedSoldeCommitLine(3, 20m, end),     // group A
+            new StagedSoldeCommitLine(2, 15m, null),    // overrides #2 -> group B
+            new StagedSoldeCommitLine(4, 0m, end),      // 0% clears endDate -> group C (0, null)
+            new StagedSoldeCommitLine(5, 120m, null)    // clamps 120 -> 100 -> group D
+        };
+
+        var batches = SalesService.BuildStagedSoldeCommitBatches(lines);
+        Assert.Equal(4, batches.Count);
+
+        Assert.Equal(20m, batches[0].SoldePct);
+        Assert.Equal(end.Date, batches[0].SoldeEnd);
+        Assert.Equal(new[] { 1, 3 }, batches[0].ArticleIds);
+
+        Assert.Equal(15m, batches[1].SoldePct);
+        Assert.Null(batches[1].SoldeEnd);
+        Assert.Equal(new[] { 2 }, batches[1].ArticleIds);
+
+        Assert.Equal(0m, batches[2].SoldePct);
+        Assert.Null(batches[2].SoldeEnd);
+        Assert.Equal(new[] { 4 }, batches[2].ArticleIds);
+
+        Assert.Equal(100m, batches[3].SoldePct);
+        Assert.Null(batches[3].SoldeEnd);
+        Assert.Equal(new[] { 5 }, batches[3].ArticleIds);
+    }
+
+    [Fact]
+    public void SalesService_BuildClearExpiredSoldeSql_BuildsParameterizedExpiredOnlyUpdate()
+    {
+        var today = new DateTime(2026, 12, 7, 16, 0, 0);
+        var (sql, parms) = SalesService.BuildClearExpiredSoldeSql(today);
+
+        Assert.Contains("SOLDE_PCT = 0, SOLDE_END = NULL", sql);
+        Assert.Contains("SOLDE_END < @today", sql);
+        Assert.Single(parms);
+        Assert.Equal("@today", parms[0].ParameterName);
+        Assert.Equal(today.Date, parms[0].Value);
     }
 }

@@ -25,6 +25,8 @@ namespace Nexus.Views
         private string _currentCategory = "";
         private int _currentStockState = 0;
         private int _currentExpiryFilter = 0;
+        private bool _soldeOnly = false;
+        private bool _discountEnabled = true;
         private int _expiryAlertDays = 7;
         private bool _expiryAlertsEnabled = false;
         private int _totalCount = 0;
@@ -57,6 +59,7 @@ namespace Nexus.Views
             public decimal StockMin;
             public DateTime? DatePeremption;
             public int ExpiryStatus;
+            public bool HasActiveSolde;
         }
 
         private CancellationTokenSource? _searchCts;
@@ -99,6 +102,8 @@ namespace Nexus.Views
             await ApplyDiscountSettingAsync();
             _currentStockState = 0;
             _currentExpiryFilter = 0;
+            _soldeOnly = false;
+            UpdateSoldeFilterButtonStyle();
             _stockRefreshTimer.Start();
             await LoadStockAsync(replace: true, refreshBrands: true);
             if (txtSearchHint != null)
@@ -157,10 +162,18 @@ namespace Nexus.Views
             try
             {
                 bool enabled = await DatabaseService.IsDiscountEnabledAsync();
+                _discountEnabled = enabled;
                 if (btnManageSolde != null)
                     btnManageSolde.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+                if (btnFilterSolde != null)
+                    btnFilterSolde.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
                 if (colSolde != null)
                     colSolde.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+                if (!enabled && _soldeOnly)
+                {
+                    _soldeOnly = false;
+                    UpdateSoldeFilterButtonStyle();
+                }
             }
             catch { }
         }
@@ -314,7 +327,7 @@ namespace Nexus.Views
                 if (MatchesFilter(p)) _filteredIds.Add(p.Id);
 
             bool hasSearch = !string.IsNullOrEmpty(_currentSearch);
-            if (!hasSearch)
+            if (!hasSearch && !_soldeOnly && !(_expiryAlertsEnabled && _currentExpiryFilter > 0))
             {
                 string where = "1=1";
                 var pars = new List<FbParameter>();
@@ -544,6 +557,8 @@ namespace Nexus.Views
                 if (_currentExpiryFilter == 1 && p.ExpiryStatus != 1) return false;
                 if (_currentExpiryFilter == 2 && p.ExpiryStatus != 2) return false;
             }
+            if (_soldeOnly && !p.HasActiveSolde)
+                return false;
             if (!string.IsNullOrEmpty(_currentSearch))
             {
                 string s = _currentSearch;
@@ -555,11 +570,48 @@ namespace Nexus.Views
             return true;
         }
 
+        private IndexedProduct ReadIndexedProduct(FbDataReader reader, bool hasSolde)
+        {
+            DateTime? expDate = (reader.FieldCount > 8 && !reader.IsDBNull(8)) ? Convert.ToDateTime(reader.GetValue(8)) : null;
+            int expStatus = 0;
+            if (expDate.HasValue)
+            {
+                DateTime d = expDate.Value.Date;
+                if (d < DateTime.Today) expStatus = 2;
+                else if (d <= DateTime.Today.AddDays(_expiryAlertDays)) expStatus = 1;
+            }
+
+            bool hasActiveSolde = false;
+            if (hasSolde && reader.FieldCount > 10)
+            {
+                decimal soldePct = !reader.IsDBNull(9) ? ToDec(reader.GetValue(9)) : 0m;
+                DateTime? soldeEnd = !reader.IsDBNull(10) ? Convert.ToDateTime(reader.GetValue(10)) : null;
+                hasActiveSolde = SalesService.IsSoldeActive(soldePct, soldeEnd);
+            }
+
+            return new IndexedProduct
+            {
+                Id = Convert.ToInt32(reader.GetValue(0)),
+                CodeBarres = ToStr(reader.GetValue(1)),
+                Reference = ToStr(reader.GetValue(2)),
+                Designation = ToStr(reader.GetValue(3)),
+                Marque = ToStr(reader.GetValue(4)),
+                Category = ToStr(reader.GetValue(5)),
+                Quant = ToDec(reader.GetValue(6)),
+                StockMin = ToDec(reader.GetValue(7)),
+                DatePeremption = expDate,
+                ExpiryStatus = expStatus,
+                HasActiveSolde = hasActiveSolde
+            };
+        }
+
         private async Task LoadIndexAsync()
         {
             try
             {
-                const string cols = "ID_Article, Code_barres, Reference, Designation, Marque, Category, Quant, Stock_Min, DATE_PEREMPTION";
+                bool hasSolde = await StockService.HasSoldeColumnsAsync();
+                string cols = "ID_Article, Code_barres, Reference, Designation, Marque, Category, Quant, Stock_Min, DATE_PEREMPTION"
+                    + (hasSolde ? ", COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END" : "");
                 DataTable probe = await DatabaseService.QueryAsync(
                         "SELECT MIN(ID_Article) AS Mn, MAX(ID_Article) AS Mx, COUNT(*) AS C FROM Stock");
                     int count = probe.Rows.Count > 0 && probe.Rows[0]["C"] != DBNull.Value
@@ -599,22 +651,7 @@ namespace Nexus.Views
                         tasks.Add(DatabaseService.ReadAsync(
                             $"SELECT {cols} FROM Stock WHERE ID_Article >= @lo AND ID_Article <= @hi",
                             new FbParameter[] { new FbParameter("@lo", lo), new FbParameter("@hi", hi) },
-                            reader =>
-                            {
-                                chunkLists[slice].Add(new IndexedProduct
-                                {
-                                    Id = Convert.ToInt32(reader.GetValue(0)),
-                                    CodeBarres = ToStr(reader.GetValue(1)),
-                                    Reference = ToStr(reader.GetValue(2)),
-                                    Designation = ToStr(reader.GetValue(3)),
-                                    Marque = ToStr(reader.GetValue(4)),
-                                    Category = ToStr(reader.GetValue(5)),
-                                    Quant = ToDec(reader.GetValue(6)),
-                                    StockMin = ToDec(reader.GetValue(7)),
-                                    DatePeremption = (reader.FieldCount > 8 && !reader.IsDBNull(8)) ? Convert.ToDateTime(reader.GetValue(8)) : null,
-                                    ExpiryStatus = (reader.FieldCount > 8 && !reader.IsDBNull(8) && Convert.ToDateTime(reader.GetValue(8)).Date < DateTime.Today) ? 2 : (reader.FieldCount > 8 && !reader.IsDBNull(8) && Convert.ToDateTime(reader.GetValue(8)).Date <= DateTime.Today.AddDays(_expiryAlertDays)) ? 1 : 0
-                                });
-                            }));
+                            reader => chunkLists[slice].Add(ReadIndexedProduct(reader, hasSolde))));
                     }
 
                     await Task.WhenAll(tasks);
@@ -631,22 +668,7 @@ namespace Nexus.Views
                             DatabaseService.Read(
                                 $"SELECT {cols} FROM Stock",
                                 null,
-                                reader =>
-                                {
-                                    full.Add(new IndexedProduct
-                                    {
-                                        Id = Convert.ToInt32(reader.GetValue(0)),
-                                        CodeBarres = ToStr(reader.GetValue(1)),
-                                        Reference = ToStr(reader.GetValue(2)),
-                                        Designation = ToStr(reader.GetValue(3)),
-                                        Marque = ToStr(reader.GetValue(4)),
-                                        Category = ToStr(reader.GetValue(5)),
-                                        Quant = ToDec(reader.GetValue(6)),
-                                    StockMin = ToDec(reader.GetValue(7)),
-                                    DatePeremption = (reader.FieldCount > 8 && !reader.IsDBNull(8)) ? Convert.ToDateTime(reader.GetValue(8)) : null,
-                                    ExpiryStatus = (reader.FieldCount > 8 && !reader.IsDBNull(8) && Convert.ToDateTime(reader.GetValue(8)).Date < DateTime.Today) ? 2 : (reader.FieldCount > 8 && !reader.IsDBNull(8) && Convert.ToDateTime(reader.GetValue(8)).Date <= DateTime.Today.AddDays(_expiryAlertDays)) ? 1 : 0
-                                    });
-                                });
+                                reader => full.Add(ReadIndexedProduct(reader, hasSolde)));
                             if (full.Count > built.Count)
                                 built = full;
                         }
@@ -694,6 +716,7 @@ namespace Nexus.Views
                 bool hasSearch = !string.IsNullOrEmpty(_currentSearch);
                 bool hasBrand = !string.IsNullOrEmpty(_currentBrand) && _currentBrand != Strings.stock_all_brands;
                 bool hasCategory = !string.IsNullOrEmpty(_currentCategory) && _currentCategory != Strings.stock_all_categories;
+                bool hasSolde = await StockService.HasSoldeColumnsAsync();
 
                 string where = "1=1";
                 if (hasSearch)
@@ -708,6 +731,8 @@ namespace Nexus.Views
                     where += " AND Quant <= Stock_Min";
                 else if (_currentStockState == 3)
                     where += " AND Quant > Stock_Min";
+                if (_soldeOnly && hasSolde)
+                    where += " AND COALESCE(SOLDE_PCT, 0) > 0 AND (SOLDE_END IS NULL OR SOLDE_END >= CURRENT_DATE)";
 
                 FbParameter[] BuildParms()
                 {
@@ -747,7 +772,6 @@ namespace Nexus.Views
 
                 int skip = page * PageSize;
                 bool hasTva = await StockHasTvaColumnAsync();
-                bool hasSolde = await StockService.HasSoldeColumnsAsync();
                 string extraCols = (hasTva ? ", TVA" : "") + (hasSolde ? ", COALESCE(SOLDE_PCT, 0) AS SOLDE_PCT, SOLDE_END" : "");
                 string sql = $"""
                     SELECT FIRST {PageSize} SKIP {skip}
@@ -1617,7 +1641,8 @@ namespace Nexus.Views
                 || (!string.IsNullOrEmpty(_currentBrand) && _currentBrand != Strings.stock_all_brands)
                 || (!string.IsNullOrEmpty(_currentCategory) && _currentCategory != Strings.stock_all_categories)
                 || _currentStockState > 0
-                || (_expiryAlertsEnabled && _currentExpiryFilter > 0);
+                || (_expiryAlertsEnabled && _currentExpiryFilter > 0)
+                || _soldeOnly;
 
             int[]? filteredIds = hasActiveFilter
                 ? (_indexReady && _filteredIds.Count > 0
@@ -1645,11 +1670,78 @@ namespace Nexus.Views
 
             if (dlg.ShowDialog() == true || dlg.HasChanges)
             {
+                _indexReady = false;
                 _indexDirty = true;
                 await LoadStockAsync(replace: true, refreshBrands: false);
                 if (lblStatusText != null && !string.IsNullOrEmpty(dlg.ResultMessage))
                     lblStatusText.Text = dlg.ResultMessage;
             }
+        }
+
+        private async void BtnFilterSolde_Click(object sender, RoutedEventArgs e)
+        {
+            _soldeOnly = !_soldeOnly;
+            UpdateSoldeFilterButtonStyle();
+            await LoadStockAsync(replace: false, refreshBrands: false);
+        }
+
+        private void UpdateSoldeFilterButtonStyle()
+        {
+            if (btnFilterSolde == null) return;
+            btnFilterSolde.Background = _soldeOnly
+                ? new SolidColorBrush(Color.FromRgb(0xFE, 0xF2, 0xF2))
+                : Brushes.White;
+            btnFilterSolde.BorderBrush = _soldeOnly
+                ? new SolidColorBrush(Color.FromRgb(0xDC, 0x26, 0x26))
+                : (Brush)FindResource("InvBorder");
+            if (lblFilterSolde != null)
+            {
+                lblFilterSolde.Foreground = _soldeOnly
+                    ? new SolidColorBrush(Color.FromRgb(0xDC, 0x26, 0x26))
+                    : new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55));
+                lblFilterSolde.FontWeight = _soldeOnly ? FontWeights.Bold : FontWeights.SemiBold;
+            }
+        }
+
+        private void DgvStock_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            var selected = dgvStock?.SelectedItems.OfType<StockRow>().Where(r => r.IdArticle > 0).ToList() ?? new List<StockRow>();
+            if (!_discountEnabled || selected.Count == 0)
+            {
+                e.Handled = true;
+                return;
+            }
+
+            int soldedCount = selected.Count(r => r.HasActiveSolde);
+            if (mnuCtxManageSolde != null)
+                mnuCtxManageSolde.Visibility = Visibility.Visible;
+            if (mnuCtxRemoveSolde != null)
+            {
+                mnuCtxRemoveSolde.Visibility = soldedCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+                mnuCtxRemoveSolde.Header = string.Format(Strings.solde_ctx_remove_fmt, soldedCount);
+            }
+        }
+
+        private async void BtnCtxRemoveSolde_Click(object sender, RoutedEventArgs e)
+        {
+            var soldedIds = dgvStock?.SelectedItems
+                .OfType<StockRow>()
+                .Where(r => r.IdArticle > 0 && r.HasActiveSolde)
+                .Select(r => r.IdArticle)
+                .Distinct()
+                .ToList() ?? new List<int>();
+            if (soldedIds.Count == 0) return;
+
+            string prompt = string.Format(Strings.solde_confirm_clear_fmt, soldedIds.Count);
+            if (MessageBox.Show(Window.GetWindow(this), prompt, Strings.solde_dialog_title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+
+            int cleared = await SalesService.ApplyBulkSoldeAsync(SoldeScope.SelectedIds, null, soldedIds, 0m, null);
+            _indexReady = false;
+            _indexDirty = true;
+            await LoadStockAsync(replace: true, refreshBrands: false);
+            if (lblStatusText != null)
+                lblStatusText.Text = string.Format(Strings.solde_updated_count_fmt, cleared);
         }
 
         private void BtnEditProduct_Click(object sender, RoutedEventArgs e)
